@@ -296,6 +296,37 @@
   .skin-btn:disabled { opacity: 0.32; cursor: default; }
   .skins-note { align-self: center; font-size: 9.5px; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.55); line-height: 1.4; }
   .shop-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  /* settings: movement mode */
+  .settings-wrap { z-index: 35; }
+  .mode-list { display: flex; flex-direction: column; gap: 8px; }
+  .mode-btn {
+    display: block;
+    width: 100%;
+    text-align: left;
+    padding: 10px 13px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.055);
+    color: #e8ecff;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .mode-btn small {
+    display: block;
+    margin-top: 4px;
+    font-size: 9.5px;
+    letter-spacing: 0.04em;
+    text-transform: none;
+    color: rgba(232, 236, 255, 0.58);
+    line-height: 1.4;
+  }
+  .mode-btn:hover { background: rgba(255, 255, 255, 0.11); }
+  .mode-btn.on { background: rgba(70, 100, 220, 0.85); border-color: rgba(255, 255, 255, 0.75); color: #fff; }
+  .mode-btn.on small { color: rgba(255, 255, 255, 0.82); }
   /* cheat code entry at the bottom of the shop */
   .cheat {
     display: flex;
@@ -500,6 +531,7 @@
     <div class="phase-sub" id="phaseSub">waiting for the hour to start</div>
   </div>
   <div class="hud-right">
+    <button id="settingsBtn" class="shop-open" type="button" aria-haspopup="dialog" title="Movement settings">settings</button>
     <button id="muteBtn" class="shop-open" type="button" title="Sound on / off">sound</button>
     <button id="skinsBtn" class="shop-open" type="button" aria-haspopup="dialog">skins</button>
   </div>
@@ -507,7 +539,7 @@
   <div class="prompt" id="prompt">dig the flags out of the snow</div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sweep-hint" id="sweepHint" hidden>press e to sweep 3x the area of the shovel</div>
-  <div class="hint">mouse steers the shovel · hold click to dig · WASD / arrows also move · E sweep</div>
+  <div class="hint" id="hint">mouse steers the shovel · hold click to dig · E sweep</div>
 
   <!-- starting lobby / connect overlay -->
   <div id="lobby" class="shop-wrap lobby-wrap" hidden>
@@ -539,7 +571,8 @@
           <b>hints:</b> buried flags and crates leave a faint dimple and an occasional glint in the snow — look closely.<br>
           <b>map:</b> 3-point plaza in the centre, 2-point inner ring, 1-point outer snow — the labels painted on the concrete say which.<br>
           <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags).<br>
-          <b>catch-up:</b> join late and you start with 40% of the leader's score.
+          <b>catch-up:</b> join late and you start with 40% of the leader's score.<br>
+          <b>controls:</b> mouse or keyboard steering — switch in settings (top right).
         </div>
       </div>
 
@@ -610,6 +643,24 @@
     </div>
   </div>
 
+  <div id="settings" class="shop-wrap settings-wrap" hidden>
+    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Settings">
+      <div class="shop-head">
+        <span class="shop-title">settings</span>
+        <span class="shop-points" id="settingsModeView">mouse</span>
+      </div>
+      <div class="lobby-label">movement</div>
+      <div class="mode-list" id="modeList">
+        <button class="mode-btn" type="button" data-mode="mouse">mouse steering<small>the cursor steers the shovel, measured from where the shovel sits on screen — hold click to dig</small></button>
+        <button class="mode-btn" type="button" data-mode="keys">keyboard steering<small>WASD / arrow keys steer the shovel — hold click to dig, E sweeps, mouse only points to dig</small></button>
+      </div>
+      <div class="shop-foot">
+        <span class="skins-note">movement is saved for next time</span>
+        <button id="closeSettings" class="shop-btn" type="button">close</button>
+      </div>
+    </div>
+  </div>
+
 <script type="module">
 import * as Rules from './js/rules.js';
 import { SnowNet, resolveServerUrl } from './js/net.js';
@@ -634,6 +685,12 @@ import { snowAudio } from './js/audio.js';
   const skinsEl = document.getElementById('skins');
   const closeSkinsBtn = document.getElementById('closeSkins');
   const skinsCountEl = document.getElementById('skinsCount');
+  const settingsBtn = document.getElementById('settingsBtn');
+  const settingsEl = document.getElementById('settings');
+  const closeSettingsBtn = document.getElementById('closeSettings');
+  const modeListEl = document.getElementById('modeList');
+  const settingsModeViewEl = document.getElementById('settingsModeView');
+  const hintEl = document.getElementById('hint');
   const toastEl = document.getElementById('toast');
   const sweepHintEl = document.getElementById('sweepHint');
   const cheatInput = document.getElementById('cheatInput');
@@ -711,6 +768,8 @@ import { snowAudio } from './js/audio.js';
   let score = 0;                // session score (server-authoritative)
   let shopOpen = false;
   let skinsOpen = false;
+  let settingsOpen = false;
+  let moveMode = 'mouse';       // 'mouse' = pointer steers, 'keys' = WASD / arrows steer
 
   // festive shovel skins handed out by crates that occasionally appear
   const SHOVEL_SKINS = [
@@ -1737,6 +1796,53 @@ import { snowAudio } from './js/audio.js';
     }
   }
 
+  // movement mode (settings): mouse steering or keyboard steering, never both
+  const MOVE_MODES = {
+    mouse: {
+      view: 'mouse',
+      hint: 'mouse steers the shovel · hold click to dig · E sweep',
+    },
+    keys: {
+      view: 'keyboard',
+      hint: 'WASD / arrows steer the shovel · hold click to dig · E sweep',
+    },
+  };
+
+  function renderSettings() {
+    for (const btn of modeListEl.querySelectorAll('button[data-mode]')) {
+      btn.classList.toggle('on', btn.dataset.mode === moveMode);
+    }
+    settingsModeViewEl.textContent = (MOVE_MODES[moveMode] || MOVE_MODES.mouse).view;
+  }
+
+  function applyMoveMode() {
+    keys.clear();
+    for (const btn of modeListEl.querySelectorAll('button[data-mode]')) {
+      btn.classList.toggle('on', btn.dataset.mode === moveMode);
+    }
+    settingsModeViewEl.textContent = (MOVE_MODES[moveMode] || MOVE_MODES.mouse).view;
+    hintEl.textContent = (MOVE_MODES[moveMode] || MOVE_MODES.mouse).hint;
+  }
+
+  function setMoveMode(mode) {
+    if (mode !== 'mouse' && mode !== 'keys') return;
+    moveMode = mode;
+    try { localStorage.setItem('snowgame.moveMode', mode); } catch (_) {}
+    applyMoveMode();
+  }
+
+  function setSettings(open) {
+    if (open && plower) return;
+    settingsOpen = open;
+    settingsEl.hidden = !open;
+    if (open) {
+      pointerDown = false;
+      activePointer = null;
+      keys.clear();
+      renderSettings();
+    }
+  }
+
   /* ---------- crates & skins ---------- */
 
   function showToast(text, seconds) {
@@ -1817,7 +1923,7 @@ import { snowAudio } from './js/audio.js';
   // clears a circle 3x the shovel's area around the blade; that snow stays
   // clear for SWEEP_HOLD seconds. returns true if the sweep fired.
   function triggerSweep() {
-    if (!sweepOwned || sweepCooldown > 0 || roomStatus !== 'running' || shopOpen || skinsOpen || plower) return false;
+    if (!sweepOwned || sweepCooldown > 0 || roomStatus !== 'running' || shopOpen || skinsOpen || settingsOpen || plower) return false;
     const cx = clamp(shovel.x, 0, worldW);
     const cy = clamp(shovel.y, 0, worldH);
     const sr = R * Math.sqrt(SWEEP_MULT); // radius for 3x the shovel's area
@@ -1895,9 +2001,11 @@ import { snowAudio } from './js/audio.js';
       keys.clear();
       setShop(false);
       setSkins(false);
+      setSettings(false);
     }
     shopBtn.disabled = on;
     skinsBtn.disabled = on;
+    settingsBtn.disabled = on;
     document.body.classList.toggle('watching', on);
   }
 
@@ -2053,7 +2161,7 @@ import { snowAudio } from './js/audio.js';
 
   function update(dt) {
     const running = roomStatus === 'running' && !!myId;
-    const overlays = lobbyOpen() || resultsOpen() || shopOpen || skinsOpen;
+    const overlays = lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen;
 
     // camera follows the shovel (or the plower while it works), clamped to the map
     const focusX = plower ? plower.x : shovel.x;
@@ -2110,32 +2218,35 @@ import { snowAudio } from './js/audio.js';
     let steerX = 0, steerY = 0;
     let digHeld = false;
     if (running && !overlays && !plower) {
-      if (pointer.has) {
-        // Joystick anchored on the shovel's on-screen position (not the screen
-        // centre). While the camera follows it is the same thing, but once the
-        // camera clamps at the map edge the anchor moves with the shovel, so
-        // steering stays relative to the shovel and it moves toward the cursor
-        // instead of being pulled to the screen edge.
-        const anchorX = clamp(shovel.x - viewCamX, 0, W);
-        const anchorY = clamp(shovel.y - viewCamY, 0, H);
-        const dx = pointer.x - anchorX;
-        const dy = pointer.y - anchorY;
-        const mag = Math.hypot(dx, dy);
-        if (mag > 14) {
-          const sp = Math.min(1, mag / 230);
-          steerX += (dx / mag) * sp;
-          steerY += (dy / mag) * sp;
+      if (moveMode === 'mouse') {
+        if (pointer.has) {
+          // Joystick anchored on the shovel's on-screen position (not the screen
+          // centre). While the camera follows it is the same thing, but once the
+          // camera clamps at the map edge the anchor moves with the shovel, so
+          // steering stays relative to the shovel and it moves toward the cursor
+          // instead of being pulled to the screen edge.
+          const anchorX = clamp(shovel.x - viewCamX, 0, W);
+          const anchorY = clamp(shovel.y - viewCamY, 0, H);
+          const dx = pointer.x - anchorX;
+          const dy = pointer.y - anchorY;
+          const mag = Math.hypot(dx, dy);
+          if (mag > 14) {
+            const sp = Math.min(1, mag / 230);
+            steerX += (dx / mag) * sp;
+            steerY += (dy / mag) * sp;
+          }
         }
-      }
-      let kx = 0, ky = 0;
-      if (keys.has('left')) kx -= 1;
-      if (keys.has('right')) kx += 1;
-      if (keys.has('up')) ky -= 1;
-      if (keys.has('down')) ky += 1;
-      const km = Math.hypot(kx, ky);
-      if (km > 0) {
-        steerX += (kx / km) * 1.05;
-        steerY += (ky / km) * 1.05;
+      } else if (moveMode === 'keys') {
+        let kx = 0, ky = 0;
+        if (keys.has('left')) kx -= 1;
+        if (keys.has('right')) kx += 1;
+        if (keys.has('up')) ky -= 1;
+        if (keys.has('down')) ky += 1;
+        const km = Math.hypot(kx, ky);
+        if (km > 0) {
+          steerX += (kx / km) * 1.05;
+          steerY += (ky / km) * 1.05;
+        }
       }
       const sm = Math.hypot(steerX, steerY);
       if (sm > 1) { steerX /= sm; steerY /= sm; }
@@ -3800,7 +3911,7 @@ import { snowAudio } from './js/audio.js';
   /* ---------- input ---------- */
 
   function inputLocked() {
-    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || !!plower;
+    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || !!plower;
   }
 
   window.addEventListener('pointermove', (e) => {
@@ -3842,6 +3953,7 @@ import { snowAudio } from './js/audio.js';
   window.addEventListener('keydown', (e) => {
     snowAudio.unlock();
     if (e.key === 'Escape') {
+      if (settingsOpen) { setSettings(false); return; }
       if (shopOpen) { setShop(false); return; }
       if (skinsOpen) { setSkins(false); return; }
     }
@@ -3858,8 +3970,8 @@ import { snowAudio } from './js/audio.js';
     }
     const dir = KEY_DIRS[key];
     if (dir) {
-      keys.add(dir);
-      e.preventDefault();
+      if (moveMode === 'keys') keys.add(dir);
+      if (moveMode === 'keys' || key.startsWith('arrow')) e.preventDefault();
     }
   });
   window.addEventListener('keyup', (e) => {
@@ -3991,6 +4103,19 @@ import { snowAudio } from './js/audio.js';
     if (net && roomStatus === 'running') net.send({ t: 'move', x: shovel.x, y: shovel.y, down: false, skin: currentSkin });
   });
 
+  // settings wiring (movement mode: mouse or keyboard)
+  settingsBtn.addEventListener('click', () => setSettings(true));
+  closeSettingsBtn.addEventListener('click', () => setSettings(false));
+  settingsEl.addEventListener('click', (e) => {
+    if (e.target === settingsEl) setSettings(false);
+  });
+  modeListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-mode]');
+    if (!btn) return;
+    setMoveMode(btn.dataset.mode);
+    snowAudio.play('whoosh', { volume: 0.6, throttleMs: 150 });
+  });
+
   // sound toggle
   function updateMuteBtn() {
     muteBtn.textContent = snowAudio.muted ? 'sound off' : 'sound on';
@@ -4070,6 +4195,11 @@ import { snowAudio } from './js/audio.js';
   buildSnow();
   renderShop();
   renderSkins();
+  try {
+    const savedMode = localStorage.getItem('snowgame.moveMode');
+    if (savedMode === 'mouse' || savedMode === 'keys') moveMode = savedMode;
+  } catch (_) {}
+  applyMoveMode();
 
   // lobby prefill: ?room=CODE > last used room > MAIN
   let qs = new URLSearchParams(location.search);
@@ -4118,7 +4248,8 @@ import { snowAudio } from './js/audio.js';
         crate: crate ? { x: Math.round(crate.x), y: Math.round(crate.y), opening: crate.opening } : null,
         plower: plower ? { x: Math.round(plower.x), y: Math.round(plower.y) } : null,
         upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, uavOwned, plowerUses, plowerBonus, plowerPending },
-        ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, results: !resultsEl.hidden },
+        moveMode,
+        ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, settings: settingsOpen, results: !resultsEl.hidden },
       };
     },
     teleport(x, y) {
