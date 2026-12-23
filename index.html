@@ -1,0 +1,3282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Snow Shovel</title>
+<meta name="description" content="Thick snow on a concrete slab. Drag the shovel to clear it." />
+<style>
+  :root { --ink: #e8ecff; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #070b22;
+    color: var(--ink);
+    font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas#sky {
+    position: fixed;
+    inset: 0;
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    touch-action: none;
+    cursor: none;
+  }
+  .vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(2, 4, 14, 0.6) 100%);
+  }
+  .prompt {
+    position: fixed;
+    top: clamp(12px, 2.2vw, 22px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(10, 14, 32, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 9px;
+    line-height: 1.2;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    color: #fff;
+    pointer-events: none;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  }
+
+  .prompt.found {
+    background: rgba(24, 62, 34, 0.78);
+    border-color: rgba(160, 255, 190, 0.5);
+    color: #dcffe6;
+  }
+
+  /* points + shop button (top left) */
+  .hud-left {
+    position: fixed;
+    top: clamp(12px, 2.2vw, 22px);
+    left: clamp(16px, 3vw, 32px);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  /* skins button (top right) */
+  .hud-right {
+    position: fixed;
+    top: clamp(12px, 2.2vw, 22px);
+    right: clamp(16px, 3vw, 32px);
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .points {
+    padding: 6px 13px;
+    border-radius: 999px;
+    background: rgba(10, 14, 32, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    color: #fff;
+    white-space: nowrap;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+    font-variant-numeric: tabular-nums;
+  }
+  .points .star { color: #ffd75e; }
+  .shop-open {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(10, 14, 32, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    line-height: 1.2;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .shop-open:hover { background: rgba(56, 78, 160, 0.82); border-color: rgba(255, 255, 255, 0.6); }
+  .shop-open:active { transform: scale(0.96); }
+  .shop-open:disabled { opacity: 0.4; cursor: default; pointer-events: none; }
+
+  .hint {
+    position: fixed;
+    bottom: clamp(10px, 2vw, 18px);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    font-size: 8px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgba(18, 24, 44, 0.6);
+    max-width: 92vw;
+    text-align: center;
+    line-height: 1.5;
+    pointer-events: none;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  }
+  @media (max-width: 560px) {
+    .prompt { top: 54px; }
+    .hint { font-size: 7px; letter-spacing: 0.1em; }
+  }
+
+  /* bottom-of-screen announcements (crate spawned, skin unlocked, ...) */
+  .toast {
+    position: fixed;
+    bottom: clamp(34px, 5.4vw, 52px);
+    left: 50%;
+    transform: translate(-50%, 6px);
+    z-index: 12;
+    max-width: 92vw;
+    padding: 7px 15px;
+    border-radius: 999px;
+    background: rgba(10, 14, 32, 0.74);
+    border: 1px solid rgba(255, 215, 94, 0.55);
+    color: #fff3c4;
+    font-size: 10px;
+    line-height: 1.3;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    text-align: center;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  @media (max-width: 560px) {
+    .toast { font-size: 8px; letter-spacing: 0.1em; padding: 6px 11px; }
+  }
+
+  /* shovel sweep key hint, bottom right corner (outlined lettering) */
+  .sweep-hint {
+    position: fixed;
+    right: clamp(16px, 3vw, 32px);
+    bottom: clamp(82px, 10vw, 100px);
+    z-index: 4;
+    max-width: min(52vw, 330px);
+    padding: 7px 13px 9px;
+    border-radius: 10px;
+    background: rgba(10, 14, 32, 0.74);
+    border: 2px solid rgba(255, 232, 150, 0.9);
+    box-shadow: 0 0 0 1px rgba(8, 12, 28, 0.65), 0 6px 18px rgba(0, 0, 0, 0.28);
+    color: #fff3c4;
+    font-size: 10px;
+    line-height: 1.35;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    text-align: center;
+    pointer-events: none;
+    overflow: hidden;
+    text-shadow:
+      -1px -1px 0 rgba(8, 12, 28, 0.95),
+      1px -1px 0 rgba(8, 12, 28, 0.95),
+      -1px 1px 0 rgba(8, 12, 28, 0.95),
+      1px 1px 0 rgba(8, 12, 28, 0.95),
+      0 2px 6px rgba(0, 0, 0, 0.6);
+    transition: opacity 0.18s ease, border-color 0.18s ease;
+  }
+  .sweep-hint[hidden] { display: none; }
+  .sweep-hint::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 3px;
+    width: calc(var(--cd, 0) * 100%);
+    background: linear-gradient(90deg, rgba(255, 215, 94, 0.95), rgba(255, 240, 170, 0.95));
+  }
+  .sweep-hint.cooling { opacity: 0.58; border-color: rgba(255, 232, 150, 0.45); }
+  @media (max-width: 560px) {
+    .sweep-hint { font-size: 8px; letter-spacing: 0.08em; padding: 6px 9px 8px; max-width: 60vw; }
+  }
+
+  /* shovel shop */
+  .shop-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(4, 6, 18, 0.55);
+    -webkit-backdrop-filter: blur(5px);
+    backdrop-filter: blur(5px);
+  }
+  .shop-wrap[hidden] { display: none; }
+  .shop-panel {
+    width: min(92vw, 410px);
+    max-height: calc(100vh - 36px);
+    overflow-y: auto;
+    padding: 14px 16px 12px;
+    border-radius: 18px;
+    background: rgba(14, 18, 40, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6), 0 0 40px rgba(90, 120, 255, 0.18);
+    color: #e8ecff;
+  }
+  .shop-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .shop-title {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  .shop-points {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: rgba(232, 236, 255, 0.75);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .shop-points .star, .shop-btn .star { color: #ffd75e; }
+  .shop-list { display: flex; flex-direction: column; gap: 8px; }
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .shop-name { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+  .shop-lv { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 0.1em; color: rgba(232, 236, 255, 0.55); }
+  .shop-desc { margin-top: 3px; font-size: 10px; line-height: 1.35; letter-spacing: 0.03em; color: rgba(232, 236, 255, 0.62); }
+  .shop-sec {
+    margin: 14px 0 8px;
+    font-size: 10px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: rgba(232, 236, 255, 0.55);
+  }
+  .skin-list { display: flex; flex-wrap: wrap; gap: 8px; }
+  .skin-btn {
+    padding: 8px 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e8ecff;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, opacity 0.15s, border-color 0.15s;
+  }
+  .skin-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+  .skin-btn.on { background: rgba(70, 100, 220, 0.85); border-color: rgba(255, 255, 255, 0.75); color: #fff; }
+  .skin-btn:disabled { opacity: 0.32; cursor: default; }
+  .skins-note { align-self: center; font-size: 9.5px; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.55); line-height: 1.4; }
+  .shop-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  /* cheat code entry at the bottom of the shop */
+  .cheat {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 9px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .cheat label {
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(232, 236, 255, 0.55);
+    white-space: nowrap;
+  }
+  .cheat input {
+    flex: 1;
+    min-width: 110px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.06);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+  .cheat input::placeholder { color: rgba(232, 236, 255, 0.38); letter-spacing: 0.1em; }
+  .cheat input:focus { border-color: rgba(255, 215, 94, 0.75); background: rgba(255, 255, 255, 0.1); }
+  .cheat input:disabled { opacity: 0.6; }
+  .cheat-msg { font-size: 9.5px; letter-spacing: 0.08em; color: #ffe17a; }
+  .cheat-msg:empty { display: none; }
+  .shop-btn {
+    flex: none;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    background: rgba(70, 100, 220, 0.75);
+    color: #fff;
+    font: inherit;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, opacity 0.15s, transform 0.1s;
+  }
+  .shop-btn:hover:not(:disabled) { background: rgba(96, 128, 250, 0.92); }
+  .shop-btn:active:not(:disabled) { transform: scale(0.96); }
+  .shop-btn:disabled { opacity: 0.35; cursor: default; }
+  .shop-btn.ghost { background: transparent; }
+  .shop-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
+
+  /* ===== QUOTA TEST FEATURE (styles) ===== */
+  .quota {
+    position: fixed;
+    top: calc(clamp(12px, 2.2vw, 22px) + 34px);
+    left: clamp(16px, 3vw, 32px);
+    z-index: 4;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px 7px;
+    border-radius: 999px;
+    background: rgba(10, 14, 32, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    font-size: 9.5px;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(232, 236, 255, 0.8);
+    white-space: nowrap;
+    pointer-events: none;
+    overflow: hidden;
+    font-variant-numeric: tabular-nums;
+  }
+  .quota b { font-weight: 600; color: #fff; letter-spacing: 0.14em; }
+  .quota-time { color: #ffd75e; letter-spacing: 0.12em; }
+  .quota::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    height: 2px;
+    width: calc(var(--q, 0) * 100%);
+    background: rgba(255, 215, 94, 0.85);
+    transition: width 0.2s linear, background 0.2s;
+  }
+  .quota.met { border-color: rgba(160, 255, 190, 0.5); }
+  .quota.met b, .quota.met .quota-time { color: #b9ffd0; }
+  .quota.met::after { background: rgba(140, 255, 180, 0.85); }
+  .quota.low { border-color: rgba(255, 120, 120, 0.65); }
+  .quota.low .quota-time { color: #ff9b9b; }
+  .quota.low::after { background: rgba(255, 120, 120, 0.9); }
+  .quota.paused { opacity: 0.55; }
+  .quota-panel { width: min(92vw, 340px); }
+  .quota-msg { margin: 2px 0 4px; font-size: 11px; line-height: 1.6; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.78); }
+  .quota-msg b { color: #fff; }
+  .quota-panel .shop-btn { flex: 1; text-align: center; }
+  /* ===== end quota styles ===== */
+</style>
+</head>
+<body>
+  <canvas id="sky" aria-label="Thick snow on concrete. Drag the shovel to clear the snow."></canvas>
+  <div class="vignette"></div>
+  <div class="hud-left">
+    <div class="points" title="Points: find flags to earn more"><span class="star">★</span> <span id="points">0</span></div>
+    <button id="shopBtn" class="shop-open" type="button" aria-haspopup="dialog">shop</button>
+  </div>
+  <div class="hud-right">
+    <button id="skinsBtn" class="shop-open" type="button" aria-haspopup="dialog">skins</button>
+  </div>
+  <!-- ===== QUOTA TEST FEATURE (markup) ===== -->
+  <div class="quota" id="quotaPill" title="Earn 5 points every 2 minutes or the shift ends">
+    <span>quota</span><b id="quotaProgress">0 / 5</b>
+    <span class="quota-time" id="quotaTimer">2:00</span>
+  </div>
+  <!-- ===== end quota markup ===== -->
+  <div class="prompt" id="prompt">find the flag</div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="sweep-hint" id="sweepHint" hidden>click e to sweep 3x the area of the shovel</div>
+  <div class="hint">wasd / arrows to look around · drag the shovel to dig</div>
+
+  <!-- ===== QUOTA TEST FEATURE (missed overlay) ===== -->
+  <div id="quotaOver" class="shop-wrap quota-wrap" hidden>
+    <div class="shop-panel quota-panel" role="dialog" aria-modal="true" aria-label="Quota missed">
+      <div class="shop-head">
+        <span class="shop-title">quota missed</span>
+      </div>
+      <p class="quota-msg" id="quotaResult"></p>
+      <div class="shop-foot">
+        <button id="quotaRestart" class="shop-btn" type="button">start a new shift</button>
+      </div>
+    </div>
+  </div>
+  <!-- ===== end quota overlay ===== -->
+
+  <div id="shop" class="shop-wrap" hidden>
+    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Shovel shop">
+      <div class="shop-head">
+        <span class="shop-title">shovel shop</span>
+        <span class="shop-points"><span class="star">★</span> <span id="shopPoints">0</span> points</span>
+      </div>
+      <div id="shopList" class="shop-list"></div>
+      <div class="shop-foot">
+        <button id="resetUpgrades" class="shop-btn ghost" type="button">reset upgrades</button>
+        <button id="closeShop" class="shop-btn" type="button">close</button>
+      </div>
+      <div class="cheat">
+        <label for="cheatInput">cheat code</label>
+        <input id="cheatInput" type="text" placeholder="cheat code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="cheat code" />
+        <span id="cheatMsg" class="cheat-msg" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
+
+  <div id="skins" class="shop-wrap" hidden>
+    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Shovel skins">
+      <div class="shop-head">
+        <span class="shop-title">shovel skins</span>
+        <span class="shop-points" id="skinsCount">1 / 6</span>
+      </div>
+      <div id="skinList" class="skin-list"></div>
+      <div class="shop-foot">
+        <span class="skins-note">dig crates out of the snow to unlock more</span>
+        <button id="closeSkins" class="shop-btn" type="button">close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const canvas = document.getElementById('sky');
+  const ctx = canvas.getContext('2d');
+  const pointsEl = document.getElementById('points');
+  const shopPointsEl = document.getElementById('shopPoints');
+  const promptEl = document.getElementById('prompt');
+  const shopEl = document.getElementById('shop');
+  const shopListEl = document.getElementById('shopList');
+  const shopBtn = document.getElementById('shopBtn');
+  const closeShopBtn = document.getElementById('closeShop');
+  const resetUpgradesBtn = document.getElementById('resetUpgrades');
+  const skinListEl = document.getElementById('skinList');
+  const skinsBtn = document.getElementById('skinsBtn');
+  const skinsEl = document.getElementById('skins');
+  const closeSkinsBtn = document.getElementById('closeSkins');
+  const skinsCountEl = document.getElementById('skinsCount');
+  const toastEl = document.getElementById('toast');
+  const sweepHintEl = document.getElementById('sweepHint');
+  const cheatInput = document.getElementById('cheatInput');
+  const cheatMsg = document.getElementById('cheatMsg');
+  /* ===== QUOTA TEST FEATURE (dom) ===== */
+  const quotaPill = document.getElementById('quotaPill');
+  const quotaProgressEl = document.getElementById('quotaProgress');
+  const quotaTimerEl = document.getElementById('quotaTimer');
+  const quotaOverEl = document.getElementById('quotaOver');
+  const quotaResultEl = document.getElementById('quotaResult');
+  const quotaRestartBtn = document.getElementById('quotaRestart');
+  /* ===== end quota dom ===== */
+
+  const TAU = Math.PI * 2;
+  const CELL = 6;              // snow grid cell size in CSS px
+  const FOLLOW_RATE = 20;      // how quickly the shovel catches up with the pointer
+  const MAX_D = 1.6;           // deepest snow that can pile up
+  const REFILL_HOLD = 2;       // seconds freshly cleared concrete stays crisp
+  const REFILL_TIME = 10;      // seconds for snow to gradually fill back up
+  const FOUND_REFILL_TIME = 1; // seconds to bury a found flag before it moves
+  const FOUND_COVER = 0.55;    // share of the flag's patch cleared = found
+
+  // the lot is a little bigger than the screen; WASD / arrows move the camera
+  const WORLD_SCALE = 1.6;
+  const MAX_SCENE_PIXELS = 7e6; // cap for the pre-rendered slab canvas
+  const KEY_PAN_SPEED = 430;    // world px/s with WASD / arrow keys
+
+  const HINT_TEXT = 'find the flag';
+
+  // shop items bought with points earned from found flags
+  const SWEEP_COST = 5;         // shovel sweep: one-time unlock
+  const SWEEP_MULT = 3;         // sweep clears 3x the shovel's area
+  const SWEEP_HOLD = 20;        // seconds swept snow stays clear
+  const SWEEP_COOLDOWN = 15;    // seconds between sweeps
+  const SHOVEL_AREA_GAIN = 1.05; // clearing area (and clear time) x1.05 per level
+  const SHOVEL_COST_START = 5;  // shovel upgrade: 5, 10, 20, ... points
+  const EFF_COST_START = 2;     // snow efficiency: 2, 4, 8, ... points
+  const PLOWER_COST = 50;       // snow plower: first use costs 50 points
+  const PLOWER_COST_MULT = 10;  // every later purchase costs 10x the previous one
+  const PLOWER_TIME = 20;       // seconds for the whole back-and-forth plow run
+  const PLOWER_R = 78;          // world px swath radius (half the plowed width)
+  const PLOWER_HOLD = 40;       // plowed snow stays clear at least this long
+  const UAV_COST = 15;          // uav: one-time unlock, ring returns every round
+  const UAV_RING_RADIUS = 420;  // world px radius of the "likely area" ring
+  const CHEAT_CODE = 'merry christmas';
+  const CHEAT_REWARD = 100;
+  let cheatUsed = false;        // one use per page load
+
+  /* ===== QUOTA TEST FEATURE (constants) ===== */
+  const QUOTA_GOAL = 5;         // points you must earn in every quota window
+  const QUOTA_WINDOW = 120;     // seconds per quota window (2 minutes)
+  const QUOTA_LOW_TIME = 15;    // seconds left when the quota pill turns red
+  /* ===== end quota constants ===== */
+
+  let shovelLevel = 0;          // shovel upgrade level (cost 5, 10, 20, ...)
+  let snowEffLevel = 0;         // snow efficiency level (cost 2, 4, 8, ...)
+  let plowerUses = 0;           // how many times the plower has been bought (price x10 each time)
+  let plowerBonus = false;      // plower round in progress: points earned are doubled
+  let plowerPending = false;    // bought during the 1s re-cover: starts with the fresh round
+  let plower = null;            // active plow run { x, y, segs, seg, segDist, total, speed, face, side, puffAcc }
+  let roundFound = false;       // flag found this round (reward already given)
+  let sweepOwned = false;
+  let sweepCooldown = 0;        // seconds until the next sweep
+  let uavOwned = false;         // uav unlocked: shows a ring every round
+  let uavRing = null;           // { x, y, r } yellow ring marking the likely area
+  let points = 0;
+  let shopOpen = false;
+  let skinsOpen = false;
+
+  // festive shovel skins handed out by crates that occasionally appear
+  const SHOVEL_SKINS = [
+    {
+      id: 'classic', name: 'classic',
+      shaft: ['#8a5a2c', '#d9a05f', '#c98d4c', '#7c4d22'], shaftStroke: 'rgba(58, 32, 12, 0.55)', shaftLines: 'rgba(80, 45, 18, 0.28)',
+      grip: '#b97c40', gripStroke: 'rgba(58, 32, 12, 0.6)', gripHi: 'rgba(255, 225, 180, 0.45)',
+      collar: ['#7f96bb', '#eaf2ff', '#6d84ab'], collarStroke: 'rgba(40, 58, 92, 0.6)',
+      blade: ['#eef4ff', '#c6d6ef', '#8fa7cb', '#6d84ad'], bladeStroke: '#3c5178',
+      ribHi: 'rgba(255, 255, 255, 0.5)', ribLo: 'rgba(52, 74, 112, 0.28)',
+      lip: ['#e9f1ff', '#a9bddd', '#5f7aa3'], lipStroke: '#3c5178',
+      rivets: ['#50688f', '#50688f', '#50688f', '#50688f', '#50688f'], rivetStroke: 'rgba(255, 255, 255, 0.55)',
+    },
+    {
+      id: 'santa', name: 'santa',
+      shaft: ['#a8752f', '#ffe1a1', '#e9b96a', '#8a5a24'], shaftStroke: 'rgba(70, 40, 12, 0.55)', shaftLines: 'rgba(110, 70, 25, 0.28)',
+      grip: '#c9302a', gripStroke: '#6e1616', gripHi: 'rgba(255, 225, 210, 0.55)',
+      collar: ['#d9a32c', '#fff2b8', '#a97818'], collarStroke: '#6e4c10',
+      blade: ['#ff9d8f', '#e8453c', '#c22f2a', '#8e1f1f'], bladeStroke: '#5e1414',
+      ribHi: 'rgba(255, 228, 220, 0.55)', ribLo: 'rgba(100, 20, 20, 0.35)',
+      lip: ['#ffffff', '#f4f6fb', '#c6cfdf'], lipStroke: '#8f9bb0',
+      rivets: ['#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e'], rivetStroke: 'rgba(255, 255, 255, 0.7)',
+      emblem: 'belt',
+    },
+    {
+      id: 'candy', name: 'candy cane',
+      shaft: ['#e8453c', '#fff6f4', '#f3c7c3', '#c22f2a'], shaftStroke: 'rgba(110, 24, 24, 0.6)', shaftLines: 'rgba(255, 255, 255, 0)',
+      stripes: '#ffffff',
+      grip: '#ffffff', gripStroke: '#c22f2a', gripHi: 'rgba(232, 69, 60, 0.55)',
+      collar: ['#e8453c', '#ffd9d6', '#b0231f'], collarStroke: '#6e1616',
+      blade: ['#ffffff', '#ffe4e1', '#f4b3ad', '#d9776f'], bladeStroke: '#a8322c',
+      ribHi: 'rgba(255, 255, 255, 0.75)', ribLo: 'rgba(168, 50, 44, 0.28)',
+      lip: ['#ff8a80', '#e8453c', '#9c1f1b'], lipStroke: '#6e1616',
+      rivets: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], rivetStroke: 'rgba(168, 50, 44, 0.6)',
+    },
+    {
+      id: 'elf', name: 'elf',
+      shaft: ['#7a5a2c', '#e0b877', '#c69a55', '#6b4c22'], shaftStroke: 'rgba(48, 34, 12, 0.6)', shaftLines: 'rgba(70, 50, 18, 0.28)',
+      grip: '#2f8f46', gripStroke: '#144a22', gripHi: 'rgba(214, 255, 210, 0.5)',
+      collar: ['#d9a32c', '#fff2b8', '#a97818'], collarStroke: '#6e4c10',
+      blade: ['#b4eca6', '#56b85c', '#2f8f46', '#1b5a2c'], bladeStroke: '#123f1e',
+      ribHi: 'rgba(236, 255, 226, 0.55)', ribLo: 'rgba(16, 60, 28, 0.35)',
+      lip: ['#fff6c2', '#ffd75e', '#c4921c'], lipStroke: '#7a5a12',
+      rivets: ['#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e'], rivetStroke: 'rgba(255, 255, 255, 0.6)',
+      emblem: 'star',
+    },
+    {
+      id: 'frost', name: 'frost',
+      shaft: ['#6f87a6', '#eaf6ff', '#b9d6ef', '#4f6a8c'], shaftStroke: 'rgba(30, 52, 82, 0.6)', shaftLines: 'rgba(60, 90, 126, 0.25)',
+      grip: '#8fc0e8', gripStroke: '#2f5d88', gripHi: 'rgba(255, 255, 255, 0.7)',
+      collar: ['#6fa6d6', '#f2fbff', '#4a7fae'], collarStroke: 'rgba(26, 60, 96, 0.6)',
+      blade: ['#ffffff', '#d6efff', '#9bd0f5', '#5a95cf'], bladeStroke: '#2f6398',
+      ribHi: 'rgba(255, 255, 255, 0.75)', ribLo: 'rgba(47, 99, 152, 0.3)',
+      lip: ['#ffffff', '#c9e9ff', '#6fa9d8'], lipStroke: '#2f6398',
+      rivets: ['#2f6398', '#2f6398', '#2f6398', '#2f6398', '#2f6398'], rivetStroke: 'rgba(255, 255, 255, 0.7)',
+      emblem: 'snowflake',
+    },
+    {
+      id: 'ginger', name: 'gingerbread',
+      shaft: ['#9a6a34', '#f3d3a1', '#d9ab6c', '#7c5226'], shaftStroke: 'rgba(62, 38, 14, 0.6)', shaftLines: 'rgba(90, 60, 24, 0.28)',
+      grip: '#2f8f46', gripStroke: '#144a22', gripHi: 'rgba(255, 240, 210, 0.5)',
+      collar: ['#c98a4a', '#ffe9c6', '#8f5a2a'], collarStroke: '#5a3416',
+      blade: ['#eec086', '#d19a5b', '#a56b36', '#7a4a22'], bladeStroke: '#4f2e12',
+      ribHi: 'rgba(255, 240, 214, 0.5)', ribLo: 'rgba(90, 52, 20, 0.35)',
+      lip: ['#ffffff', '#f6f0e6', '#dccdb8'], lipStroke: '#8f7a5c',
+      rivets: ['#e8453c', '#2f9e4f', '#ffd75e', '#e8453c', '#2f9e4f'], rivetStroke: 'rgba(255, 255, 255, 0.6)',
+      emblem: 'icing',
+    },
+  ];
+  const skinsOwned = new Set(['classic']);
+  let currentSkin = 'classic';
+
+  // crates: 35% chance to appear (at the start and after each flag is found),
+  // tucked under the snow; they vanish if the flag is found first
+  const CRATE_SPAWN_CHANCE = 0.35;
+  let crate = null;                 // { x, y, opening } opening = -1 while closed
+  let toastUntil = 0;
+
+  /* ===== QUOTA TEST FEATURE (state) ===== */
+  const quota = { progress: 0, timeLeft: QUOTA_WINDOW, over: false };
+  /* ===== end quota state ===== */
+
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+
+  // tiny deterministic PRNG so the same concrete slab can be re-rendered
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  let W = 0, H = 0, DPR = 1;   // viewport (CSS px)
+  let worldW = 0, worldH = 0;  // whole lot, a little larger than the view
+  let camX = 0, camY = 0;      // camera top-left in world px (moved by WASD only)
+  let zoom = 1;                // view zoom: 1 normally, pulled back while the plower works
+  let viewCX = 0, viewCY = 0;  // world point shown at the centre of the screen
+  let viewCamX = 0, viewCamY = 0; // top-left of the visible world region after zooming
+  let sceneDpr = 1;
+  let cols = 0, rows = 0;
+  let snow = null, tex = null, fresh = null, refill = null, fromD = null, base = null;
+  let snowCanvas = null, snowCtx = null, snowImg = null, snowData = null;
+  let sceneCanvas = null;
+  let R = 70;                  // shovel push radius (after upgrades)
+  let holdTime = REFILL_HOLD;  // seconds freshly cleared snow stays bare
+  const followK = FOLLOW_RATE; // shovel tracking speed
+
+  let time = 0;
+  let last = performance.now();
+  // "found" transition: snow quickly re-covers the flag while input is locked,
+  // then the flag is moved to a fresh random spot and play resumes
+  let resetting = false, resetT = 0, resetFrom = null;
+
+  const shovel = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, angle: 0, has: false };
+  const pointer = { x: 0, y: 0, has: false };  // pointer in screen CSS px
+  const keys = new Set();
+  let pointerDown = false;
+  let activePointer = null;
+  let puffs = [];
+  let sweepsFx = [];           // expanding sweep shockwave rings
+  // cosmetic trails that only some skins leave behind the moving shovel
+  const TRAIL_KINDS = { frost: 'ice', candy: 'candy' };
+  let trail = [];              // trail nodes: frost = ice crystals, candy = peppermints
+  let flakes = [];
+
+  /* ---------- noise ---------- */
+
+  function hash(ix, iy) {
+    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    h ^= h >>> 16;
+    return (h >>> 0) / 4294967295;
+  }
+
+  function noise2(x, y) {
+    const ix = Math.floor(x), iy = Math.floor(y);
+    const fx = x - ix, fy = y - iy;
+    const u = fx * fx * (3 - 2 * fx);
+    const v = fy * fy * (3 - 2 * fy);
+    const a = hash(ix, iy), b = hash(ix + 1, iy);
+    const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
+    const top = a + (b - a) * u;
+    const bot = c + (d - c) * u;
+    return top + (bot - top) * v;
+  }
+
+  /* ---------- small drawing helpers ---------- */
+
+  function roundRect(g, x, y, w, h, r) {
+    g.beginPath();
+    g.moveTo(x + r, y);
+    g.arcTo(x + w, y, x + w, y + h, r);
+    g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r);
+    g.arcTo(x, y, x + w, y, r);
+    g.closePath();
+  }
+
+  /* ---------- sprites ---------- */
+
+  const flakeSprite = (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const g = c.getContext('2d');
+    const gr = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    gr.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    gr.addColorStop(0.35, 'rgba(242, 247, 255, 0.85)');
+    gr.addColorStop(1, 'rgba(232, 240, 255, 0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(16, 16, 16, 0, TAU);
+    g.fill();
+    return c;
+  })();
+
+  function makeShovelSprite(skin) {
+    const c = document.createElement('canvas');
+    c.width = 380;
+    c.height = 430;
+    const g = c.getContext('2d');
+    g.lineJoin = 'round';
+
+    // shaft
+    const shaft = g.createLinearGradient(172, 0, 208, 0);
+    shaft.addColorStop(0, skin.shaft[0]);
+    shaft.addColorStop(0.35, skin.shaft[1]);
+    shaft.addColorStop(0.6, skin.shaft[2]);
+    shaft.addColorStop(1, skin.shaft[3]);
+    roundRect(g, 178, 58, 24, 240, 9);
+    g.fillStyle = shaft;
+    g.fill();
+    if (skin.stripes) {
+      // candy-cane style diagonal stripes
+      g.save();
+      roundRect(g, 178, 58, 24, 240, 9);
+      g.clip();
+      g.fillStyle = skin.stripes;
+      for (let sy = 44; sy < 330; sy += 34) {
+        g.beginPath();
+        g.moveTo(170, sy + 14);
+        g.lineTo(210, sy - 22);
+        g.lineTo(210, sy - 4);
+        g.lineTo(170, sy + 32);
+        g.closePath();
+        g.fill();
+      }
+      g.restore();
+    }
+    roundRect(g, 178, 58, 24, 240, 9);
+    g.strokeStyle = skin.shaftStroke;
+    g.lineWidth = 2;
+    g.stroke();
+    if (!skin.stripes) {
+      g.strokeStyle = skin.shaftLines;
+      g.lineWidth = 1.2;
+      for (const gx of [184, 191, 197]) {
+        g.beginPath();
+        g.moveTo(gx, 78);
+        g.lineTo(gx + (gx - 190) * 0.12, 290);
+        g.stroke();
+      }
+    }
+
+    // D-grip handle
+    g.fillStyle = skin.grip;
+    roundRect(g, 148, 14, 84, 54, 18);
+    g.fill();
+    g.strokeStyle = skin.gripStroke;
+    g.lineWidth = 2.5;
+    g.stroke();
+    g.save();
+    g.globalCompositeOperation = 'destination-out';
+    roundRect(g, 168, 29, 44, 24, 10);
+    g.fill();
+    g.restore();
+    g.strokeStyle = skin.gripHi;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(160, 25);
+    g.quadraticCurveTo(190, 13, 220, 25);
+    g.stroke();
+
+    // metal collar where shaft meets blade
+    const collar = g.createLinearGradient(168, 0, 212, 0);
+    collar.addColorStop(0, skin.collar[0]);
+    collar.addColorStop(0.45, skin.collar[1]);
+    collar.addColorStop(1, skin.collar[2]);
+    g.fillStyle = collar;
+    roundRect(g, 166, 292, 48, 24, 6);
+    g.fill();
+    g.strokeStyle = skin.collarStroke;
+    g.lineWidth = 2;
+    g.stroke();
+
+    // blade scoop
+    const bladePath = () => {
+      g.beginPath();
+      g.moveTo(38, 306);
+      g.lineTo(342, 306);
+      g.quadraticCurveTo(338, 376, 306, 420);
+      g.quadraticCurveTo(190, 440, 74, 420);
+      g.quadraticCurveTo(42, 376, 38, 306);
+      g.closePath();
+    };
+    bladePath();
+    const steel = g.createLinearGradient(0, 300, 0, 435);
+    steel.addColorStop(0, skin.blade[0]);
+    steel.addColorStop(0.35, skin.blade[1]);
+    steel.addColorStop(0.75, skin.blade[2]);
+    steel.addColorStop(1, skin.blade[3]);
+    g.fillStyle = steel;
+    g.fill();
+    g.strokeStyle = skin.bladeStroke;
+    g.lineWidth = 3.5;
+    g.stroke();
+
+    // blade ribs, highlights and skin emblems, kept inside the scoop
+    g.save();
+    bladePath();
+    g.clip();
+    g.strokeStyle = skin.ribHi;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(110, 326);
+    g.quadraticCurveTo(100, 376, 114, 410);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(270, 326);
+    g.quadraticCurveTo(282, 376, 268, 410);
+    g.stroke();
+    g.strokeStyle = skin.ribLo;
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(145, 326);
+    g.quadraticCurveTo(138, 380, 148, 416);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(235, 326);
+    g.quadraticCurveTo(243, 380, 232, 416);
+    g.stroke();
+
+    if (skin.emblem === 'belt') {
+      // santa's black belt and gold buckle
+      g.fillStyle = '#26181a';
+      g.fillRect(30, 352, 320, 26);
+      g.fillStyle = '#ffd75e';
+      roundRect(g, 170, 346, 40, 38, 5);
+      g.fill();
+      g.fillStyle = '#26181a';
+      g.fillRect(181, 357, 18, 16);
+    } else if (skin.emblem === 'star') {
+      // elf's gold star
+      g.fillStyle = '#ffe17a';
+      g.strokeStyle = '#8a6413';
+      g.lineWidth = 3;
+      const cx = 190, cy = 372, ro = 26, ri = 11;
+      g.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const r = i % 2 ? ri : ro;
+        const a = -Math.PI / 2 + i * Math.PI / 5;
+        const px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r;
+        if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+      }
+      g.closePath();
+      g.fill();
+      g.stroke();
+    } else if (skin.emblem === 'snowflake') {
+      // frost's snowflake
+      g.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+      g.lineWidth = 5;
+      g.lineCap = 'round';
+      const cx = 190, cy = 372;
+      for (let i = 0; i < 6; i++) {
+        const a = i * Math.PI / 3;
+        g.beginPath();
+        g.moveTo(cx, cy);
+        g.lineTo(cx + Math.cos(a) * 30, cy + Math.sin(a) * 30);
+        g.stroke();
+        for (const s of [-1, 1]) {
+          const bx = cx + Math.cos(a) * 20, by = cy + Math.sin(a) * 20;
+          const a2 = a + s * 0.7;
+          g.beginPath();
+          g.moveTo(bx, by);
+          g.lineTo(bx + Math.cos(a2) * 11, by + Math.sin(a2) * 11);
+          g.stroke();
+        }
+      }
+    } else if (skin.emblem === 'icing') {
+      // gingerbread icing drizzle and dots
+      g.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+      g.lineWidth = 8;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.beginPath();
+      g.moveTo(46, 356);
+      let k = 0;
+      for (let x = 46; x < 330; x += 22, k++) {
+        g.quadraticCurveTo(x + 11, 356 + (k % 2 === 0 ? 26 : -6), x + 22, 356);
+      }
+      g.stroke();
+      g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      for (const [dx, dy] of [[100, 402], [148, 410], [190, 414], [232, 410], [280, 402]]) {
+        g.beginPath();
+        g.arc(dx, dy, 6, 0, TAU);
+        g.fill();
+      }
+    }
+    g.restore();
+
+    // rolled top lip
+    const lip = g.createLinearGradient(0, 288, 0, 318);
+    lip.addColorStop(0, skin.lip[0]);
+    lip.addColorStop(0.5, skin.lip[1]);
+    lip.addColorStop(1, skin.lip[2]);
+    g.fillStyle = lip;
+    roundRect(g, 32, 290, 316, 24, 12);
+    g.fill();
+    g.strokeStyle = skin.lipStroke;
+    g.lineWidth = 3;
+    g.stroke();
+
+    // rim highlight along the bottom of the scoop
+    g.strokeStyle = skin.ribHi;
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(82, 414);
+    g.quadraticCurveTo(190, 432, 298, 414);
+    g.stroke();
+
+    // rivets
+    const rivetXs = [70, 130, 190, 250, 310];
+    for (let i = 0; i < rivetXs.length; i++) {
+      const rx = rivetXs[i];
+      g.fillStyle = skin.rivets[i % skin.rivets.length];
+      g.beginPath();
+      g.arc(rx, 302, 4, 0, TAU);
+      g.fill();
+      g.fillStyle = skin.rivetStroke;
+      g.beginPath();
+      g.arc(rx - 1, 301, 1.5, 0, TAU);
+      g.fill();
+    }
+
+    // a little heap of snow riding on the blade
+    g.fillStyle = '#f5f9ff';
+    g.beginPath();
+    g.ellipse(142, 286, 42, 12, 0, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.ellipse(216, 283, 54, 16, 0, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.ellipse(178, 276, 34, 13, 0, 0, TAU);
+    g.fill();
+
+    return c;
+  }
+
+  const shovelSprites = {};
+  for (const s of SHOVEL_SKINS) shovelSprites[s.id] = makeShovelSprite(s);
+
+  /* ---------- a French flag dropped on the concrete ---------- */
+
+  function makeFlagSprite() {
+    const c = document.createElement('canvas');
+    c.width = 720;
+    c.height = 500;
+    const g = c.getContext('2d');
+    const x0 = 60, y0 = 55, x1 = 660, y1 = 445;
+    const midY = (y0 + y1) / 2;
+
+    function clothPath(ctx) {
+      ctx.beginPath();
+      ctx.moveTo(x0 + 16, y0 + 8);
+      ctx.bezierCurveTo(x0 + 150, y0 - 16, x1 - 180, y0 + 18, x1 - 12, y0 + 2);
+      ctx.bezierCurveTo(x1 + 8, y0 + 40, x1 - 10, midY - 40, x1 - 2, midY + 20);
+      ctx.bezierCurveTo(x1 + 2, y1 - 50, x1 - 6, y1 - 14, x1 - 24, y1 - 2);
+      ctx.bezierCurveTo(x1 - 180, y1 - 18, x0 + 190, y1 + 18, x0 + 22, y1 - 4);
+      ctx.bezierCurveTo(x0 + 2, y1 - 36, x0 - 8, midY + 50, x0 + 2, midY - 30);
+      ctx.bezierCurveTo(x0 + 4, y0 + 60, x0 + 2, y0 + 24, x0 + 16, y0 + 8);
+      ctx.closePath();
+    }
+
+    // soft drop shadow under the cloth
+    g.save();
+    g.shadowColor = 'rgba(0, 0, 0, 0.6)';
+    g.shadowBlur = 26;
+    g.shadowOffsetX = 10;
+    g.shadowOffsetY = 18;
+    g.fillStyle = 'rgba(0, 0, 0, 0.85)';
+    clothPath(g);
+    g.fill();
+    g.restore();
+
+    g.save();
+    clothPath(g);
+    g.clip();
+
+    // tricolor
+    const bands = [
+      [x0 - 20, x0 + 200, '#2449b0'],
+      [x0 + 200, x0 + 400, '#edebe5'],
+      [x0 + 400, x1 + 20, '#db2a34'],
+    ];
+    for (const [a, b, col] of bands) {
+      g.fillStyle = col;
+      g.fillRect(a, y0 - 30, b - a, y1 - y0 + 60);
+    }
+
+    // fabric weave grain
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 96;
+    const tg = tile.getContext('2d');
+    const tid = tg.createImageData(96, 96);
+    const td = tid.data;
+    for (let i = 0; i < td.length; i += 4) {
+      const v = (Math.random() - 0.5) * 44;
+      const cc = v > 0 ? 255 : 0;
+      td[i] = cc;
+      td[i + 1] = cc;
+      td[i + 2] = cc;
+      td[i + 3] = Math.abs(v);
+    }
+    tg.putImageData(tid, 0, 0);
+    g.fillStyle = g.createPattern(tile, 'repeat');
+    g.fillRect(x0 - 30, y0 - 30, x1 - x0 + 60, y1 - y0 + 60);
+
+    // soft wrinkle strips: a dark trough next to a light ridge
+    function fold(cx, cy, len, width, angle, dark, light) {
+      g.save();
+      g.translate(cx, cy);
+      g.rotate(angle);
+      const gr = g.createLinearGradient(-width / 2, 0, width / 2, 0);
+      gr.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      gr.addColorStop(0.3, 'rgba(0, 0, 0, 0)');
+      gr.addColorStop(0.5, 'rgba(0, 0, 0, ' + dark + ')');
+      gr.addColorStop(0.62, 'rgba(0, 0, 0, 0)');
+      gr.addColorStop(0.78, 'rgba(255, 255, 255, ' + light + ')');
+      gr.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      g.fillStyle = gr;
+      g.fillRect(-width / 2, -len / 2, width, len);
+      g.restore();
+    }
+    fold(210, 230, 560, 130, 0.55, 0.22, 0.2);
+    fold(430, 250, 520, 110, -0.45, 0.2, 0.16);
+    fold(560, 310, 320, 90, 0.2, 0.18, 0.14);
+    fold(140, 360, 260, 80, -0.3, 0.2, 0.16);
+    fold(490, 130, 280, 70, 1.15, 0.16, 0.14);
+    fold(300, 400, 320, 80, 0.08, 0.16, 0.12);
+
+    // sharper crease lines
+    g.lineCap = 'round';
+    g.strokeStyle = 'rgba(15, 18, 30, 0.22)';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(150, 120);
+    g.quadraticCurveTo(260, 250, 300, 430);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(470, 70);
+    g.quadraticCurveTo(420, 230, 520, 430);
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(160, 122);
+    g.quadraticCurveTo(270, 250, 310, 428);
+    g.stroke();
+    g.beginPath();
+    g.moveTo(480, 72);
+    g.quadraticCurveTo(430, 230, 530, 428);
+    g.stroke();
+
+    // overall lighting from the upper left, shadow toward lower right
+    const hlight = g.createLinearGradient(x0, 0, x1, 0);
+    hlight.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+    hlight.addColorStop(0.28, 'rgba(255, 255, 255, 0.02)');
+    hlight.addColorStop(0.6, 'rgba(0, 0, 0, 0.12)');
+    hlight.addColorStop(0.82, 'rgba(255, 255, 255, 0.08)');
+    hlight.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
+    g.fillStyle = hlight;
+    g.fillRect(x0 - 30, y0 - 30, x1 - x0 + 60, y1 - y0 + 60);
+
+    const vlight = g.createLinearGradient(0, y0, 0, y1);
+    vlight.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+    vlight.addColorStop(0.4, 'rgba(0, 0, 0, 0)');
+    vlight.addColorStop(1, 'rgba(0, 0, 0, 0.2)');
+    g.fillStyle = vlight;
+    g.fillRect(x0 - 30, y0 - 30, x1 - x0 + 60, y1 - y0 + 60);
+
+    g.restore();
+
+    // stitched hem edge
+    g.strokeStyle = 'rgba(18, 22, 40, 0.42)';
+    g.lineWidth = 2.5;
+    clothPath(g);
+    g.stroke();
+
+    return c;
+  }
+
+  const flagSprite = makeFlagSprite();
+  const flag = { x: 0, y: 0, w: 0, h: 0, rot: -0.2 };
+
+  // pick a new random hiding spot anywhere on the lot, clear of the mid marker
+  function placeFlag() {
+    flag.w = clamp(W * 0.085, 52, 92);
+    flag.h = flag.w * (500 / 720);
+    const fhw = flag.w * (300 / 720);
+    const fhh = flag.h * (195 / 500);
+    const cxw = worldW / 2, cyw = worldH / 2;
+    let placed = false;
+    for (let tries = 0; tries < 80 && !placed; tries++) {
+      flag.rot = rnd(-0.45, 0.45);
+      const ca = Math.abs(Math.cos(flag.rot));
+      const sa = Math.abs(Math.sin(flag.rot));
+      const ex = fhw * ca + fhh * sa;
+      const ey = fhw * sa + fhh * ca;
+      const minX = ex + 16, maxX = worldW - ex - 16;
+      const minY = ey + 16, maxY = worldH - ey - 16;
+      if (maxX <= minX || maxY <= minY) continue;
+      const fx = rnd(minX, maxX);
+      const fy = rnd(minY, maxY);
+      if (Math.hypot(fx - cxw, fy - cyw) < 95) continue; // keep clear of the marker
+      flag.x = fx;
+      flag.y = fy;
+      placed = true;
+    }
+    if (!placed) {
+      flag.rot = -0.2;
+      flag.x = clamp(worldW * 0.25, fhw + 16, Math.max(fhw + 16, worldW - fhw - 16));
+      flag.y = clamp(worldH * 0.7, fhh + 16, Math.max(fhh + 16, worldH - fhh - 16));
+    }
+  }
+
+  /* ---------- concrete slab background (pre-rendered once per resize) ---------- */
+
+  function buildScene() {
+    // pre-render the slab at up to the screen's sharpness, capped in size
+    sceneDpr = Math.min(DPR, Math.max(0.75, Math.sqrt(MAX_SCENE_PIXELS / (worldW * worldH))));
+    const cw = Math.round(worldW * sceneDpr);
+    const ch = Math.round(worldH * sceneDpr);
+    sceneCanvas = document.createElement('canvas');
+    sceneCanvas.width = cw;
+    sceneCanvas.height = ch;
+    const g = sceneCanvas.getContext('2d');
+    const rand = mulberry32(0x5eed1234); // same slab every time it is redrawn
+    const S = sceneDpr;
+    const areaBoost = (worldW * worldH) / (W * H);
+
+    // base concrete gradient
+    const base = g.createLinearGradient(0, 0, cw * 0.3, ch);
+    base.addColorStop(0, '#9d9f9e');
+    base.addColorStop(0.5, '#8a8c8d');
+    base.addColorStop(1, '#74767a');
+    g.fillStyle = base;
+    g.fillRect(0, 0, cw, ch);
+
+    // large soft mottled patches
+    for (let i = 0; i < Math.round(48 * areaBoost); i++) {
+      const x = rand() * cw;
+      const y = rand() * ch;
+      const r = (0.07 + rand() * 0.2) * Math.max(cw, ch);
+      const dark = rand() < 0.55;
+      const a = 0.035 + rand() * 0.065;
+      const grad = g.createRadialGradient(x, y, 0, x, y, r);
+      grad.addColorStop(0, (dark ? 'rgba(42, 44, 48, ' : 'rgba(238, 238, 235, ') + a + ')');
+      grad.addColorStop(1, dark ? 'rgba(42, 44, 48, 0)' : 'rgba(238, 238, 235, 0)');
+      g.fillStyle = grad;
+      g.fillRect(x - r, y - r, r * 2, r * 2);
+    }
+
+    // expansion joints between concrete slabs
+    function joint(x1, y1, x2, y2, vertical) {
+      const w = Math.max(2, 2.2 * S);
+      g.strokeStyle = 'rgba(32, 34, 38, 0.5)';
+      g.lineWidth = w;
+      g.beginPath();
+      g.moveTo(x1, y1);
+      g.lineTo(x2, y2);
+      g.stroke();
+      const off = w * 0.9;
+      g.strokeStyle = 'rgba(242, 242, 240, 0.16)';
+      g.lineWidth = Math.max(1, w * 0.55);
+      g.beginPath();
+      g.moveTo(x1 + (vertical ? off : 0), y1 + (vertical ? 0 : off));
+      g.lineTo(x2 + (vertical ? off : 0), y2 + (vertical ? 0 : off));
+      g.stroke();
+    }
+    const jxs = [cw * 0.2, cw * 0.4, cw * 0.6, cw * 0.8];
+    const jys = [ch * 0.25, ch * 0.5, ch * 0.75];
+    for (const jx of jxs) joint(jx, 0, jx, ch, true);
+    for (const jy of jys) joint(0, jy, cw, jy, false);
+
+    // a few hairline cracks
+    g.strokeStyle = 'rgba(30, 32, 36, 0.3)';
+    g.lineWidth = Math.max(1, 1.1 * S);
+    for (let c = 0; c < 7; c++) {
+      let x = cw * (0.06 + rand() * 0.88);
+      let y = c === 0 ? jys[0] : ch * (0.1 + rand() * 0.85);
+      let ang = (0.2 + rand() * 0.9) * (rand() < 0.5 ? 1 : 1.6);
+      g.beginPath();
+      g.moveTo(x, y);
+      const segs = 6 + ((rand() * 5) | 0);
+      for (let k = 0; k < segs; k++) {
+        ang += rand() * 1.2 - 0.6;
+        x += Math.cos(ang) * (18 + rand() * 28) * S;
+        y += Math.sin(ang) * (14 + rand() * 22) * S;
+        g.lineTo(x, y);
+      }
+      g.stroke();
+    }
+
+    // fine aggregate grain + specks via a repeating noise tile
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 192;
+    const tg = tile.getContext('2d');
+    const tid = tg.createImageData(192, 192);
+    const td = tid.data;
+    for (let i = 0; i < td.length; i += 4) {
+      const r = rand();
+      const v = (rand() - 0.5) * 30;
+      let a = Math.abs(v);
+      let light = v > 0;
+      if (r < 0.012) { light = false; a = 90 + rand() * 70; }     // dark aggregate speck
+      else if (r < 0.02) { light = true; a = 40 + rand() * 40; }  // light fleck
+      const c = light ? 255 : 0;
+      td[i] = c;
+      td[i + 1] = c;
+      td[i + 2] = c;
+      td[i + 3] = a;
+    }
+    tg.putImageData(tid, 0, 0);
+    g.fillStyle = g.createPattern(tile, 'repeat');
+    g.fillRect(0, 0, cw, ch);
+
+    // a few bigger blotchy pebbles
+    for (let i = 0; i < Math.round(90 * areaBoost); i++) {
+      const x = rand() * cw;
+      const y = rand() * ch;
+      const r = (0.8 + rand() * 2.6) * S;
+      const dark = rand() < 0.6;
+      g.fillStyle = dark
+        ? 'rgba(40, 42, 46, ' + (0.08 + rand() * 0.14) + ')'
+        : 'rgba(235, 235, 232, ' + (0.08 + rand() * 0.1) + ')';
+      g.beginPath();
+      g.ellipse(x, y, r, r * (0.6 + rand() * 0.4), rand() * Math.PI, 0, TAU);
+      g.fill();
+    }
+
+    // the dropped flag lying on the concrete
+    g.save();
+    g.setTransform(S, 0, 0, S, 0, 0);
+    g.translate(flag.x, flag.y);
+    g.rotate(flag.rot);
+    g.drawImage(flagSprite, -flag.w / 2, -flag.h / 2, flag.w, flag.h);
+    g.restore();
+  }
+
+  /* ---------- world setup ---------- */
+
+  function buildSnow() {
+    cols = Math.ceil(worldW / CELL);
+    rows = Math.ceil(worldH / CELL);
+    const n = cols * rows;
+    snow = new Float32Array(n);
+    tex = new Float32Array(n);
+    for (let y = 0; y < rows; y++) {
+      for (let x = 0; x < cols; x++) {
+        const i = y * cols + x;
+        const n1 = noise2(x * 0.09 + 11.3, y * 0.09 + 4.7);
+        const n2 = noise2(x * 0.35 + 2.1, y * 0.35 + 9.2);
+        snow[i] = clamp(1.02 + (n1 - 0.5) * 0.6 + (n2 - 0.5) * 0.2, 0.55, 1.45);
+        tex[i] = 0.88 + 0.12 * hash(x + 91, y + 17);
+      }
+    }
+
+    // bury the dropped flag: make sure the snow over it is fully opaque (depth
+    // >= 1) without changing the drift shape, so no mark shows where it lies.
+    // The wide soft ramp keeps the depth change invisible in the snow shading.
+    const fc = Math.cos(flag.rot), fs = Math.sin(flag.rot);
+    const fhw = flag.w * (300 / 720) + 34;
+    const fhh = flag.h * (195 / 500) + 34;
+    const RAMP = 30;
+    for (let y = 0; y < rows; y++) {
+      const wy = (y + 0.5) * CELL - flag.y;
+      for (let x = 0; x < cols; x++) {
+        const wx = (x + 0.5) * CELL - flag.x;
+        const lx = wx * fc + wy * fs;
+        const ly = -wx * fs + wy * fc;
+        if (lx < -fhw || lx > fhw || ly < -fhh || ly > fhh) continue;
+        const i = y * cols + x;
+        const cur = snow[i];
+        if (cur >= 1) continue; // already opaque: leave the drift untouched
+        const dx = fhw - Math.abs(lx), dy = fhh - Math.abs(ly);
+        const e = clamp(Math.min(dx, dy) / RAMP, 0, 1);
+        snow[i] = cur + (1 - cur) * e;
+      }
+    }
+
+    // per-cell refill bookkeeping
+    base = new Float32Array(snow);   // full thickness each cell returns to
+    fresh = new Float32Array(n);     // seconds of "stay clear" left
+    refill = new Float32Array(n);    // 0..1 refill progress (1 = settled)
+    refill.fill(1);
+    fromD = new Float32Array(n);     // depth when the refill started
+
+    snowCanvas = document.createElement('canvas');
+    snowCanvas.width = cols;
+    snowCanvas.height = rows;
+    snowCtx = snowCanvas.getContext('2d');
+    snowImg = snowCtx.createImageData(cols, rows);
+    snowData = snowImg.data;
+  }
+
+  function buildFlakes() {
+    flakes = [];
+    const count = Math.round(clamp((W * H) / 4400, 110, 340));
+    for (let i = 0; i < count; i++) {
+      const z = rnd(0.4, 1.3);
+      flakes.push({
+        x: rnd(-20, W + 20),
+        y: rnd(-H, H),
+        z,
+        r: 1.0 + z * 1.7,
+        vy: 34 + z * 52,
+        sway: rnd(10, 30),
+        sw: rnd(0.6, 1.6),
+        ph: rnd(0, TAU),
+        a: rnd(0.45, 0.9),
+      });
+    }
+  }
+
+  function resize() {
+    // a plow run in progress simply restarts on the rebuilt lot
+    const keepPlow = plowerBonus;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+    // the lot is a little bigger than the screen; the view starts centred on it
+    worldW = Math.round(W * WORLD_SCALE);
+    worldH = Math.round(H * WORLD_SCALE);
+    camX = (worldW - W) / 2;
+    camY = (worldH - H) / 2;
+    zoom = 1;
+    viewCX = camX + W / 2;
+    viewCY = camY + H / 2;
+    viewCamX = camX;
+    viewCamY = camY;
+
+    pointerDown = false;
+    activePointer = null;
+    keys.clear();
+    pointer.x = W * 0.3;
+    pointer.y = H * 0.7;
+    pointer.has = true;
+
+    applyUpgrades();
+    // dropped French flag: small, buried at a random spot on the lot
+    placeFlag();
+
+    buildScene();
+    buildSnow();
+    buildFlakes();
+
+    puffs = [];
+    sweepsFx = [];
+    crate = null;
+    uavRing = null;
+    if (uavOwned) placeUavRing();
+    sweepCooldown = 0;
+    toastUntil = 0;
+    toastEl.classList.remove('show');
+    resetting = false;
+    resetFrom = null;
+    resetT = 0;
+    roundFound = false;
+    plower = null;
+    setWatchLock(false);
+    promptEl.textContent = HINT_TEXT;
+    promptEl.classList.remove('found');
+
+    shovel.x = shovel.tx = camX + pointer.x;
+    shovel.y = shovel.ty = camY + pointer.y;
+    shovel.has = true;
+
+    if (keepPlow) {
+      plowerBonus = false;
+      plowerPending = false;
+      startPlower();
+    }
+  }
+
+  /* ---------- finding the flag ---------- */
+
+  // true once enough of the snow lying over the flag has been cleared away
+  function flagUncovered() {
+    const fc = Math.cos(flag.rot), fs = Math.sin(flag.rot);
+    const fhw = flag.w * (300 / 720);
+    const fhh = flag.h * (195 / 500);
+    const ex = fhw * Math.abs(fc) + fhh * Math.abs(fs);
+    const ey = fhw * Math.abs(fs) + fhh * Math.abs(fc);
+    const x0 = Math.max(0, Math.floor((flag.x - ex) / CELL));
+    const x1 = Math.min(cols - 1, Math.floor((flag.x + ex) / CELL));
+    const y0 = Math.max(0, Math.floor((flag.y - ey) / CELL));
+    const y1 = Math.min(rows - 1, Math.floor((flag.y + ey) / CELL));
+    let total = 0, clear = 0;
+    for (let y = y0; y <= y1; y++) {
+      const wy = (y + 0.5) * CELL - flag.y;
+      for (let x = x0; x <= x1; x++) {
+        const wx = (x + 0.5) * CELL - flag.x;
+        const lx = wx * fc + wy * fs;
+        const ly = -wx * fs + wy * fc;
+        if (lx < -fhw || lx > fhw || ly < -fhh || ly > fhh) continue;
+        total++;
+        if (snow[y * cols + x] < 0.3) clear++;
+      }
+    }
+    return total > 0 && clear >= total * FOUND_COVER;
+  }
+
+  // award the points for this round's flag (once per round)
+  function awardFind() {
+    if (roundFound) return;
+    roundFound = true;
+    // the uav scan was for this flag, so the ring fades with it
+    uavRing = null;
+    // snow efficiency doubles these points per level; the plower doubles them again
+    const gain = pointGain();
+    earnPoints(gain); // quota test feature: counts toward the quota
+    updatePointsUI();
+    promptEl.textContent = 'found! +' + pointWord(gain);
+    promptEl.classList.add('found');
+  }
+
+  // lock the player out while the snow sweeps back over the lot (1 second),
+  // after which finishReset starts the next round
+  function beginRecover() {
+    resetting = true;
+    resetT = 0;
+    resetFrom = new Float32Array(snow);
+    pointerDown = false;
+    activePointer = null;
+    keys.clear();
+    uavRing = null;
+  }
+
+  // the flag was uncovered: award its points. If a snow plower is still driving
+  // its line the round keeps going (no map reset) until the plower finishes.
+  function findFlag() {
+    if (roundFound || resetting) return;
+    // finding the flag before the crate is dug up makes the crate vanish,
+    // unless the plower is still on the lot and will dig it up anyway
+    if (!plower && crate && crate.opening < 0) {
+      crate = null;
+      showToast('too slow — the crate vanished!', 3);
+    }
+    awardFind();
+    if (!plower) beginRecover();
+  }
+
+  function finishReset() {
+    resetting = false;
+    resetFrom = null;
+    roundFound = false;
+    plower = null;
+    // the plower is a single-use item: its point doubling ends with its round
+    plowerBonus = false;
+    // pick a new hiding spot and lay fresh, full snow over it
+    placeFlag();
+    buildScene();
+    buildSnow();
+    puffs = [];
+    sweepsFx = [];
+    // once bought, the uav puts a fresh yellow ring on every new round
+    uavRing = null;
+    if (uavOwned) placeUavRing();
+    promptEl.textContent = HINT_TEXT;
+    promptEl.classList.remove('found');
+    // 35% chance a fresh crate gets tucked under the new snow
+    crate = null;
+    if (Math.random() < CRATE_SPAWN_CHANCE) spawnCrate();
+    // a plower bought during the 1s re-cover starts with this fresh round
+    if (plowerPending) {
+      plowerPending = false;
+      startPlower();
+    }
+  }
+
+  /* ---------- points & shovel shop ---------- */
+
+  function updatePointsUI() {
+    pointsEl.textContent = String(points);
+    shopPointsEl.textContent = String(points);
+  }
+
+  const shovelCost = () => SHOVEL_COST_START * Math.pow(2, shovelLevel); // 5, 10, 20, ...
+  const effCost = () => EFF_COST_START * Math.pow(2, snowEffLevel);      // 2, 4, 8, ...
+  // single-use plower: 50, 500, 5000, ... points (x10 after every use)
+  const plowerCost = () => PLOWER_COST * Math.pow(PLOWER_COST_MULT, plowerUses);
+  // 1, 2, 4, ... points per find (snow efficiency); the plower instead
+  // doubles the whole balance once its run finishes
+  const pointGain = () => Math.pow(2, snowEffLevel);
+  const pointWord = (n) => n + (n === 1 ? ' point' : ' points');
+
+  function spentPoints() {
+    // geometric sums: 5 + 10 + ... up to shovelLevel, 2 + 4 + ... up to snowEffLevel
+    let spent = SHOVEL_COST_START * (Math.pow(2, shovelLevel) - 1);
+    spent += EFF_COST_START * (Math.pow(2, snowEffLevel) - 1);
+    if (sweepOwned) spent += SWEEP_COST;
+    if (uavOwned) spent += UAV_COST;
+    return spent;
+  }
+
+  function applyUpgrades() {
+    const baseR = clamp(Math.min(W, H) * 0.082, 30, 56);
+    const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
+    R = baseR * Math.sqrt(area);          // 1.05x the cleaning area per level
+    holdTime = REFILL_HOLD * area;        // snow stays clear 1.05x longer per level
+  }
+
+  function renderShop() {
+    shopPointsEl.textContent = String(points);
+    const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
+    const holdS = REFILL_HOLD * area;
+    const items = [
+      {
+        id: 'sweep',
+        name: 'shovel sweep',
+        badge: sweepOwned ? 'owned' : '',
+        desc: 'press E to clear 3x the area of the shovel for 20s · 15s cooldown',
+        label: sweepOwned ? 'owned' : '<span class="star">★</span> ' + SWEEP_COST,
+        disabled: sweepOwned || points < SWEEP_COST,
+      },
+      {
+        id: 'shovel',
+        name: 'shovel upgrade',
+        badge: 'lv ' + shovelLevel + ' · area ×' + area.toFixed(2) + ' · clear ' + holdS.toFixed(1) + 's',
+        desc: '+5% clearing area and snow stays clear 5% longer per level',
+        label: '<span class="star">★</span> ' + shovelCost(),
+        disabled: points < shovelCost(),
+      },
+      {
+        id: 'eff',
+        name: 'snow efficiency',
+        badge: 'lv ' + snowEffLevel + ' · points ×' + Math.pow(2, snowEffLevel),
+        desc: 'doubles the points you get from flags and crates every level',
+        label: '<span class="star">★</span> ' + effCost(),
+        disabled: points < effCost(),
+      },
+      {
+        id: 'plower',
+        name: 'snow plower',
+        badge: 'one use · doubles your points',
+        desc: 'clears every row of snow across the lot in 20s, finds the flag and crate, then doubles the points you have — costs 10x more each time you buy it again',
+        label: (plowerBonus || plowerPending) ? 'in use' : '<span class="star">★</span> ' + plowerCost(),
+        disabled: plowerBonus || plowerPending || points < plowerCost(),
+      },
+      {
+        id: 'uav',
+        name: 'uav',
+        badge: uavOwned ? 'owned' : '',
+        desc: 'shows a faint yellow ring every round around the area where the flag most likely is',
+        label: uavOwned ? 'owned' : '<span class="star">★</span> ' + UAV_COST,
+        disabled: uavOwned || points < UAV_COST,
+      },
+    ];
+    let html = '';
+    for (const it of items) {
+      html += '<div class="shop-item">' +
+        '<div class="shop-info">' +
+          '<div class="shop-name">' + it.name + (it.badge ? '<span class="shop-lv">' + it.badge + '</span>' : '') + '</div>' +
+          '<div class="shop-desc">' + it.desc + '</div>' +
+        '</div>' +
+        '<button class="shop-btn buy" type="button" data-id="' + it.id + '"' + (it.disabled ? ' disabled' : '') + '>' +
+          it.label +
+        '</button>' +
+      '</div>';
+    }
+    shopListEl.innerHTML = html;
+    resetUpgradesBtn.disabled = spentPoints() <= 0;
+  }
+
+  function setShop(open) {
+    if (open && (plower || quota.over)) return; // locked while the plower works / quota overlay is up
+    shopOpen = open;
+    shopEl.hidden = !open;
+    if (open) {
+      pointerDown = false;
+      activePointer = null;
+      keys.clear();
+      renderShop();
+    } else {
+      updatePointsUI();
+    }
+  }
+
+  function renderSkins() {
+    let html = '';
+    for (const s of SHOVEL_SKINS) {
+      const owned = skinsOwned.has(s.id);
+      html += '<button class="skin-btn' + (currentSkin === s.id ? ' on' : '') + '" type="button" data-skin="' + s.id + '"' + (owned ? '' : ' disabled') + '>' +
+        s.name + (owned ? '' : ' · locked') + '</button>';
+    }
+    skinListEl.innerHTML = html;
+    skinsCountEl.textContent = skinsOwned.size + ' / ' + SHOVEL_SKINS.length;
+  }
+
+  function setSkins(open) {
+    if (open && (plower || quota.over)) return; // locked while the plower works / quota overlay is up
+    skinsOpen = open;
+    skinsEl.hidden = !open;
+    if (open) {
+      pointerDown = false;
+      activePointer = null;
+      keys.clear();
+      renderSkins();
+    }
+  }
+
+  /* ---------- crates & skins ---------- */
+
+  function showToast(text, seconds) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    toastUntil = time + seconds;
+  }
+
+  function spawnCrate() {
+    const cxw = worldW / 2, cyw = worldH / 2;
+    let x = 0, y = 0;
+    for (let tries = 0; tries < 40; tries++) {
+      x = rnd(56, worldW - 56);
+      y = rnd(96, worldH - 56);
+      if (Math.hypot(x - cxw, y - cyw) > 100) break; // leave the mid marker clear
+    }
+    crate = { x, y, opening: -1 };
+    // tuck it under the snow: restore the untouched drift depth over it (no
+    // bump or shading change), so nothing on the surface gives its spot away
+    const gx0 = Math.max(0, Math.floor((x - 40) / CELL));
+    const gx1 = Math.min(cols - 1, Math.floor((x + 40) / CELL));
+    const gy0 = Math.max(0, Math.floor((y - 70) / CELL));
+    const gy1 = Math.min(rows - 1, Math.floor((y + 10) / CELL));
+    for (let gy = gy0; gy <= gy1; gy++) {
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const idx = gy * cols + gx;
+        snow[idx] = base[idx];
+        fresh[idx] = 0;
+        refill[idx] = 1;
+      }
+    }
+    showToast('a crate spawned in — go find it!', 9);
+  }
+
+  // true once enough snow has been dug off the hidden crate to pop it open
+  function crateUncovered() {
+    if (!crate) return false;
+    const x0 = Math.max(0, Math.floor((crate.x - 30) / CELL));
+    const x1 = Math.min(cols - 1, Math.floor((crate.x + 30) / CELL));
+    const y0 = Math.max(0, Math.floor((crate.y - 56) / CELL));
+    const y1 = Math.min(rows - 1, Math.floor((crate.y - 2) / CELL));
+    let total = 0, clear = 0;
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        total++;
+        if (snow[y * cols + x] < 0.3) clear++;
+      }
+    }
+    return total > 0 && clear >= total * FOUND_COVER;
+  }
+
+  function openCrate() {
+    if (!crate || crate.opening >= 0) return;
+    crate.opening = 0;
+    // kick up a little burst of snow as the crate pops open
+    for (let i = 0; i < 18 && puffs.length < 420; i++) {
+      const life = rnd(0.35, 0.8);
+      puffs.push({
+        x: crate.x + rnd(-26, 26),
+        y: crate.y - rnd(6, 42),
+        vx: rnd(-90, 90),
+        vy: -rnd(40, 170),
+        r: rnd(1.6, 4),
+        life,
+        max: life,
+      });
+    }
+    const locked = SHOVEL_SKINS.filter((s) => !skinsOwned.has(s.id));
+    if (locked.length) {
+      const pick = locked[(Math.random() * locked.length) | 0];
+      skinsOwned.add(pick.id);
+      currentSkin = pick.id;
+      renderSkins();
+      showToast('crate opened! new shovel skin: ' + pick.name, 6);
+    } else {
+      const gain = pointGain();
+      earnPoints(gain); // quota test feature: counts toward the quota
+      updatePointsUI();
+      renderSkins();
+      showToast('crate opened! all skins owned — +' + pointWord(gain), 6);
+    }
+  }
+
+  /* ---------- shovel sweep & uav ---------- */
+
+  // clears a circle 3x the shovel's area around the blade; that snow stays
+  // clear for SWEEP_HOLD seconds. returns true if the sweep fired.
+  function triggerSweep() {
+    if (!sweepOwned || sweepCooldown > 0 || resetting || shopOpen || skinsOpen || plower || quota.over) return false;
+    const cx = clamp(shovel.x, 0, worldW);
+    const cy = clamp(shovel.y, 0, worldH);
+    const sr = R * Math.sqrt(SWEEP_MULT); // radius for 3x the shovel's area
+    const sr2 = sr * sr;
+    const ringOut = sr * 1.35;
+    const RO2 = ringOut * ringOut;
+    let removed = 0;
+
+    const ix0 = Math.max(0, Math.floor((cx - sr) / CELL));
+    const ix1 = Math.min(cols - 1, Math.floor((cx + sr) / CELL));
+    const iy0 = Math.max(0, Math.floor((cy - sr) / CELL));
+    const iy1 = Math.min(rows - 1, Math.floor((cy + sr) / CELL));
+    for (let gy = iy0; gy <= iy1; gy++) {
+      const py = (gy + 0.5) * CELL - cy;
+      const row = gy * cols;
+      for (let gx = ix0; gx <= ix1; gx++) {
+        const px = (gx + 0.5) * CELL - cx;
+        const d2 = px * px + py * py;
+        if (d2 > sr2) continue;
+        const idx = row + gx;
+        removed += snow[idx];
+        snow[idx] = 0;
+        fresh[idx] = SWEEP_HOLD;
+        refill[idx] = 0;
+      }
+    }
+
+    // push part of the swept snow outward into a bank around the circle
+    if (removed > 0) {
+      const ringCount = Math.max(1, (Math.PI * (RO2 - sr2)) / (CELL * CELL));
+      const bank = (removed * 0.15) / ringCount;
+      const gx0 = Math.max(0, Math.floor((cx - ringOut) / CELL));
+      const gx1 = Math.min(cols - 1, Math.floor((cx + ringOut) / CELL));
+      const gy0 = Math.max(0, Math.floor((cy - ringOut) / CELL));
+      const gy1 = Math.min(rows - 1, Math.floor((cy + ringOut) / CELL));
+      for (let gy = gy0; gy <= gy1; gy++) {
+        const py = (gy + 0.5) * CELL - cy;
+        const row = gy * cols;
+        for (let gx = gx0; gx <= gx1; gx++) {
+          const px = (gx + 0.5) * CELL - cx;
+          const d2 = px * px + py * py;
+          if (d2 <= sr2 || d2 > RO2) continue;
+          const idx = row + gx;
+          const next = snow[idx] + bank;
+          snow[idx] = next > MAX_D ? MAX_D : next;
+          if (snow[idx] > base[idx]) base[idx] = snow[idx];
+        }
+      }
+    }
+
+    // burst of snow and an expanding shockwave ring
+    for (let i = 0; i < 40 && puffs.length < 420; i++) {
+      const a = rnd(0, TAU), d = sr * rnd(0.35, 1);
+      const life = rnd(0.3, 0.7);
+      puffs.push({
+        x: cx + Math.cos(a) * d,
+        y: cy + Math.sin(a) * d,
+        vx: Math.cos(a) * rnd(70, 190),
+        vy: Math.sin(a) * rnd(70, 190) - rnd(20, 70),
+        r: rnd(1.6, 4),
+        life,
+        max: life,
+      });
+    }
+    sweepsFx.push({ x: cx, y: cy, r: sr, life: 0.55, max: 0.55 });
+    sweepCooldown = SWEEP_COOLDOWN;
+    return true;
+  }
+
+  // one node for the skin trail behind the shovel (kind: 'ice' or 'candy')
+  function makeTrailNode(x, y, kind) {
+    const life = rnd(1.5, 2.2);
+    return {
+      x: x + rnd(-3, 3),
+      y: y + rnd(-3, 3),
+      kind,
+      life,
+      max: life,
+      r: rnd(7, 11.5),
+      rot: rnd(0, TAU),
+      spark: rnd(0, TAU),
+    };
+  }
+
+  // uav: pick a big ring that contains the flag, but not right at its centre
+  function placeUavRing() {
+    const r = UAV_RING_RADIUS;
+    const ang = rnd(0, TAU);
+    const dist = rnd(r * 0.25, r * 0.6);
+    const cx = clamp(flag.x + Math.cos(ang) * dist, 24, worldW - 24);
+    const cy = clamp(flag.y + Math.sin(ang) * dist, 24, worldH - 24);
+    uavRing = { x: cx, y: cy, r };
+  }
+
+  /* ---------- snow plower (one-time upgrade, drives a line every round) ---------- */
+
+  // sets up a fresh run: the plower drives from outside one edge of the lot
+  // to outside the other along a straight line that passes through the flag
+  // (and through the crate too when one is buried)
+  // zoom that fits exactly the whole lot on screen, nothing more
+  function fitZoom() {
+    return Math.min(W / worldW, H / worldH);
+  }
+
+  // while the plower works the player just watches: input off, buttons off
+  function setWatchLock(on) {
+    if (on) {
+      pointerDown = false;
+      activePointer = null;
+      keys.clear();
+      setShop(false);
+      setSkins(false);
+    }
+    shopBtn.disabled = on;
+    skinsBtn.disabled = on;
+    document.body.classList.toggle('watching', on);
+  }
+
+  // starts a single-use plow run: horizontal rows across the lot, left to
+  // right, down a row, right to left, and so on until the lot is cleared
+  function startPlower() {
+    plowerPending = false;
+    // marks the plow round: locks the player out, and when the run ends
+    // every point on the balance is doubled
+    plowerBonus = true;
+    // rows: slight overlap so no snow is missed between them
+    const swath = PLOWER_R * 2 * 0.9;
+    const rowCount = Math.max(1, Math.ceil(worldH / swath));
+    const rowH = worldH / rowCount;
+    const segs = [];
+    let curX = 0;
+    let curY = rowH * 0.5;
+    let length = 0;
+    for (let i = 0; i < rowCount; i++) {
+      const ry = (i + 0.5) * rowH;
+      if (i > 0) {
+        // drop down one row at the edge the last pass finished on
+        const d = ry - curY;
+        segs.push({ x0: curX, y0: curY, x1: curX, y1: ry, len: d, dirX: 0, dirY: 1 });
+        length += d;
+        curY = ry;
+      }
+      const toRight = i % 2 === 0;
+      const endX = toRight ? worldW : 0;
+      const hd = Math.abs(endX - curX);
+      segs.push({ x0: curX, y0: ry, x1: endX, y1: ry, len: hd, dirX: toRight ? 1 : -1, dirY: 0 });
+      length += hd;
+      curX = endX;
+    }
+    plower = {
+      x: segs[0].x0, y: segs[0].y0,
+      dx: segs[0].dirX, dy: 0,
+      segs, seg: 0, segDist: 0,
+      total: length, speed: length / PLOWER_TIME,
+      face: 1,
+      side: Math.random() < 0.5 ? -1 : 1, // throws the churned snow to one side
+      puffAcc: 0,
+    };
+    setWatchLock(true);
+    promptEl.textContent = 'the snow plower is clearing the lot…';
+    promptEl.classList.remove('found');
+  }
+
+  // clears a capsule of snow around the segment the plow just swept and
+  // pushes a small bank of snow out to either side of the cleared swath
+  function plowSwath(x0, y0, x1, y1) {
+    const pr = PLOWER_R;
+    const pr2 = pr * pr;
+    const ringOut = pr * 1.22;
+    const RO2 = ringOut * ringOut;
+    const ix0 = Math.max(0, Math.floor((Math.min(x0, x1) - ringOut) / CELL));
+    const ix1 = Math.min(cols - 1, Math.floor((Math.max(x0, x1) + ringOut) / CELL));
+    const iy0 = Math.max(0, Math.floor((Math.min(y0, y1) - ringOut) / CELL));
+    const iy1 = Math.min(rows - 1, Math.floor((Math.max(y0, y1) + ringOut) / CELL));
+    if (ix0 > ix1 || iy0 > iy1) return;
+    const vx = x1 - x0, vy = y1 - y0;
+    const vl2 = vx * vx + vy * vy;
+    let removed = 0;
+    const ring = [];
+    for (let gy = iy0; gy <= iy1; gy++) {
+      const cy = (gy + 0.5) * CELL - y0;
+      const row = gy * cols;
+      for (let gx = ix0; gx <= ix1; gx++) {
+        const cx = (gx + 0.5) * CELL - x0;
+        let tt = 0;
+        if (vl2 > 0) {
+          tt = (cx * vx + cy * vy) / vl2;
+          if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+        }
+        const qx = cx - vx * tt, qy = cy - vy * tt;
+        const d2 = qx * qx + qy * qy;
+        if (d2 > RO2) continue;
+        const idx = row + gx;
+        if (d2 <= pr2) {
+          const cur = snow[idx];
+          if (cur > 0) removed += cur;
+          snow[idx] = 0;
+          fresh[idx] = PLOWER_HOLD;
+          refill[idx] = 0;
+        } else {
+          ring.push(idx);
+        }
+      }
+    }
+    if (removed > 0 && ring.length) {
+      const bank = (removed * 0.12) / ring.length;
+      for (let i = 0; i < ring.length; i++) {
+        const idx = ring[i];
+        // never dust snow back onto ground the plow (or shovel) has already cleared
+        if (fresh[idx] > 0) continue;
+        const next = snow[idx] + bank;
+        snow[idx] = next > MAX_D ? MAX_D : next;
+        if (snow[idx] > base[idx]) base[idx] = snow[idx];
+      }
+    }
+  }
+
+  function updatePlower(dt) {
+    if (!plower || dt <= 0) return;
+    const p = plower;
+    // advance along the row-by-row path at constant speed (whole run = 20s)
+    let move = p.speed * dt;
+    let guard = 0;
+    while (move > 0 && p.seg < p.segs.length && guard < 12) {
+      guard++;
+      const s = p.segs[p.seg];
+      const left = s.len - p.segDist;
+      const step = Math.min(move, left);
+      const nx = p.x + s.dirX * step;
+      const ny = p.y + s.dirY * step;
+      plowSwath(p.x, p.y, nx, ny);
+      p.x = nx;
+      p.y = ny;
+      p.segDist += step;
+      move -= step;
+      p.dx = s.dirX;
+      p.dy = s.dirY;
+      if (s.dirX !== 0) p.face = s.dirX;
+      if (p.segDist >= s.len - 1e-6) {
+        p.seg++;
+        p.segDist = 0;
+      }
+    }
+
+    // snow churned up by the blade, thrown out to one side of the swath
+    // (not on the vertical drops between rows: the blade is not biting there)
+    if (p.dy === 0) {
+      const nx = -p.dy * p.side, ny = p.dx * p.side;
+      p.puffAcc += dt * 64;
+      while (p.puffAcc >= 1) {
+        p.puffAcc -= 1;
+        if (puffs.length >= 420) break;
+        const off = rnd(-PLOWER_R * 0.8, PLOWER_R * 0.8);
+        const life = rnd(0.35, 0.85);
+        const throwSp = rnd(45, 175);
+        puffs.push({
+          x: p.x + p.dx * 58 + nx * off,
+          y: p.y + p.dy * 58 + ny * off,
+          vx: nx * throwSp + p.dx * rnd(-15, 55),
+          vy: ny * throwSp + p.dy * rnd(-15, 55) - rnd(25, 95),
+          r: rnd(1.6, 4.2),
+          life,
+          max: life,
+        });
+      }
+    }
+
+    if (p.seg >= p.segs.length) {
+      // every row has been plowed: make sure the flag and crate were found,
+      // then double every point currently on the balance (one use only)
+      plower = null;
+      if (!roundFound) awardFind();
+      if (crate && crate.opening < 0) openCrate();
+      // quota test feature: earnPoints(balance) adds that many points, doubling
+      // the balance; the bonus also counts toward the quota
+      earnPoints(points);
+      updatePointsUI();
+      showToast('snow plower finished — your points are doubled!', 4);
+      // the single use is spent: back to normal play (another one can be
+      // bought right away, and will then start with the next round)
+      plowerBonus = false;
+      // wrap the round up (1s re-cover, then a fresh round with no plower)
+      if (!resetting) beginRecover();
+      setWatchLock(false);
+    }
+  }
+
+  /* ===== QUOTA TEST FEATURE (logic) =====
+     every 2 minutes you must have earned QUOTA_GOAL points inside that window.
+     the clock pauses while the shop or skins modal is open. failing freezes the
+     game and shows an overlay; "start a new shift" resets points, upgrades and
+     the plower price tier (skins stay). delete the marked quota blocks + the
+     earnPoints()/updateQuota() calls to revert (or restore pre-quota.html). */
+  function fmtQuotaClock(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+
+  function renderQuota() {
+    const prog = quota.progress + ' / ' + QUOTA_GOAL;
+    if (quotaProgressEl.textContent !== prog) quotaProgressEl.textContent = prog;
+    const tleft = fmtQuotaClock(quota.timeLeft);
+    if (quotaTimerEl.textContent !== tleft) quotaTimerEl.textContent = tleft;
+    const met = quota.progress >= QUOTA_GOAL;
+    quotaPill.style.setProperty('--q', Math.min(1, quota.progress / QUOTA_GOAL).toFixed(3));
+    quotaPill.classList.toggle('met', met);
+    quotaPill.classList.toggle('low', !met && !quota.over && quota.timeLeft <= QUOTA_LOW_TIME);
+    quotaPill.classList.toggle('paused', !quota.over && (shopOpen || skinsOpen));
+  }
+
+  // adds points to the balance and counts them toward the current quota window.
+  // (cheat rewards and upgrade refunds do not go through here, so they don't count)
+  function earnPoints(n) {
+    points += n;
+    if (quota.over || n <= 0) return;
+    quota.progress = Math.min(QUOTA_GOAL, quota.progress + n);
+    renderQuota();
+  }
+
+  function failQuota() {
+    quota.over = true;
+    quota.timeLeft = 0;
+    setShop(false);
+    setSkins(false);
+    pointerDown = false;
+    activePointer = null;
+    keys.clear();
+    shopBtn.disabled = true;
+    skinsBtn.disabled = true;
+    quotaResultEl.innerHTML = 'you earned <b>' + quota.progress + ' / ' + QUOTA_GOAL + '</b> points in ' +
+      fmtQuotaClock(QUOTA_WINDOW) + '.<br>the shift is over — start fresh with a new quota.';
+    quotaOverEl.hidden = false;
+    renderQuota();
+  }
+
+  function startNewShift() {
+    quota.over = false;
+    quota.progress = 0;
+    quota.timeLeft = QUOTA_WINDOW;
+    quotaOverEl.hidden = true;
+    // fresh shift: points, upgrades and the plower price tier all restart; skins stay
+    points = 0;
+    shovelLevel = 0;
+    snowEffLevel = 0;
+    plowerUses = 0;
+    plowerBonus = false;
+    plowerPending = false;
+    plower = null;
+    sweepOwned = false;
+    sweepCooldown = 0;
+    uavOwned = false;
+    uavRing = null;
+    applyUpgrades();
+    setWatchLock(false);
+    finishReset();
+    updatePointsUI();
+    renderShop();
+    renderQuota();
+    showToast('new shift — earn ' + QUOTA_GOAL + ' points in ' + fmtQuotaClock(QUOTA_WINDOW), 4);
+  }
+
+  function updateQuota(dt) {
+    if (quota.over) return;
+    if (!shopOpen && !skinsOpen && dt > 0) {
+      quota.timeLeft -= dt;
+      if (quota.timeLeft <= 0) {
+        if (quota.progress >= QUOTA_GOAL) {
+          // quota met in time: roll straight into the next 2-minute window
+          quota.progress = 0;
+          quota.timeLeft += QUOTA_WINDOW;
+          showToast('quota met! next ' + QUOTA_GOAL + ' points due in ' + fmtQuotaClock(QUOTA_WINDOW), 4);
+        } else {
+          failQuota();
+          return;
+        }
+      }
+    }
+    renderQuota();
+  }
+  /* ===== end quota logic ===== */
+
+  /* ---------- simulation ---------- */
+
+  function update(dt) {
+    // camera zoom: pulls back to frame exactly the whole lot while the plower
+    // works, and eases back in to the normal view (centred on the camera) after
+    const zTarget = plower ? fitZoom() : 1;
+    const cxTarget = plower ? worldW / 2 : camX + W / 2;
+    const cyTarget = plower ? worldH / 2 : camY + H / 2;
+    if (dt > 0) {
+      const kz = 1 - Math.exp(-dt * 4.5);
+      zoom += (zTarget - zoom) * kz;
+      viewCX += (cxTarget - viewCX) * kz;
+      viewCY += (cyTarget - viewCY) * kz;
+      if (Math.abs(zTarget - zoom) < 0.002) zoom = zTarget;
+      if (Math.abs(cxTarget - viewCX) < 0.2) viewCX = cxTarget;
+      if (Math.abs(cyTarget - viewCY) < 0.2) viewCY = cyTarget;
+    } else {
+      zoom = zTarget;
+      viewCX = cxTarget;
+      viewCY = cyTarget;
+    }
+    // top-left of the visible world region
+    viewCamX = viewCX - W / (2 * zoom);
+    viewCamY = viewCY - H / (2 * zoom);
+
+    // quota test feature: 2-minute clock; once missed the whole game freezes
+    updateQuota(dt);
+    if (quota.over) return;
+
+    if (resetting) {
+      // found: snow sweeps back over everything smoothly within 1 second
+      resetT += dt / FOUND_REFILL_TIME;
+      if (resetT > 1) resetT = 1;
+      const e = resetT * resetT * (3 - 2 * resetT);
+      for (let i = 0; i < snow.length; i++) snow[i] = resetFrom[i] + (base[i] - resetFrom[i]) * e;
+      if (resetT >= 1) finishReset();
+    } else {
+      // cleared patches stay bare for REFILL_HOLD seconds, then snow fills
+      // back up to full thickness smoothly over REFILL_TIME seconds
+      for (let i = 0; i < snow.length; i++) {
+        if (fresh[i] > 0) {
+          fresh[i] -= dt;
+          continue;
+        }
+        if (refill[i] < 1) {
+          if (refill[i] <= 0) fromD[i] = snow[i];
+          let t = refill[i] + dt / REFILL_TIME;
+          if (t > 1) t = 1;
+          refill[i] = t;
+          const e = t * t * (3 - 2 * t);
+          snow[i] = fromD[i] + (base[i] - fromD[i]) * e;
+        }
+      }
+    }
+
+    // falling flakes
+    const wind = Math.sin(time * 0.35) * 22 + 8;
+    for (const f of flakes) {
+      f.y += f.vy * dt;
+      f.x += (Math.sin(time * f.sw + f.ph) * f.sway + wind * f.z) * dt;
+      if (f.y > H + 8) {
+        f.y = -8;
+        f.x = rnd(-20, W + 20);
+      }
+      if (f.x < -20) f.x = W + 18;
+      else if (f.x > W + 20) f.x = -18;
+    }
+
+    // camera: WASD / arrow keys only, never the mouse (locked while the plower works)
+    if (!shopOpen && !skinsOpen && !resetting && !plower) {
+      let panX = 0, panY = 0;
+      if (keys.has('left')) panX -= KEY_PAN_SPEED;
+      if (keys.has('right')) panX += KEY_PAN_SPEED;
+      if (keys.has('up')) panY -= KEY_PAN_SPEED;
+      if (keys.has('down')) panY += KEY_PAN_SPEED;
+      if (panX !== 0) camX = clamp(camX + panX * dt, 0, worldW - W);
+      if (panY !== 0) camY = clamp(camY + panY * dt, 0, worldH - H);
+    }
+
+    // shovel smoothly chases the point under the pointer, in world space
+    if (pointer.has) {
+      shovel.tx = clamp(camX + pointer.x, 0, worldW);
+      shovel.ty = clamp(camY + pointer.y, 0, worldH);
+    }
+    const prevX = shovel.x;
+    const prevY = shovel.y;
+    const k = dt > 0 ? 1 - Math.exp(-dt * followK) : 0;
+    shovel.x += (shovel.tx - shovel.x) * k;
+    shovel.y += (shovel.ty - shovel.y) * k;
+    shovel.vx = dt > 0 ? (shovel.x - prevX) / dt : 0;
+    const targetAngle = pointerDown ? clamp(shovel.vx * 0.0009, -0.3, 0.3) : 0;
+    shovel.angle += (targetAngle - shovel.angle) * Math.min(1, dt * 14);
+
+    // skin trails: frost leaves ice crystals, candy cane leaves peppermints
+    const trailKind = TRAIL_KINDS[currentSkin] || null;
+    if (trailKind && !resetting && !shopOpen && !skinsOpen && !plower && dt > 0) {
+      const stepDist = Math.hypot(shovel.x - prevX, shovel.y - prevY);
+      const speed = stepDist / dt;
+      if (speed > 25) {
+        const last = trail.length ? trail[trail.length - 1] : null;
+        if (!last || last.kind !== trailKind) {
+          // fresh start, or the skin changed: drop the old trail and begin anew
+          trail.length = 0;
+          trail.push(makeTrailNode(shovel.x, shovel.y, trailKind));
+        } else {
+          const gx = shovel.x - last.x, gy = shovel.y - last.y;
+          const dist = Math.hypot(gx, gy);
+          if (dist > 140) {
+            // camera pan / resize jump: never streak across the whole lot
+            trail.length = 0;
+          } else if (dist >= 9) {
+            const steps = Math.min(6, Math.floor(dist / 9));
+            for (let i = 1; i <= steps; i++) {
+              const t = i / steps;
+              trail.push(makeTrailNode(last.x + gx * t, last.y + gy * t, trailKind));
+            }
+          }
+        }
+      }
+    }
+    // trail pieces fade on their own; switching to another skin clears them fast
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const node = trail[i];
+      node.life -= node.kind === trailKind ? dt : dt * 6;
+      if (node.life <= 0) trail.splice(i, 1);
+    }
+    if (trail.length > 80) trail.splice(0, trail.length - 80);
+
+    // clear snow under the blade while dragging (not while the board resets
+    // or the plower is working). Clears the whole capsule swept from last
+    // frame's position to this one, so a fast drag leaves one smooth, unbroken
+    // swath with no snow streaks or gaps between frames.
+    if (pointerDown && dt > 0 && !resetting && !plower) {
+      const cx = shovel.x, cy = shovel.y;
+      // start of this frame's sweep (ignore a jump after a camera pan/resize)
+      let sx0 = prevX, sy0 = prevY;
+      if (Math.hypot(cx - sx0, cy - sy0) > Math.max(W, H) * 0.8) { sx0 = cx; sy0 = cy; }
+      const R2 = R * R;
+      const ringOut = R * 1.35;
+      const RO2 = ringOut * ringOut;
+      const vx = cx - sx0, vy = cy - sy0;
+      const vl2 = vx * vx + vy * vy;
+      let removed = 0;
+      const ring = [];
+
+      const ix0 = Math.max(0, Math.floor((Math.min(sx0, cx) - ringOut) / CELL));
+      const ix1 = Math.min(cols - 1, Math.floor((Math.max(sx0, cx) + ringOut) / CELL));
+      const iy0 = Math.max(0, Math.floor((Math.min(sy0, cy) - ringOut) / CELL));
+      const iy1 = Math.min(rows - 1, Math.floor((Math.max(sy0, cy) + ringOut) / CELL));
+
+      for (let gy = iy0; gy <= iy1; gy++) {
+        const py = (gy + 0.5) * CELL - sy0;
+        const row = gy * cols;
+        for (let gx = ix0; gx <= ix1; gx++) {
+          const px = (gx + 0.5) * CELL - sx0;
+          let tt = 0;
+          if (vl2 > 0) {
+            tt = (px * vx + py * vy) / vl2;
+            if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
+          }
+          const qx = px - vx * tt, qy = py - vy * tt;
+          const d2 = qx * qx + qy * qy;
+          if (d2 > RO2) continue;
+          const idx = row + gx;
+          if (d2 <= R2) {
+            const cur = snow[idx];
+            if (cur <= 0) continue;
+            // scoop the whole swath clean: bare concrete, no leftover snow veil
+            snow[idx] = 0;
+            fresh[idx] = holdTime;
+            refill[idx] = 0;
+            removed += cur;
+            if (puffs.length < 420 && Math.random() < 0.04) {
+              // spray outward from the nearest point of the swept line
+              const d = Math.sqrt(d2) || 1;
+              const sp = rnd(40, 170);
+              const life = rnd(0.3, 0.75);
+              puffs.push({
+                x: sx0 + px,
+                y: sy0 + py,
+                vx: (qx / d) * sp + shovel.vx * 0.3 + rnd(-30, 30),
+                vy: (qy / d) * sp - rnd(30, 130) + rnd(-20, 20),
+                r: rnd(1.6, 4.4),
+                life,
+                max: life,
+              });
+            }
+          } else {
+            ring.push(idx);
+          }
+        }
+      }
+
+      // snow gets pushed outward into a bank around the cleared swath; never
+      // dust it back onto ground that is still freshly cleared, so the swath
+      // stays perfectly clean all the way along a fast drag
+      if (removed > 0 && ring.length) {
+        const len = Math.sqrt(vl2);
+        const ringArea = Math.PI * (RO2 - R2) + 2 * len * (ringOut - R);
+        const ringCount = Math.max(1, ringArea / (CELL * CELL));
+        const bank = (removed * 0.15) / ringCount;
+        for (let i = 0; i < ring.length; i++) {
+          const idx = ring[i];
+          if (fresh[idx] > 0) continue;
+          const next = snow[idx] + bank;
+          snow[idx] = next > MAX_D ? MAX_D : next;
+          if (snow[idx] > base[idx]) base[idx] = snow[idx];
+        }
+      }
+    }
+
+    // snow spray puffs
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life -= dt;
+      if (p.life <= 0) {
+        puffs[i] = puffs[puffs.length - 1];
+        puffs.pop();
+        continue;
+      }
+      p.vy += 340 * dt;
+      const drag = Math.pow(0.93, dt * 60);
+      p.vx *= drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    // bottom toast fades out on its own
+    if (toastUntil > 0 && time >= toastUntil) {
+      toastUntil = 0;
+      toastEl.classList.remove('show');
+    }
+
+    // shovel sweep cooldown + the bottom-right key hint (hidden while watching the plower)
+    if (sweepOwned && !plower) {
+      if (sweepCooldown > 0) {
+        sweepCooldown -= dt;
+        if (sweepCooldown <= 0) {
+          sweepCooldown = 0;
+          if (!resetting) showToast('sweep ready!', 2);
+        }
+      }
+      if (sweepHintEl.hidden) sweepHintEl.hidden = false;
+      sweepHintEl.classList.toggle('cooling', sweepCooldown > 0);
+      sweepHintEl.style.setProperty('--cd', (sweepCooldown / SWEEP_COOLDOWN).toFixed(3));
+    } else if (!sweepHintEl.hidden) {
+      sweepHintEl.hidden = true;
+    }
+
+    // expanding sweep shockwave rings
+    for (let i = sweepsFx.length - 1; i >= 0; i--) {
+      sweepsFx[i].life -= dt;
+      if (sweepsFx[i].life <= 0) sweepsFx.splice(i, 1);
+    }
+
+    // the snow plower drives its line across the lot (paused while a board is open)
+    if (plower) updatePlower(dt);
+
+    // crates: hidden under the snow, popping open once dug out (or swept clear)
+    if (crate) {
+      if (crate.opening >= 0) {
+        crate.opening += dt;
+        if (crate.opening >= 0.8) crate = null;
+      } else if (!resetting && !shopOpen && !skinsOpen && crateUncovered()) {
+        openCrate();
+      }
+    }
+
+    // flag uncovered? award it now; without a plower still driving, the quick
+    // re-cover + move starts right away
+    if (!resetting && !roundFound && flagUncovered()) findFlag();
+  }
+
+  /* ---------- rendering ---------- */
+
+  // festive crate sitting in the snow, bobbing until the shovel reaches it
+  function drawCrate(g) {
+    if (!crate) return;
+    const sx = crate.x - viewCamX, sy = crate.y - viewCamY;
+    if (sx < -70 || sx > W / zoom + 70 || sy < -90 || sy > H / zoom + 30) return;
+    let lift, scale = 1, alpha = 1, rot;
+    if (crate.opening >= 0) {
+      const t = Math.min(1, crate.opening / 0.8);
+      lift = 58 * t;
+      scale = 1 + 0.16 * Math.sin(t * Math.PI);
+      alpha = 1 - t * t;
+      rot = Math.sin(t * 26) * 0.09 * (1 - t);
+    } else {
+      lift = 2 + Math.sin(time * 2.4) * 2;
+      rot = Math.sin(time * 2.4) * 0.025;
+    }
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(sx, sy);
+    // shadow and the snow mound it rests in
+    g.fillStyle = 'rgba(24, 32, 58, 0.2)';
+    g.beginPath();
+    g.ellipse(2, 3, 38, 8, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = '#f7fbff';
+    g.beginPath();
+    g.ellipse(0, 0, 34, 9, 0, 0, TAU);
+    g.fill();
+    g.translate(0, -lift);
+    g.rotate(rot);
+    g.scale(scale, scale);
+
+    // wooden crate body
+    const wood = g.createLinearGradient(-32, 0, 32, 0);
+    wood.addColorStop(0, '#b4763a');
+    wood.addColorStop(0.4, '#e3b071');
+    wood.addColorStop(0.7, '#c68f52');
+    wood.addColorStop(1, '#8f5c2a');
+    g.fillStyle = wood;
+    roundRect(g, -31, -40, 62, 39, 4);
+    g.fill();
+    g.strokeStyle = '#5a3416';
+    g.lineWidth = 2.5;
+    g.stroke();
+    // slats
+    g.strokeStyle = 'rgba(80, 45, 18, 0.38)';
+    g.lineWidth = 1.6;
+    for (const yy of [-29, -16]) {
+      g.beginPath();
+      g.moveTo(-30, yy);
+      g.lineTo(30, yy);
+      g.stroke();
+    }
+    // gold corner brackets
+    for (const [bx, by] of [[-31, -40], [21, -40], [-31, -9], [21, -9]]) {
+      g.fillStyle = '#ffd75e';
+      roundRect(g, bx, by, 10, 9, 2);
+      g.fill();
+      g.strokeStyle = 'rgba(140, 100, 16, 0.7)';
+      g.lineWidth = 1.2;
+      g.stroke();
+    }
+    // vertical ribbon
+    g.fillStyle = '#e8453c';
+    g.fillRect(-7, -54, 14, 53);
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.fillRect(-5, -54, 2.5, 53);
+    // lid
+    const lid = g.createLinearGradient(0, -56, 0, -38);
+    lid.addColorStop(0, '#d9a25f');
+    lid.addColorStop(1, '#9c6831');
+    g.fillStyle = lid;
+    roundRect(g, -36, -53, 72, 16, 4);
+    g.fill();
+    g.strokeStyle = '#5a3416';
+    g.lineWidth = 2.5;
+    g.stroke();
+    // ribbon across the lid
+    g.fillStyle = '#e8453c';
+    g.fillRect(-7, -53, 14, 16);
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.fillRect(-5, -53, 2.5, 16);
+    // gold latch
+    g.fillStyle = '#ffd75e';
+    roundRect(g, -7, -35, 14, 13, 3);
+    g.fill();
+    g.strokeStyle = '#8c6410';
+    g.lineWidth = 1.6;
+    g.stroke();
+    g.fillStyle = '#6b4a10';
+    g.beginPath();
+    g.arc(0, -29, 2.4, 0, TAU);
+    g.fill();
+    // red bow on top
+    for (const dir of [-1, 1]) {
+      g.save();
+      g.translate(0, -56);
+      g.rotate(dir * 0.55);
+      g.fillStyle = '#e8453c';
+      g.strokeStyle = '#8e1f1f';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.ellipse(dir * 13, 0, 13, 7.5, 0, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    g.fillStyle = '#ffd75e';
+    g.beginPath();
+    g.arc(0, -56, 5, 0, TAU);
+    g.fill();
+    g.strokeStyle = '#8c6410';
+    g.lineWidth = 1.5;
+    g.stroke();
+    // snow settled on the lid corners
+    g.fillStyle = '#f8fbff';
+    g.beginPath();
+    g.ellipse(-22, -55, 13, 5, -0.1, 0, TAU);
+    g.fill();
+    g.beginPath();
+    g.ellipse(23, -55, 11, 4.5, 0.1, 0, TAU);
+    g.fill();
+    // twinkles so it is easy to spot
+    const tw = 0.55 + 0.45 * Math.sin(time * 5);
+    g.fillStyle = 'rgba(255, 240, 170, ' + (0.45 + 0.5 * tw) + ')';
+    for (const [tx, ty, tr] of [[-30, -62, 4.5], [33, -36, 3.6], [26, -68, 3]]) {
+      g.beginPath();
+      g.moveTo(tx, ty - tr);
+      g.quadraticCurveTo(tx, ty, tx + tr, ty);
+      g.quadraticCurveTo(tx, ty, tx, ty + tr);
+      g.quadraticCurveTo(tx, ty, tx - tr, ty);
+      g.quadraticCurveTo(tx, ty, tx, ty - tr);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  // skin trails behind the shovel: frost = icy ribbon + snowflakes,
+  // candy cane = striped ribbon + spinning peppermint candies
+  function drawShovelTrail(g) {
+    if (!trail.length) return;
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // ribbon linking the trail points: soft halo first, then a pale core
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 1; i < trail.length; i++) {
+        const a = trail[i - 1], b = trail[i];
+        if (a.kind !== b.kind) continue; // gap after a skin switch
+        if (Math.hypot(b.x - a.x, b.y - a.y) > 55) continue; // gap after a pan
+        const ax = a.x - viewCamX, ay = a.y - viewCamY, bx = b.x - viewCamX, by = b.y - viewCamY;
+        const vw = W / zoom, vh = H / zoom;
+        if ((ax < -30 && bx < -30) || (ax > vw + 30 && bx > vw + 30) ||
+            (ay < -30 && by < -30) || (ay > vh + 30 && by > vh + 30)) continue;
+        const t = Math.min(a.life / a.max, b.life / b.max);
+        if (a.kind === 'candy') {
+          if (pass === 0) {
+            // warm pink-red candy halo
+            g.setLineDash([]);
+            g.strokeStyle = 'rgba(255, 112, 140, ' + (0.4 * t).toFixed(3) + ')';
+            g.lineWidth = 12 * (0.45 + 0.55 * t);
+          } else {
+            // white candy-cane stripes running along the ribbon
+            g.setLineDash([7, 8]);
+            g.lineDashOffset = -time * 36;
+            g.strokeStyle = 'rgba(255, 248, 248, ' + (0.82 * t).toFixed(3) + ')';
+            g.lineWidth = 3.4 * (0.45 + 0.55 * t);
+          }
+        } else {
+          g.setLineDash([]);
+          if (pass === 0) {
+            g.strokeStyle = 'rgba(116, 196, 255, ' + (0.4 * t).toFixed(3) + ')';
+            g.lineWidth = 12 * (0.45 + 0.55 * t);
+          } else {
+            g.strokeStyle = 'rgba(236, 250, 255, ' + (0.62 * t).toFixed(3) + ')';
+            g.lineWidth = 3 * (0.45 + 0.55 * t);
+          }
+        }
+        g.beginPath();
+        g.moveTo(ax, ay);
+        g.lineTo(bx, by);
+        g.stroke();
+      }
+    }
+    g.setLineDash([]);
+    // crystals / candies scattered along the trail
+    for (const p of trail) {
+      const sx = p.x - viewCamX, sy = p.y - viewCamY;
+      if (sx < -22 || sx > W / zoom + 22 || sy < -22 || sy > H / zoom + 22) continue;
+      const t = p.life / p.max;
+      const f = Math.min(1, (1 - t) * 5); // quick fade-in
+      const a = t * f;
+      if (a <= 0.01) continue;
+      const rr = p.r * (0.5 + 0.5 * t);
+      if (p.kind === 'candy') {
+        // pink glow under the sweet
+        g.fillStyle = 'rgba(255, 150, 170, ' + (0.16 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(sx, sy, p.r * 1.5, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(255, 224, 230, ' + (0.3 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(sx, sy, p.r * 0.85, 0, TAU);
+        g.fill();
+        // peppermint swirl: white disc with red wedges, slowly spinning
+        const R2 = rr * 0.82;
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(p.rot + time * 0.9);
+        g.fillStyle = 'rgba(255, 250, 250, ' + (0.9 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(0, 0, R2, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(232, 62, 62, ' + (0.92 * a).toFixed(3) + ')';
+        for (let k = 0; k < 5; k++) {
+          const a0 = (k * TAU) / 5;
+          g.beginPath();
+          g.moveTo(0, 0);
+          g.arc(0, 0, R2, a0, a0 + 0.44);
+          g.closePath();
+          g.fill();
+        }
+        g.strokeStyle = 'rgba(186, 38, 38, ' + (0.85 * a).toFixed(3) + ')';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(0, 0, R2, 0, TAU);
+        g.stroke();
+        g.fillStyle = 'rgba(255, 255, 255, ' + (0.85 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(-R2 * 0.36, -R2 * 0.36, R2 * 0.2, 0, TAU);
+        g.fill();
+        g.restore();
+        // sugar sprinkles around the candy
+        for (let k = 0; k < 3; k++) {
+          const ang = p.rot + k * 2.1;
+          const d = p.r * (1.05 + 0.18 * Math.sin(time * 3 + k + p.spark));
+          g.fillStyle = k === 0 ? 'rgba(232, 62, 62, ' + (0.8 * a).toFixed(3) + ')'
+            : k === 1 ? 'rgba(255, 255, 255, ' + (0.85 * a).toFixed(3) + ')'
+            : 'rgba(255, 170, 185, ' + (0.85 * a).toFixed(3) + ')';
+          g.beginPath();
+          g.arc(sx + Math.cos(ang) * d, sy + Math.sin(ang) * d, 1.5, 0, TAU);
+          g.fill();
+        }
+        continue;
+      }
+      // icy glow under the crystal
+      g.fillStyle = 'rgba(150, 214, 255, ' + (0.16 * a).toFixed(3) + ')';
+      g.beginPath();
+      g.arc(sx, sy, p.r * 1.5, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(214, 242, 255, ' + (0.28 * a).toFixed(3) + ')';
+      g.beginPath();
+      g.arc(sx, sy, p.r * 0.8, 0, TAU);
+      g.fill();
+      // six-armed frost crystal
+      g.save();
+      g.translate(sx, sy);
+      g.rotate(p.rot);
+      g.strokeStyle = 'rgba(132, 204, 252, ' + (0.9 * a).toFixed(3) + ')';
+      g.lineWidth = 1.5;
+      for (let k = 0; k < 3; k++) {
+        const ang = (k * Math.PI) / 3;
+        const c = Math.cos(ang), s = Math.sin(ang);
+        g.beginPath();
+        g.moveTo(-c * rr, -s * rr);
+        g.lineTo(c * rr, s * rr);
+        g.stroke();
+        for (const dir of [-0.6, 0.6]) {
+          const bx = c * rr * 0.62, by = s * rr * 0.62;
+          const b1 = ang + dir, b2 = ang + dir + Math.PI;
+          g.beginPath();
+          g.moveTo(bx, by);
+          g.lineTo(bx + Math.cos(b1) * rr * 0.4, by + Math.sin(b1) * rr * 0.4);
+          g.moveTo(bx, by);
+          g.lineTo(bx + Math.cos(b2) * rr * 0.4, by + Math.sin(b2) * rr * 0.4);
+          g.stroke();
+        }
+      }
+      // white core highlight
+      g.strokeStyle = 'rgba(255, 255, 255, ' + (0.8 * a).toFixed(3) + ')';
+      g.lineWidth = 0.9;
+      g.beginPath();
+      g.moveTo(-rr * 0.8, 0);
+      g.lineTo(rr * 0.8, 0);
+      g.moveTo(0, -rr * 0.8);
+      g.lineTo(0, rr * 0.8);
+      g.stroke();
+      g.restore();
+      // twinkling glint
+      const glint = 0.5 + 0.5 * Math.sin(time * 7 + p.spark);
+      g.fillStyle = 'rgba(255, 255, 255, ' + (0.85 * a * glint).toFixed(3) + ')';
+      g.beginPath();
+      g.arc(sx - p.r * 0.22, sy - p.r * 0.22, 1.5, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+  }
+
+  // uav scan: faint yellow medallion-style ring marking the likely area
+  function drawUavRing(g) {
+    if (!uavRing) return;
+    const sx = uavRing.x - viewCamX, sy = uavRing.y - viewCamY;
+    const r = uavRing.r;
+    if (sx + r < -20 || sx - r > W / zoom + 20 || sy + r < -20 || sy - r > H / zoom + 20) return;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 1.8);
+    g.save();
+    // barely-there warm glow inside the ring
+    const fill = g.createRadialGradient(sx, sy, r * 0.15, sx, sy, r);
+    fill.addColorStop(0, 'rgba(255, 216, 92, 0.015)');
+    fill.addColorStop(0.72, 'rgba(255, 216, 92, 0.045)');
+    fill.addColorStop(1, 'rgba(255, 216, 92, 0.12)');
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(sx, sy, r, 0, TAU);
+    g.fill();
+    // soft outer halo
+    g.strokeStyle = 'rgba(255, 214, 80, ' + (0.13 + 0.07 * pulse).toFixed(3) + ')';
+    g.lineWidth = 38;
+    g.beginPath();
+    g.arc(sx, sy, r, 0, TAU);
+    g.stroke();
+    // main faint yellow ring
+    g.strokeStyle = 'rgba(255, 220, 96, ' + (0.46 + 0.16 * pulse).toFixed(3) + ')';
+    g.lineWidth = 5;
+    g.beginPath();
+    g.arc(sx, sy, r, 0, TAU);
+    g.stroke();
+    // slowly rotating dashed ring just inside it
+    g.strokeStyle = 'rgba(255, 240, 170, ' + (0.3 + 0.12 * pulse).toFixed(3) + ')';
+    g.lineWidth = 2.4;
+    g.setLineDash([18, 24]);
+    g.lineDashOffset = -time * 30;
+    g.beginPath();
+    g.arc(sx, sy, r - 20, 0, TAU);
+    g.stroke();
+    g.setLineDash([]);
+    g.restore();
+  }
+
+  // marker flag planted in the middle of the lot, sticking out of the snow
+  function drawMarker(g) {
+    const x = worldW * 0.5 - viewCamX;
+    const y = worldH * 0.5 - viewCamY;
+    if (x < -40 || x > W / zoom + 40 || y < -80 || y > H / zoom + 16) return;
+    const wave = Math.sin(time * 3.2) * 2.2;
+    g.save();
+    g.translate(Math.round(x), Math.round(y));
+    // soft shadow on the snow
+    g.fillStyle = 'rgba(22, 30, 56, 0.2)';
+    g.beginPath();
+    g.ellipse(0, 3, 15, 4.5, 0, 0, TAU);
+    g.fill();
+    // snow packed around the base
+    g.fillStyle = '#f8fbff';
+    g.beginPath();
+    g.ellipse(0, 1.5, 10, 4, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(196, 210, 232, 0.55)';
+    g.beginPath();
+    g.ellipse(1.5, 3, 8, 2.2, 0, 0, Math.PI);
+    g.fill();
+    // pole
+    g.strokeStyle = '#4a3a2c';
+    g.lineWidth = 3.2;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(0, 2);
+    g.lineTo(0, -60);
+    g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(-0.9, 0);
+    g.lineTo(-0.9, -58);
+    g.stroke();
+    // gold finial
+    g.fillStyle = '#ffcf5c';
+    g.beginPath();
+    g.arc(0, -62.5, 3.4, 0, TAU);
+    g.fill();
+    // waving red pennant
+    g.fillStyle = '#e8453c';
+    g.beginPath();
+    g.moveTo(1.6, -59);
+    g.quadraticCurveTo(16, -58 + wave, 28, -50 + wave * 0.4);
+    g.quadraticCurveTo(16, -45 + wave * 0.6, 1.6, -40);
+    g.closePath();
+    g.fill();
+    g.fillStyle = 'rgba(255, 255, 255, 0.28)';
+    g.beginPath();
+    g.moveTo(1.6, -58);
+    g.lineTo(15, -54.5 + wave * 0.7);
+    g.lineTo(15, -50 + wave * 0.7);
+    g.lineTo(1.6, -50.5);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  // the snow plower: a little cartoon truck with a big yellow blade, always
+  // drawn upright and facing the way it drives along its line
+  function drawPlower(g) {
+    if (!plower) return;
+    const sx = plower.x - viewCamX;
+    const sy = plower.y - viewCamY;
+    // cull in world units (the canvas is zoomed out while the plower works)
+    if (sx < -160 || sx > W / zoom + 160 || sy < -130 || sy > H / zoom + 130) return;
+    const dir = plower.face >= 0 ? 1 : -1;
+    const moving = !!plower && !resetting;
+    const bob = moving ? Math.sin(time * 30) * 1.1 : 0;
+    const pulse = 0.5 + 0.5 * Math.sin(time * 9);
+    g.save();
+    g.translate(sx, sy + bob);
+    g.scale(dir, 1);
+
+    // soft shadow underneath
+    g.fillStyle = 'rgba(18, 26, 46, 0.2)';
+    g.beginPath();
+    g.ellipse(4, 29, 74, 10, 0, 0, TAU);
+    g.fill();
+
+    // rear bed with a load of salt / snow
+    g.fillStyle = '#2857a8';
+    roundRect(g, -68, -14, 62, 32, 6); g.fill();
+    g.strokeStyle = '#14306a'; g.lineWidth = 2.4;
+    roundRect(g, -68, -14, 62, 32, 6); g.stroke();
+    const load = g.createLinearGradient(0, -48, 0, -8);
+    load.addColorStop(0, '#ffffff');
+    load.addColorStop(1, '#bcd8f2');
+    g.fillStyle = load;
+    g.beginPath();
+    g.moveTo(-64, -12);
+    g.quadraticCurveTo(-58, -34, -42, -40);
+    g.quadraticCurveTo(-28, -46, -18, -34);
+    g.quadraticCurveTo(-12, -26, -8, -12);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = 'rgba(70, 110, 160, 0.55)'; g.lineWidth = 1.6; g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.28)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(-60, -2); g.lineTo(-12, -2); g.stroke();
+
+    // cab
+    const cab = g.createLinearGradient(0, -38, 0, 20);
+    cab.addColorStop(0, '#ff6a4a');
+    cab.addColorStop(0.55, '#e0432f');
+    cab.addColorStop(1, '#b02a20');
+    g.fillStyle = cab;
+    roundRect(g, -8, -34, 44, 52, 8); g.fill();
+    g.strokeStyle = '#7a1b15'; g.lineWidth = 2.4;
+    roundRect(g, -8, -34, 44, 52, 8); g.stroke();
+    // windshield
+    const win = g.createLinearGradient(10, -28, 30, -8);
+    win.addColorStop(0, '#e8f8ff');
+    win.addColorStop(1, '#8ec9ee');
+    g.fillStyle = win;
+    roundRect(g, 9, -27, 21, 20, 4); g.fill();
+    g.strokeStyle = '#4e738f'; g.lineWidth = 2; g.stroke();
+    g.strokeStyle = 'rgba(255, 255, 255, 0.75)'; g.lineWidth = 2.2; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(13, -22); g.lineTo(21, -14); g.stroke();
+    // door seam + handle
+    g.strokeStyle = 'rgba(90, 20, 14, 0.55)'; g.lineWidth = 1.8;
+    g.beginPath(); g.moveTo(5, -32); g.lineTo(5, 16); g.stroke();
+    g.fillStyle = '#ffe08a';
+    roundRect(g, -3, -8, 6, 3.4, 1.6); g.fill();
+
+    // amber beacon on the cab roof, pulsing
+    g.fillStyle = 'rgba(255, 186, 40, ' + (0.18 + 0.22 * pulse).toFixed(3) + ')';
+    g.beginPath(); g.arc(12, -44, 15 + 5 * pulse, 0, TAU); g.fill();
+    g.fillStyle = '#ffb224';
+    roundRect(g, 5, -49, 14, 13, 4); g.fill();
+    g.strokeStyle = '#8a5200'; g.lineWidth = 1.8; g.stroke();
+    g.fillStyle = 'rgba(255, 246, 200, ' + (0.55 + 0.35 * pulse).toFixed(3) + ')';
+    roundRect(g, 8, -47, 8, 5, 2); g.fill();
+
+    // wheels + arches
+    for (const wx of [-42, 12]) {
+      g.fillStyle = '#1d222e';
+      g.beginPath(); g.arc(wx, 18, 14, 0, TAU); g.fill();
+      g.strokeStyle = '#0d1017'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#aab4c8';
+      g.beginPath(); g.arc(wx, 18, 6.5, 0, TAU); g.fill();
+      g.fillStyle = '#485068';
+      g.beginPath(); g.arc(wx, 18, 2.6, 0, TAU); g.fill();
+    }
+    g.fillStyle = '#2857a8'; roundRect(g, -58, 3, 32, 12, 5); g.fill();
+    g.fillStyle = '#b02a20'; roundRect(g, 0, 3, 26, 12, 5); g.fill();
+
+    // push frame + big yellow blade at the front
+    g.strokeStyle = '#3a4256'; g.lineWidth = 5; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(34, 12); g.lineTo(54, 14); g.stroke();
+    const blade = g.createLinearGradient(40, -38, 78, 30);
+    blade.addColorStop(0, '#ffe06a');
+    blade.addColorStop(0.5, '#ffb02e');
+    blade.addColorStop(1, '#e07a16');
+    g.fillStyle = blade;
+    g.beginPath();
+    g.moveTo(38, -40);
+    g.quadraticCurveTo(74, -26, 80, 26);
+    g.lineTo(64, 30);
+    g.quadraticCurveTo(62, -12, 28, -26);
+    g.closePath();
+    g.fill();
+    g.strokeStyle = '#7a3d08'; g.lineWidth = 2.6; g.lineJoin = 'round'; g.stroke();
+    // steel wear strip along the leading curve
+    g.strokeStyle = 'rgba(236, 244, 255, 0.9)'; g.lineWidth = 4; g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(39, -39);
+    g.quadraticCurveTo(74, -25, 80, 25);
+    g.stroke();
+    // hazard chevrons on the blade
+    g.strokeStyle = 'rgba(122, 61, 8, 0.5)'; g.lineWidth = 3;
+    for (let k = 0; k < 3; k++) {
+      const yy = -16 + k * 13;
+      g.beginPath(); g.moveTo(46 + k * 3, yy); g.lineTo(58 + k * 5, yy + 7); g.stroke();
+    }
+
+    // snow churning off the blade while it drives
+    if (moving) {
+      for (let k = 0; k < 3; k++) {
+        const ph = (time * 3.1 + k * 0.37) % 1;
+        const px2 = 82 + 16 * Math.sin(ph * 3 + k * 2.2);
+        const py2 = 30 - 22 * ph + 5 * Math.sin(ph * 9 + k * 1.7);
+        g.fillStyle = 'rgba(255, 255, 255, ' + (0.75 * (1 - ph)).toFixed(3) + ')';
+        g.beginPath(); g.arc(px2, py2, 4 + 7 * ph, 0, TAU); g.fill();
+      }
+    }
+    g.restore();
+  }
+
+  function render() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    // zoomed-out view while the plower works (everything below is world space)
+    ctx.scale(zoom, zoom);
+    // concrete slab with the flag lying on it, seen through the camera
+    ctx.drawImage(sceneCanvas, 0, 0, sceneCanvas.width, sceneCanvas.height, -viewCamX, -viewCamY, worldW, worldH);
+
+    // unopened crates sit UNDER the snow layer, so digging reveals them
+    if (crate && crate.opening < 0) drawCrate(ctx);
+
+    // thick snow blanket: opaque where deep, shaded like drifts for relief
+    const len = snow.length;
+    for (let i = 0, p = 0; i < len; i++, p += 4) {
+      const d = snow[i];
+      if (d <= 0.008) {
+        snowData[p + 3] = 0;
+        continue;
+      }
+      const t = tex[i];
+      const right = (i % cols === cols - 1) ? d : snow[i + 1];
+      const below = (i + cols < len) ? snow[i + cols] : d;
+      let shade = 1 + (d - right) * 0.2 + (d - below) * 0.15;
+      if (shade < 0.8) shade = 0.8;
+      else if (shade > 1.07) shade = 1.07;
+      const a = d >= 1 ? 1 : Math.sqrt(d);
+      const r = (240 + 12 * t) * shade;
+      const gg = (244 + 10 * t) * shade;
+      const bb = (252 + 3 * t) * shade;
+      snowData[p] = r > 255 ? 255 : r;
+      snowData[p + 1] = gg > 255 ? 255 : gg;
+      snowData[p + 2] = bb > 255 ? 255 : bb;
+      // fully opaque once deep enough, so buried things never show through
+      snowData[p + 3] = 255 * a;
+    }
+    snowCtx.putImageData(snowImg, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(snowCanvas, 0, 0, cols, rows, -viewCamX, -viewCamY, cols * CELL, rows * CELL);
+
+    // skin trails (frost ice / candy cane peppermints) behind the moving shovel
+    if (trail.length) drawShovelTrail(ctx);
+
+    // flying snow puffs
+    for (const p of puffs) {
+      const t = p.life / p.max;
+      const sz = p.r * 5 * (0.6 + 0.4 * t);
+      ctx.globalAlpha = t * 0.85;
+      ctx.drawImage(flakeSprite, p.x - viewCamX - sz / 2, p.y - viewCamY - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+
+    // uav yellow ring marking the area where the flag most likely is
+    drawUavRing(ctx);
+
+    // sweep shockwave rings
+    for (const fx of sweepsFx) {
+      const t = 1 - fx.life / fx.max; // 0..1
+      const rad = fx.r * (0.35 + 0.65 * Math.sqrt(t));
+      ctx.save();
+      ctx.globalAlpha = (1 - t) * 0.85;
+      ctx.strokeStyle = 'rgba(255, 240, 175, 0.95)';
+      ctx.lineWidth = 1.5 + 5 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(fx.x - viewCamX, fx.y - viewCamY, rad, 0, TAU);
+      ctx.stroke();
+      ctx.globalAlpha = (1 - t) * 0.4;
+      ctx.strokeStyle = 'rgba(255, 214, 80, 0.9)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(fx.x - viewCamX, fx.y - viewCamY, rad * 0.82, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // the snow plower driving its line across the lot
+    if (plower) drawPlower(ctx);
+
+    // an opened crate pops up out of the snow while it flies away
+    if (crate && crate.opening >= 0) drawCrate(ctx);
+
+    // the marker flag standing in the middle of the lot
+    drawMarker(ctx);
+
+    // shovel (small on screen, pushes a modest circle of snow)
+    const s = R / 300;
+    ctx.save();
+    ctx.translate(shovel.x - viewCamX, shovel.y - viewCamY);
+    if (pointerDown) {
+      ctx.strokeStyle = 'rgba(230, 240, 255, 0.22)';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, R, 0, TAU);
+      ctx.stroke();
+    }
+    // once shovel sweep is owned, a faint golden ring shows its 3x range
+    // whenever the sweep is ready
+    if (sweepOwned && sweepCooldown <= 0 && !resetting) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 214, 90, 0.32)';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 7]);
+      ctx.lineDashOffset = -time * 10;
+      ctx.beginPath();
+      ctx.arc(0, 0, R * Math.sqrt(SWEEP_MULT), 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.rotate(shovel.angle);
+    ctx.drawImage(shovelSprites[currentSkin] || shovelSprites.classic, -190 * s, -360 * s, 380 * s, 430 * s);
+    ctx.restore();
+
+    // falling flakes in front (screen space: not affected by the zoom)
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    for (const f of flakes) {
+      const sz = f.r * 5;
+      ctx.globalAlpha = f.a;
+      ctx.drawImage(flakeSprite, f.x - sz / 2, f.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ---------- main loop ---------- */
+
+  function frame(now) {
+    const dtMs = Math.min(Math.max(now - last, 0), 50);
+    last = now;
+    const dt = dtMs / 1000;
+    time += dt;
+
+    update(dt);
+    render();
+
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------- input ---------- */
+
+  window.addEventListener('pointermove', (e) => {
+    if (resetting || shopOpen || skinsOpen || plower || quota.over) return;
+    if (activePointer !== null && e.pointerId !== activePointer) return;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.has = true;
+  });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (resetting || shopOpen || skinsOpen || plower || quota.over) { e.preventDefault(); return; }
+    if (activePointer !== null) return;
+    activePointer = e.pointerId;
+    pointerDown = true;
+    pointer.x = e.clientX;
+    pointer.y = e.clientY;
+    pointer.has = true;
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    e.preventDefault();
+  });
+
+  function releasePointer(e) {
+    if (activePointer === null || e.pointerId !== activePointer) return;
+    activePointer = null;
+    pointerDown = false;
+  }
+
+  window.addEventListener('pointerup', releasePointer);
+  window.addEventListener('pointercancel', releasePointer);
+
+  // WASD / arrow keys move the camera over the lot
+  const KEY_DIRS = {
+    arrowleft: 'left', a: 'left',
+    arrowright: 'right', d: 'right',
+    arrowup: 'up', w: 'up',
+    arrowdown: 'down', s: 'down',
+  };
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (shopOpen) { setShop(false); return; }
+      if (skinsOpen) { setSkins(false); return; }
+    }
+    if (shopOpen || skinsOpen || resetting || plower || quota.over) return;
+    const key = e.key.toLowerCase();
+    // E fires the shovel sweep (once bought in the shop)
+    if (key === 'e') {
+      if (!e.repeat && sweepOwned && sweepCooldown <= 0) {
+        triggerSweep();
+        e.preventDefault();
+      }
+      return;
+    }
+    const dir = KEY_DIRS[key];
+    if (dir) {
+      keys.add(dir);
+      e.preventDefault();
+    }
+  });
+  window.addEventListener('keyup', (e) => {
+    const dir = KEY_DIRS[e.key.toLowerCase()];
+    if (dir) keys.delete(dir);
+  });
+
+  window.addEventListener('blur', () => {
+    pointerDown = false;
+    activePointer = null;
+    keys.clear();
+  });
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // shop wiring
+  shopBtn.addEventListener('click', () => setShop(true));
+  closeShopBtn.addEventListener('click', () => setShop(false));
+  shopEl.addEventListener('click', (e) => {
+    if (e.target === shopEl) setShop(false);
+  });
+  shopListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-id]');
+    if (!btn || btn.disabled) return;
+    const id = btn.dataset.id;
+    if (id === 'sweep') {
+      if (sweepOwned || points < SWEEP_COST) return;
+      points -= SWEEP_COST;
+      sweepOwned = true;
+      sweepCooldown = 0;
+      showToast('shovel sweep unlocked — press E to sweep', 5);
+    } else if (id === 'shovel') {
+      const cost = shovelCost();
+      if (points < cost) return;
+      points -= cost;
+      shovelLevel += 1;
+      applyUpgrades();
+      showToast('shovel upgrade lv ' + shovelLevel + ' — area ×' + Math.pow(SHOVEL_AREA_GAIN, shovelLevel).toFixed(2), 4);
+    } else if (id === 'eff') {
+      const cost = effCost();
+      if (points < cost) return;
+      points -= cost;
+      snowEffLevel += 1;
+      showToast('snow efficiency lv ' + snowEffLevel + ' — points ×' + Math.pow(2, snowEffLevel), 4);
+    } else if (id === 'plower') {
+      const cost = plowerCost();
+      if (plowerBonus || plowerPending || points < cost) return;
+      points -= cost;
+      plowerUses += 1;
+      if (resetting) {
+        // bought during the 1s re-cover: it starts with the fresh round
+        plowerPending = true;
+        showToast('snow plower bought — it starts with the next round', 5);
+      } else {
+        // the shop closes and the player watches the plower work
+        startPlower();
+        showToast('snow plower bought — clearing the lot for 20s, your points double when it finishes', 6);
+      }
+    } else if (id === 'uav') {
+      if (uavOwned || points < UAV_COST) return;
+      points -= UAV_COST;
+      uavOwned = true;
+      placeUavRing();
+      showToast('uav unlocked — the yellow ring returns every round', 5);
+    } else {
+      return;
+    }
+    updatePointsUI();
+    renderShop();
+  });
+  resetUpgradesBtn.addEventListener('click', () => {
+    const refund = spentPoints();
+    if (refund <= 0) return;
+    shovelLevel = 0;
+    snowEffLevel = 0;
+    sweepOwned = false;
+    sweepCooldown = 0;
+    uavOwned = false;
+    uavRing = null;
+    points += refund;
+    // if the plower had already found this round's flag, wrap the round up now
+    if (roundFound && !resetting) beginRecover();
+    applyUpgrades();
+    updatePointsUI();
+    renderShop();
+  });
+
+  // cheat code: type "merry christmas" in the shop for 100 points (once per page load)
+  function checkCheat(commit) {
+    if (cheatUsed) return;
+    const val = cheatInput.value.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (val === CHEAT_CODE) {
+      cheatUsed = true;
+      points += CHEAT_REWARD;
+      cheatInput.value = CHEAT_CODE;
+      cheatInput.disabled = true;
+      cheatMsg.textContent = 'accepted! +' + CHEAT_REWARD + ' points';
+      updatePointsUI();
+      renderShop();
+      showToast('cheat code accepted — +' + CHEAT_REWARD + ' points!', 4);
+    } else if (commit) {
+      cheatMsg.textContent = val.length ? 'not a valid code' : '';
+    } else {
+      cheatMsg.textContent = '';
+    }
+  }
+  cheatInput.addEventListener('input', () => checkCheat(false));
+  cheatInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      checkCheat(true);
+    }
+  });
+  /* ===== QUOTA TEST FEATURE (wiring) ===== */
+  quotaRestartBtn.addEventListener('click', startNewShift);
+  /* ===== end quota wiring ===== */
+  // skins wiring (top-right button opens the skin switcher)
+  skinsBtn.addEventListener('click', () => setSkins(true));
+  closeSkinsBtn.addEventListener('click', () => setSkins(false));
+  skinsEl.addEventListener('click', (e) => {
+    if (e.target === skinsEl) setSkins(false);
+  });
+  skinListEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-skin]');
+    if (!btn || btn.disabled) return;
+    const id = btn.dataset.skin;
+    if (!skinsOwned.has(id)) return;
+    currentSkin = id;
+    renderSkins();
+  });
+
+  let resizeRaf = 0;
+  let lastW = 0, lastH = 0, lastDPR = 0;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (window.innerWidth === lastW && window.innerHeight === lastH && dpr === lastDPR) return;
+      lastW = window.innerWidth;
+      lastH = window.innerHeight;
+      lastDPR = dpr;
+      resize();
+    });
+  });
+
+  /* ---------- boot ---------- */
+
+  lastW = window.innerWidth;
+  lastH = window.innerHeight;
+  lastDPR = Math.min(window.devicePixelRatio || 1, 2);
+  updatePointsUI();
+  resize();
+  renderShop();
+  renderSkins();
+  renderQuota(); // quota test feature: draw the pill with its starting 0 / 5 · 2:00
+  // 35% chance a crate is already buried somewhere on the lot at the start
+  if (Math.random() < CRATE_SPAWN_CHANCE) spawnCrate();
+
+  last = performance.now();
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
