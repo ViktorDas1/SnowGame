@@ -536,7 +536,8 @@
         <div class="lobby-note" id="lobbyModeNote"></div>
         <div class="lobby-controls">
           <b>goal:</b> dig snow away to uncover flags (55% cleared = found).<br>
-          <b>map:</b> 3-point plaza in the centre, 2-point ring, 1-point outer snow.<br>
+          <b>hints:</b> every buried flag or crate shows as a soft shimmering snow mound — dig where the snow sparkles.<br>
+          <b>map:</b> 3-point plaza in the centre, 2-point inner ring, 1-point outer snow — the labels painted on the concrete say which.<br>
           <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags).<br>
           <b>catch-up:</b> join late and you start with 40% of the leader's score.
         </div>
@@ -1377,51 +1378,43 @@ import { snowAudio } from './js/audio.js';
     for (const jx of jxs) joint(jx, 0, jx, ch, true);
     for (const jy of jys) joint(0, jy, cw, jy, false);
 
-    // score districts painted on the slab: 1 pt outer snow, 2 pt ring, 3 pt plaza
+    // Score zones painted straight onto the slab as text only — no rings, no
+    // ovals, no shapes around the centre flag. A label just says what digging
+    // at that spot is worth; the centre is marked by the crosshair + middle flag.
     g.save();
     g.setTransform(S, 0, 0, S, 0, 0);
     const cx = worldW / 2, cy = worldH / 2;
-    const rxMid = worldW * 0.35, ryMid = worldH * 0.35;   // r = 0.7 normalised
-    const rxIn = worldW * 0.18, ryIn = worldH * 0.18;     // r = 0.36 normalised
-    // Painted score-zone boundaries (solid ground markings with labels top and
-    // bottom, never dashed hint rings): they only say what a spot is worth.
-    function zoneLine(rx, ry, stroke) {
-      g.strokeStyle = stroke;
-      g.globalAlpha = 0.4;
-      g.lineWidth = 11;
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
-      g.stroke();
-      g.globalAlpha = 1;
-      g.lineWidth = 3.5;
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
-      g.stroke();
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    function paintLabel(x, y, main, sub, size, color) {
+      g.fillStyle = color;
+      g.font = '700 ' + size + 'px ui-monospace, Consolas, monospace';
+      g.fillText(main, x, y);
+      if (sub) {
+        g.font = '600 ' + Math.round(size * 0.46) + 'px ui-monospace, Consolas, monospace';
+        g.fillStyle = 'rgba(48, 52, 62, 0.4)';
+        g.fillText(sub, x, y + size * 0.86);
+      }
     }
-    function district(rx, ry, fill, stroke, label, sub, labelY) {
-      g.fillStyle = fill;
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
-      g.fill();
-      zoneLine(rx, ry, stroke);
-      g.fillStyle = 'rgba(48, 52, 62, 0.52)';
-      g.font = '700 54px ui-monospace, Consolas, monospace';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(label, cx, labelY);
-      g.fillText(label, cx, cy * 2 - labelY);
-      g.font = '600 24px ui-monospace, Consolas, monospace';
-      g.fillStyle = 'rgba(48, 52, 62, 0.4)';
-      g.fillText(sub, cx, labelY + 44);
-      g.fillText(sub, cx, cy * 2 - labelY - 44);
+    // ★★★ 3-point plaza (normalised radius < 0.36): above and below the crosshair
+    paintLabel(cx, cy - 232, '★★★ 3 POINT', 'THE PLAZA · MAP CENTER', 52, 'rgba(48, 52, 62, 0.6)');
+    paintLabel(cx, cy + 232, '★★★ 3 POINT', 'THE PLAZA · MAP CENTER', 52, 'rgba(48, 52, 62, 0.6)');
+    // ★★ 2-point inner ring (0.36 .. 0.70): 8 labels sitting inside the ring
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * TAU / 8;
+      const rr = 0.53;
+      const x = cx + Math.cos(a) * (worldW / 2) * rr;
+      const y = cy + Math.sin(a) * (worldH / 2) * rr;
+      paintLabel(x, y, '★★ 2 POINT', 'INNER RING', 42, 'rgba(48, 52, 62, 0.46)');
     }
-    district(rxMid, ryMid, 'rgba(110, 150, 220, 0.07)', 'rgba(140, 180, 240, 0.34)', '★ 1 POINT', 'OUTER SNOW', cy - ryMid - 170);
-    district(rxIn, ryIn, 'rgba(255, 190, 90, 0.08)', 'rgba(255, 210, 120, 0.42)', '★★ 2 POINT', 'INNER RING', cy - (ryMid + ryIn) / 2);
-    g.fillStyle = 'rgba(255, 215, 110, 0.09)';
-    g.beginPath();
-    g.ellipse(cx, cy, 250, 175, 0, 0, TAU);
-    g.fill();
-    zoneLine(250, 175, 'rgba(255, 220, 120, 0.55)');
+    // ★ 1-point outer snow (normalised radius >= 0.70): 8 labels out by the edges
+    for (let i = 0; i < 8; i++) {
+      const a = (i + 0.5) * TAU / 8;
+      const rr = 0.86;
+      const x = cx + Math.cos(a) * (worldW / 2) * rr;
+      const y = cy + Math.sin(a) * (worldH / 2) * rr;
+      paintLabel(x, y, '★ 1 POINT', 'OUTER SNOW', 42, 'rgba(48, 52, 62, 0.4)');
+    }
     // compass crosshair at the exact centre — the middle flag always stands here
     g.strokeStyle = 'rgba(48, 52, 62, 0.42)';
     g.lineWidth = 4;
@@ -1436,14 +1429,6 @@ import { snowAudio } from './js/audio.js';
     g.moveTo(cx, cy - 12); g.lineTo(cx + 12, cy); g.lineTo(cx, cy + 12); g.lineTo(cx - 12, cy);
     g.closePath();
     g.fill();
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
-    g.fillStyle = 'rgba(48, 52, 62, 0.62)';
-    g.font = '700 44px ui-monospace, Consolas, monospace';
-    g.fillText('★★★ 3 POINT', cx, cy - 128);
-    g.font = '700 26px ui-monospace, Consolas, monospace';
-    g.fillStyle = 'rgba(48, 52, 62, 0.52)';
-    g.fillText('THE PLAZA · MAP CENTER', cx, cy + 136);
     g.restore();
 
     // hairline cracks
@@ -2942,6 +2927,93 @@ import { snowAudio } from './js/audio.js';
     g.drawImage(snowCanvas, 0, 0, cw, ch, gx0 * CELL - viewCamX, gy0 * CELL - viewCamY, cw * CELL, ch * CELL);
   }
 
+  // Hint for something buried under the snow: a soft mound (cool shadow with a
+  // white crown, gold-tinted for bonus flags and crates) and a few twinkling
+  // glints. strength fades 0..1 as the snow over it is cleared away.
+  function drawBuriedHint(g, wx, wy, kind, seed, strength) {
+    const sx = wx - viewCamX, sy = wy - viewCamY;
+    const m = 96;
+    if (sx < -m || sx > W / zoom + m || sy < -m || sy > H / zoom + m) return;
+    const gold = kind !== 'flag';
+    g.save();
+    g.translate(sx, sy);
+    // soft cool shadow on the lower-right slope of the mound
+    const shadow = g.createRadialGradient(10, 10, 4, 10, 10, 64);
+    shadow.addColorStop(0, gold ? 'rgba(200, 138, 30, 0.42)' : 'rgba(70, 98, 158, 0.42)');
+    shadow.addColorStop(0.6, gold ? 'rgba(200, 138, 30, 0.15)' : 'rgba(70, 98, 158, 0.16)');
+    shadow.addColorStop(1, 'rgba(70, 98, 158, 0)');
+    g.fillStyle = shadow;
+    g.globalAlpha = 0.9 * strength;
+    g.beginPath();
+    g.ellipse(0, 0, 64, 42, 0, 0, TAU);
+    g.fill();
+    // bright crown on the upper-left where snow piles up
+    const crown = g.createRadialGradient(-12, -11, 2, -12, -11, 40);
+    crown.addColorStop(0, gold ? 'rgba(255, 236, 170, 0.95)' : 'rgba(255, 255, 255, 1)');
+    crown.addColorStop(0.55, gold ? 'rgba(255, 226, 140, 0.36)' : 'rgba(240, 246, 255, 0.38)');
+    crown.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    g.fillStyle = crown;
+    g.globalAlpha = 0.95 * strength;
+    g.beginPath();
+    g.ellipse(-4, -3, 44, 28, 0, 0, TAU);
+    g.fill();
+    // twinkling glints: short flashes that drift around the mound
+    const count = gold ? 4 : 3;
+    for (let i = 0; i < count; i++) {
+      const h1 = Rules.hash2(seed + i * 13, 3);
+      const h2 = Rules.hash2(seed + i * 7, 11);
+      const ph = time * (0.85 + 0.45 * h1) + i * 2.2 + seed * 1.7;
+      const tw = Math.sin(ph);
+      if (tw <= 0.05) continue;
+      const twinkle = tw * tw * tw;
+      const px = (h1 - 0.5) * 70;
+      const py = (h2 - 0.5) * 36 - 2;
+      const size = 3.4 + 3.8 * twinkle;
+      g.save();
+      g.translate(px, py);
+      g.globalAlpha = Math.min(1, (0.35 + 0.65 * twinkle) * strength);
+      g.fillStyle = gold ? 'rgba(255, 232, 160, 0.55)' : 'rgba(222, 236, 255, 0.6)';
+      g.beginPath();
+      g.arc(0, 0, size * 1.15, 0, TAU);
+      g.fill();
+      g.fillStyle = gold ? '#ffd75e' : '#ffffff';
+      g.strokeStyle = gold ? 'rgba(110, 66, 0, 0.7)' : 'rgba(70, 100, 170, 0.62)';
+      g.lineWidth = 1;
+      g.beginPath();
+      g.moveTo(0, -size);
+      g.quadraticCurveTo(size * 0.18, -size * 0.18, size, 0);
+      g.quadraticCurveTo(size * 0.18, size * 0.18, 0, size);
+      g.quadraticCurveTo(-size * 0.18, size * 0.18, -size, 0);
+      g.quadraticCurveTo(-size * 0.18, -size * 0.18, 0, -size);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    g.restore();
+  }
+
+  function snowDepthAt(x, y) {
+    if (!grid) return 1;
+    const gx = Math.max(0, Math.min(cols - 1, Math.floor(x / CELL)));
+    const gy = Math.max(0, Math.min(rows - 1, Math.floor(y / CELL)));
+    return grid.snow[gy * cols + gx];
+  }
+
+  // Hints for every flag still under deep snow (and the crate), drawn on top of
+  // the snow blanket so each buried target can be spotted while roaming.
+  function drawFlagHints(g) {
+    if (!grid || roomStatus !== 'running') return;
+    for (const f of flags) {
+      const a = clamp((snowDepthAt(f.x, f.y) - 0.35) / 0.55, 0, 1);
+      if (a > 0.01) drawBuriedHint(g, f.x, f.y, f.bonus ? 'bonus' : 'flag', f.id * 17 + 5, a);
+    }
+    if (crate && crate.opening < 0) {
+      const ac = clamp((snowDepthAt(crate.x, crate.y) - 0.35) / 0.55, 0, 1);
+      if (ac > 0.01) drawBuriedHint(g, crate.x, crate.y, 'crate', 907, ac);
+    }
+  }
+
   // other players' shovels with their name tags
   function drawRemotePlayers(g) {
     const s = R / 300;
@@ -3052,6 +3124,9 @@ import { snowAudio } from './js/audio.js';
 
     // thick snow blanket (visible cells only)
     drawSnowLayer(ctx);
+
+    // shimmering mounds over every buried flag and crate (fades as you dig)
+    drawFlagHints(ctx);
 
     // skin trails (frost ice / candy cane peppermints) behind the moving shovel
     if (trail.length) drawShovelTrail(ctx);
