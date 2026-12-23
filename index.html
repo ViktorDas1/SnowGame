@@ -536,7 +536,7 @@
         <div class="lobby-note" id="lobbyModeNote"></div>
         <div class="lobby-controls">
           <b>goal:</b> dig snow away to uncover flags (55% cleared = found).<br>
-          <b>hints:</b> every buried flag or crate shows as a soft shimmering snow mound — dig where the snow sparkles.<br>
+          <b>hints:</b> buried flags and crates leave a faint dimple and an occasional glint in the snow — look closely.<br>
           <b>map:</b> 3-point plaza in the centre, 2-point inner ring, 1-point outer snow — the labels painted on the concrete say which.<br>
           <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags).<br>
           <b>catch-up:</b> join late and you start with 40% of the leader's score.
@@ -2927,9 +2927,10 @@ import { snowAudio } from './js/audio.js';
     g.drawImage(snowCanvas, 0, 0, cw, ch, gx0 * CELL - viewCamX, gy0 * CELL - viewCamY, cw * CELL, ch * CELL);
   }
 
-  // Hint for something buried under the snow: a soft mound (cool shadow with a
-  // white crown, gold-tinted for bonus flags and crates) and a few twinkling
-  // glints. strength fades 0..1 as the snow over it is cleared away.
+  // Hint for something buried under the snow: deliberately subtle — a barely
+  // there dimple in the snow plus a tiny, brief glint that only catches the eye
+  // now and then (gold-tinted for bonus flags and crates). strength fades 0..1
+  // as the snow over it is cleared away.
   function drawBuriedHint(g, wx, wy, kind, seed, strength) {
     const sx = wx - viewCamX, sy = wy - viewCamY;
     const m = 96;
@@ -2937,54 +2938,40 @@ import { snowAudio } from './js/audio.js';
     const gold = kind !== 'flag';
     g.save();
     g.translate(sx, sy);
-    // soft cool shadow on the lower-right slope of the mound
-    const shadow = g.createRadialGradient(10, 10, 4, 10, 10, 64);
-    shadow.addColorStop(0, gold ? 'rgba(200, 138, 30, 0.42)' : 'rgba(70, 98, 158, 0.42)');
-    shadow.addColorStop(0.6, gold ? 'rgba(200, 138, 30, 0.15)' : 'rgba(70, 98, 158, 0.16)');
-    shadow.addColorStop(1, 'rgba(70, 98, 158, 0)');
+    // faint dimple: soft shadow low-right only, no ring, no bright patch
+    const shadow = g.createRadialGradient(7, 7, 2, 7, 7, 46);
+    shadow.addColorStop(0, gold ? 'rgba(190, 140, 50, 0.20)' : 'rgba(80, 104, 152, 0.16)');
+    shadow.addColorStop(0.65, gold ? 'rgba(190, 140, 50, 0.07)' : 'rgba(80, 104, 152, 0.065)');
+    shadow.addColorStop(1, 'rgba(80, 104, 152, 0)');
     g.fillStyle = shadow;
     g.globalAlpha = 0.9 * strength;
     g.beginPath();
-    g.ellipse(0, 0, 64, 42, 0, 0, TAU);
+    g.ellipse(0, 0, 44, 29, 0, 0, TAU);
     g.fill();
-    // bright crown on the upper-left where snow piles up
-    const crown = g.createRadialGradient(-12, -11, 2, -12, -11, 40);
-    crown.addColorStop(0, gold ? 'rgba(255, 236, 170, 0.95)' : 'rgba(255, 255, 255, 1)');
-    crown.addColorStop(0.55, gold ? 'rgba(255, 226, 140, 0.36)' : 'rgba(240, 246, 255, 0.38)');
-    crown.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    g.fillStyle = crown;
-    g.globalAlpha = 0.95 * strength;
-    g.beginPath();
-    g.ellipse(-4, -3, 44, 28, 0, 0, TAU);
-    g.fill();
-    // twinkling glints: short flashes that drift around the mound
-    const count = gold ? 4 : 3;
+    // tiny brief glints: mostly off, so they read as an occasional sparkle
+    const count = gold ? 3 : 2;
     for (let i = 0; i < count; i++) {
       const h1 = Rules.hash2(seed + i * 13, 3);
       const h2 = Rules.hash2(seed + i * 7, 11);
-      const ph = time * (0.85 + 0.45 * h1) + i * 2.2 + seed * 1.7;
+      const ph = time * (0.6 + 0.35 * h1) + i * 2.6 + seed * 1.7;
       const tw = Math.sin(ph);
-      if (tw <= 0.05) continue;
-      const twinkle = tw * tw * tw;
-      const px = (h1 - 0.5) * 70;
-      const py = (h2 - 0.5) * 36 - 2;
-      const size = 3.4 + 3.8 * twinkle;
+      if (tw <= 0.35) continue;
+      const twinkle = Math.pow((tw - 0.35) / 0.65, 2.2);
+      const px = (h1 - 0.5) * 46;
+      const py = (h2 - 0.5) * 24 - 1;
+      const size = 1.6 + 2.3 * twinkle;
       g.save();
       g.translate(px, py);
-      g.globalAlpha = Math.min(1, (0.35 + 0.65 * twinkle) * strength);
-      g.fillStyle = gold ? 'rgba(255, 232, 160, 0.55)' : 'rgba(222, 236, 255, 0.6)';
-      g.beginPath();
-      g.arc(0, 0, size * 1.15, 0, TAU);
-      g.fill();
+      g.globalAlpha = Math.min(1, (0.25 + 0.75 * twinkle) * strength);
       g.fillStyle = gold ? '#ffd75e' : '#ffffff';
-      g.strokeStyle = gold ? 'rgba(110, 66, 0, 0.7)' : 'rgba(70, 100, 170, 0.62)';
-      g.lineWidth = 1;
+      g.strokeStyle = gold ? 'rgba(120, 76, 0, 0.5)' : 'rgba(110, 134, 182, 0.45)';
+      g.lineWidth = 0.8;
       g.beginPath();
       g.moveTo(0, -size);
-      g.quadraticCurveTo(size * 0.18, -size * 0.18, size, 0);
-      g.quadraticCurveTo(size * 0.18, size * 0.18, 0, size);
-      g.quadraticCurveTo(-size * 0.18, size * 0.18, -size, 0);
-      g.quadraticCurveTo(-size * 0.18, -size * 0.18, 0, -size);
+      g.quadraticCurveTo(size * 0.2, -size * 0.2, size, 0);
+      g.quadraticCurveTo(size * 0.2, size * 0.2, 0, size);
+      g.quadraticCurveTo(-size * 0.2, size * 0.2, -size, 0);
+      g.quadraticCurveTo(-size * 0.2, -size * 0.2, 0, -size);
       g.closePath();
       g.fill();
       g.stroke();
