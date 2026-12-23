@@ -8,6 +8,7 @@
 <style>
   :root { --ink: #e8ecff; }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { height: 100%; }
   body {
     margin: 0;
@@ -253,6 +254,7 @@
     white-space: nowrap;
   }
   .shop-points .star, .shop-btn .star { color: #ffd75e; }
+  .shop-points .bank, .shop-btn .bank { color: #8fe3ff; }
   .shop-list { display: flex; flex-direction: column; gap: 8px; }
   .shop-item {
     display: flex;
@@ -353,95 +355,232 @@
   .shop-btn.ghost { background: transparent; }
   .shop-btn.ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.1); }
 
-  /* ===== QUOTA TEST FEATURE (styles) ===== */
-  .quota {
+  /* ---------- multiplayer HUD, lobby, results ---------- */
+  canvas#sky { cursor: crosshair; }
+  .hud-left { flex-wrap: wrap; max-width: 46vw; }
+  .points .bank-mark { color: #8fe3ff; }
+  .points.score { border-color: rgba(255, 215, 94, 0.35); }
+  .phase-hud {
     position: fixed;
-    top: calc(clamp(12px, 2.2vw, 22px) + 34px);
-    left: clamp(16px, 3vw, 32px);
+    top: clamp(12px, 2.2vw, 22px);
+    left: 50%;
+    transform: translateX(-50%);
     z-index: 4;
-    display: inline-flex;
+    display: flex;
+    flex-direction: column;
     align-items: center;
-    gap: 7px;
-    padding: 5px 12px 7px;
-    border-radius: 999px;
-    background: rgba(10, 14, 32, 0.6);
+    gap: 2px;
+    padding: 5px 16px 6px;
+    border-radius: 14px;
+    background: rgba(10, 14, 32, 0.62);
     border: 1px solid rgba(255, 255, 255, 0.2);
-    font-size: 9.5px;
-    line-height: 1.2;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: rgba(232, 236, 255, 0.8);
-    white-space: nowrap;
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    color: #fff;
+    text-align: center;
     pointer-events: none;
-    overflow: hidden;
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
     font-variant-numeric: tabular-nums;
   }
-  .quota b { font-weight: 600; color: #fff; letter-spacing: 0.14em; }
-  .quota-time { color: #ffd75e; letter-spacing: 0.12em; }
-  .quota::after {
-    content: '';
-    position: absolute;
-    left: 0;
-    bottom: 0;
-    height: 2px;
-    width: calc(var(--q, 0) * 100%);
-    background: rgba(255, 215, 94, 0.85);
-    transition: width 0.2s linear, background 0.2s;
+  .phase-hud.phase-night { border-color: rgba(130, 170, 255, 0.55); background: rgba(8, 12, 38, 0.74); }
+  .phase-hud.phase-whiteout { border-color: rgba(235, 245, 255, 0.75); background: rgba(40, 56, 82, 0.72); }
+  .phase-hud.phase-lastcall { border-color: rgba(255, 205, 90, 0.8); background: rgba(48, 30, 10, 0.76); }
+  .phase-top { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .phase-name { font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; }
+  .phase-time { font-size: 11px; letter-spacing: 0.12em; color: #ffd75e; }
+  .phase-sub { font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 236, 255, 0.72); white-space: nowrap; }
+  .prompt { top: calc(clamp(12px, 2.2vw, 22px) + 58px); }
+  @media (max-width: 760px) {
+    .phase-hud { top: calc(clamp(12px, 2.2vw, 22px) + 34px); }
+    .prompt { top: calc(clamp(12px, 2.2vw, 22px) + 92px); }
+    .leaderboard { display: none !important; }
   }
-  .quota.met { border-color: rgba(160, 255, 190, 0.5); }
-  .quota.met b, .quota.met .quota-time { color: #b9ffd0; }
-  .quota.met::after { background: rgba(140, 255, 180, 0.85); }
-  .quota.low { border-color: rgba(255, 120, 120, 0.65); }
-  .quota.low .quota-time { color: #ff9b9b; }
-  .quota.low::after { background: rgba(255, 120, 120, 0.9); }
-  .quota.paused { opacity: 0.55; }
-  .quota-panel { width: min(92vw, 340px); }
-  .quota-msg { margin: 2px 0 4px; font-size: 11px; line-height: 1.6; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.78); }
-  .quota-msg b { color: #fff; }
-  .quota-panel .shop-btn { flex: 1; text-align: center; }
-  /* ===== end quota styles ===== */
+  .leaderboard {
+    position: fixed;
+    top: calc(clamp(12px, 2.2vw, 22px) + 36px);
+    right: clamp(16px, 3vw, 32px);
+    z-index: 3;
+    width: 168px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: rgba(10, 14, 32, 0.58);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    font-size: 9.5px;
+    letter-spacing: 0.08em;
+    color: rgba(232, 236, 255, 0.86);
+    pointer-events: none;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+    font-variant-numeric: tabular-nums;
+  }
+  .leaderboard[hidden] { display: none; }
+  .lb-title { font-size: 8px; letter-spacing: 0.22em; text-transform: uppercase; color: rgba(255, 215, 94, 0.85); margin-bottom: 4px; }
+  .lb-row { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+  .lb-row.me { color: #fff; font-weight: 700; }
+  .lb-rank { width: 14px; color: rgba(232, 236, 255, 0.55); }
+  .lb-dot { width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .lb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lb-score { color: #ffd75e; }
+  .lobby-wrap { z-index: 30; }
+  .lobby-panel { width: min(94vw, 470px); }
+  .lobby-title { font-size: 22px; letter-spacing: 0.32em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 18px rgba(120, 160, 255, 0.5); }
+  .lobby-sub { font-size: 10px; letter-spacing: 0.14em; color: rgba(232, 236, 255, 0.66); margin-top: 4px; line-height: 1.5; }
+  .lobby-section { margin-top: 13px; }
+  .lobby-label { display: block; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(232, 236, 255, 0.55); margin-bottom: 5px; }
+  .lobby-input {
+    width: 100%;
+    padding: 9px 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.07);
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .lobby-input:focus { border-color: rgba(255, 215, 94, 0.75); background: rgba(255, 255, 255, 0.11); }
+  .lobby-input[readonly] { opacity: 0.8; }
+  .lobby-row { display: flex; gap: 8px; align-items: center; }
+  .lobby-row .lobby-input { flex: 1; }
+  .lobby-btn {
+    display: inline-block;
+    padding: 11px 20px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.32);
+    background: linear-gradient(180deg, rgba(92, 128, 255, 0.95), rgba(56, 84, 206, 0.95));
+    color: #fff;
+    font: inherit;
+    font-size: 12px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: filter 0.15s, transform 0.1s;
+  }
+  .lobby-btn:hover { filter: brightness(1.12); }
+  .lobby-btn:active { transform: scale(0.97); }
+  .lobby-btn:disabled { opacity: 0.4; cursor: default; }
+  .lobby-btn.ghost { background: transparent; }
+  .lobby-btn.wide { width: 100%; text-align: center; margin-top: 12px; }
+  .lobby-btn.gold { background: linear-gradient(180deg, rgba(255, 208, 96, 0.96), rgba(204, 142, 28, 0.96)); color: #2a1a00; border-color: rgba(255, 238, 180, 0.8); text-shadow: none; }
+  .lobby-players { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
+  .lobby-player { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.09); font-size: 11px; letter-spacing: 0.06em; }
+  .lobby-player.me { border-color: rgba(255, 215, 94, 0.5); }
+  .lobby-player .tag { margin-left: auto; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd75e; }
+  .lobby-player .tag.host { color: #9fe8ff; }
+  .lobby-note { margin-top: 10px; font-size: 9.5px; line-height: 1.55; letter-spacing: 0.05em; color: rgba(232, 236, 255, 0.62); }
+  .lobby-note b { color: #fff; }
+  .lobby-err { margin-top: 8px; font-size: 10px; letter-spacing: 0.05em; line-height: 1.5; color: #ffb0b0; }
+  .lobby-err:empty { display: none; }
+  .lobby-controls { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 9px; line-height: 1.6; letter-spacing: 0.08em; color: rgba(232, 236, 255, 0.55); }
+  .results-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; margin-top: 10px; }
+  .results-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.05); font-size: 11px; letter-spacing: 0.06em; }
+  .results-row.me { border: 1px solid rgba(255, 215, 94, 0.55); background: rgba(255, 215, 94, 0.08); }
+  .results-row.top1 { border-color: rgba(255, 215, 94, 0.8); }
+  .results-rank { width: 22px; color: rgba(232, 236, 255, 0.6); }
+  .results-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .results-score { color: #ffd75e; font-variant-numeric: tabular-nums; }
+  .results-sub { font-size: 10px; letter-spacing: 0.12em; color: rgba(232, 236, 255, 0.66); margin-top: 6px; line-height: 1.5; }
 </style>
 </head>
 <body>
   <canvas id="sky" aria-label="Thick snow on concrete. Drag the shovel to clear the snow."></canvas>
   <div class="vignette"></div>
   <div class="hud-left">
-    <div class="points" title="Points: find flags to earn more"><span class="star">★</span> <span id="points">0</span></div>
+    <div class="points score" id="scorePill" title="Session score: total points earned this hour"><span class="star">★</span> <span id="score">0</span></div>
+    <div class="points bank" id="bankPill" title="Balance: points you can spend in the shop"><span class="bank-mark">◆</span> <span id="points">0</span></div>
     <button id="shopBtn" class="shop-open" type="button" aria-haspopup="dialog">shop</button>
   </div>
+  <div class="phase-hud" id="phaseHud">
+    <div class="phase-top">
+      <span class="phase-name" id="phaseName">lobby</span>
+      <span class="phase-time" id="phaseTimer">--:--</span>
+    </div>
+    <div class="phase-sub" id="phaseSub">waiting for the hour to start</div>
+  </div>
   <div class="hud-right">
+    <button id="muteBtn" class="shop-open" type="button" title="Sound on / off">sound</button>
     <button id="skinsBtn" class="shop-open" type="button" aria-haspopup="dialog">skins</button>
   </div>
-  <!-- ===== QUOTA TEST FEATURE (markup) ===== -->
-  <div class="quota" id="quotaPill" title="Earn 5 points every 2 minutes or the shift ends">
-    <span>quota</span><b id="quotaProgress">0 / 5</b>
-    <span class="quota-time" id="quotaTimer">2:00</span>
-  </div>
-  <!-- ===== end quota markup ===== -->
-  <div class="prompt" id="prompt">find the flag</div>
+  <div class="leaderboard" id="leaderboard" hidden></div>
+  <div class="prompt" id="prompt">dig the flags out of the snow</div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="sweep-hint" id="sweepHint" hidden>click e to sweep 3x the area of the shovel</div>
-  <div class="hint">wasd / arrows to look around · drag the shovel to dig</div>
+  <div class="sweep-hint" id="sweepHint" hidden>press e to sweep 3x the area of the shovel</div>
+  <div class="hint">mouse steers the shovel · hold click to dig · WASD / arrows also move · E sweep</div>
 
-  <!-- ===== QUOTA TEST FEATURE (missed overlay) ===== -->
-  <div id="quotaOver" class="shop-wrap quota-wrap" hidden>
-    <div class="shop-panel quota-panel" role="dialog" aria-modal="true" aria-label="Quota missed">
+  <!-- starting lobby / connect overlay -->
+  <div id="lobby" class="shop-wrap lobby-wrap" hidden>
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Snow Shovel lobby">
       <div class="shop-head">
-        <span class="shop-title">quota missed</span>
+        <div>
+          <div class="lobby-title">snow shovel</div>
+          <div class="lobby-sub" id="lobbySub">one hour · free-for-all · every shoveler for themselves</div>
+        </div>
       </div>
-      <p class="quota-msg" id="quotaResult"></p>
-      <div class="shop-foot">
-        <button id="quotaRestart" class="shop-btn" type="button">start a new shift</button>
+
+      <div id="lobbyJoin">
+        <div class="lobby-section">
+          <label class="lobby-label" for="nameInput">your name</label>
+          <input id="nameInput" class="lobby-input" type="text" maxlength="16" placeholder="Shoveler" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="lobby-section">
+          <label class="lobby-label" for="roomInput">room code</label>
+          <div class="lobby-row">
+            <input id="roomInput" class="lobby-input" type="text" maxlength="8" placeholder="MAIN" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+          </div>
+        </div>
+        <div class="lobby-err" id="lobbyError"></div>
+        <button id="joinBtn" class="lobby-btn wide gold" type="button">join the snow</button>
+        <button id="soloBtn" class="lobby-btn ghost wide" type="button" hidden>play solo instead</button>
+        <div class="lobby-note" id="lobbyModeNote"></div>
+        <div class="lobby-controls">
+          <b>goal:</b> dig snow away to uncover flags (55% cleared = found).<br>
+          <b>map:</b> 3-point plaza in the centre, 2-point ring, 1-point outer snow.<br>
+          <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags).<br>
+          <b>catch-up:</b> join late and you start with 40% of the leader's score.
+        </div>
+      </div>
+
+      <div id="lobbyRoom" hidden>
+        <div class="lobby-section">
+          <span class="lobby-label">room code</span>
+          <div class="lobby-row">
+            <input id="roomCodeView" class="lobby-input" type="text" readonly aria-label="Room code" />
+            <button id="copyLinkBtn" class="lobby-btn ghost" type="button" style="padding:9px 13px;font-size:10px;letter-spacing:0.12em">copy invite link</button>
+          </div>
+        </div>
+        <div class="lobby-section">
+          <span class="lobby-label" id="lobbyPlayersLabel">in the room</span>
+          <div class="lobby-players" id="lobbyPlayers"></div>
+        </div>
+        <button id="startBtn" class="lobby-btn gold wide" type="button">start the hour</button>
+        <div class="lobby-note" id="lobbyWaitNote"></div>
+        <div class="lobby-err" id="lobbyError2"></div>
       </div>
     </div>
   </div>
-  <!-- ===== end quota overlay ===== -->
+
+  <!-- end-of-hour results overlay -->
+  <div id="results" class="shop-wrap lobby-wrap" hidden>
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Hour results">
+      <div class="shop-head">
+        <div>
+          <div class="lobby-title">hour over</div>
+          <div class="results-sub" id="resultsSub"></div>
+        </div>
+      </div>
+      <div class="results-list" id="resultsList"></div>
+      <button id="resultsStartBtn" class="lobby-btn gold wide" type="button">start the next hour now</button>
+      <div class="lobby-note" id="resultsNote"></div>
+    </div>
+  </div>
 
   <div id="shop" class="shop-wrap" hidden>
     <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Shovel shop">
       <div class="shop-head">
         <span class="shop-title">shovel shop</span>
-        <span class="shop-points"><span class="star">★</span> <span id="shopPoints">0</span> points</span>
+        <span class="shop-points"><span class="bank">◆</span> <span id="shopPoints">0</span> balance</span>
       </div>
       <div id="shopList" class="shop-list"></div>
       <div class="shop-foot">
@@ -470,13 +609,18 @@
     </div>
   </div>
 
-<script>
+<script type="module">
+import * as Rules from './js/rules.js';
+import { SnowNet, resolveServerUrl } from './js/net.js';
+import { snowAudio } from './js/audio.js';
+
 (() => {
   'use strict';
 
   const canvas = document.getElementById('sky');
   const ctx = canvas.getContext('2d');
   const pointsEl = document.getElementById('points');
+  const scoreEl = document.getElementById('score');
   const shopPointsEl = document.getElementById('shopPoints');
   const promptEl = document.getElementById('prompt');
   const shopEl = document.getElementById('shop');
@@ -493,68 +637,77 @@
   const sweepHintEl = document.getElementById('sweepHint');
   const cheatInput = document.getElementById('cheatInput');
   const cheatMsg = document.getElementById('cheatMsg');
-  /* ===== QUOTA TEST FEATURE (dom) ===== */
-  const quotaPill = document.getElementById('quotaPill');
-  const quotaProgressEl = document.getElementById('quotaProgress');
-  const quotaTimerEl = document.getElementById('quotaTimer');
-  const quotaOverEl = document.getElementById('quotaOver');
-  const quotaResultEl = document.getElementById('quotaResult');
-  const quotaRestartBtn = document.getElementById('quotaRestart');
-  /* ===== end quota dom ===== */
+  const muteBtn = document.getElementById('muteBtn');
+  const phaseHudEl = document.getElementById('phaseHud');
+  const phaseNameEl = document.getElementById('phaseName');
+  const phaseTimerEl = document.getElementById('phaseTimer');
+  const phaseSubEl = document.getElementById('phaseSub');
+  const leaderboardEl = document.getElementById('leaderboard');
+  const lobbyEl = document.getElementById('lobby');
+  const lobbyJoinEl = document.getElementById('lobbyJoin');
+  const lobbyRoomEl = document.getElementById('lobbyRoom');
+  const lobbyErrorEl = document.getElementById('lobbyError');
+  const lobbyError2El = document.getElementById('lobbyError2');
+  const lobbySubEl = document.getElementById('lobbySub');
+  const lobbyModeNoteEl = document.getElementById('lobbyModeNote');
+  const nameInputEl = document.getElementById('nameInput');
+  const roomInputEl = document.getElementById('roomInput');
+  const joinBtnEl = document.getElementById('joinBtn');
+  const soloBtnEl = document.getElementById('soloBtn');
+  const roomCodeViewEl = document.getElementById('roomCodeView');
+  const copyLinkBtnEl = document.getElementById('copyLinkBtn');
+  const lobbyPlayersEl = document.getElementById('lobbyPlayers');
+  const lobbyPlayersLabelEl = document.getElementById('lobbyPlayersLabel');
+  const lobbyWaitNoteEl = document.getElementById('lobbyWaitNote');
+  const startBtnEl = document.getElementById('startBtn');
+  const resultsEl = document.getElementById('results');
+  const resultsSubEl = document.getElementById('resultsSub');
+  const resultsListEl = document.getElementById('resultsList');
+  const resultsStartBtnEl = document.getElementById('resultsStartBtn');
+  const resultsNoteEl = document.getElementById('resultsNote');
 
   const TAU = Math.PI * 2;
-  const CELL = 6;              // snow grid cell size in CSS px
-  const FOLLOW_RATE = 20;      // how quickly the shovel catches up with the pointer
-  const MAX_D = 1.6;           // deepest snow that can pile up
-  const REFILL_HOLD = 2;       // seconds freshly cleared concrete stays crisp
-  const REFILL_TIME = 10;      // seconds for snow to gradually fill back up
-  const FOUND_REFILL_TIME = 1; // seconds to bury a found flag before it moves
-  const FOUND_COVER = 0.55;    // share of the flag's patch cleared = found
-
-  // the lot is a little bigger than the screen; WASD / arrows move the camera
-  const WORLD_SCALE = 1.6;
+  const CELL = Rules.CELL;     // snow grid cell size in world px
+  const MAX_D = Rules.MAX_D;
+  const REFILL_HOLD = Rules.REFILL_HOLD;
   const MAX_SCENE_PIXELS = 7e6; // cap for the pre-rendered slab canvas
-  const KEY_PAN_SPEED = 430;    // world px/s with WASD / arrow keys
+  const SHOVEL_SPEED = 560;     // world px/s max steering speed
+  const SHOVEL_ACCEL = 14;      // steering smoothing per second
+  const STROKE_INTERVAL = 0.07; // seconds between stroke messages (~14 Hz)
+  const HINT_TEXT = 'dig the flags out of the snow';
 
-  const HINT_TEXT = 'find the flag';
-
-  // shop items bought with points earned from found flags
-  const SWEEP_COST = 5;         // shovel sweep: one-time unlock
-  const SWEEP_MULT = 3;         // sweep clears 3x the shovel's area
-  const SWEEP_HOLD = 20;        // seconds swept snow stays clear
-  const SWEEP_COOLDOWN = 15;    // seconds between sweeps
-  const SHOVEL_AREA_GAIN = 1.05; // clearing area (and clear time) x1.05 per level
-  const SHOVEL_COST_START = 5;  // shovel upgrade: 5, 10, 20, ... points
-  const EFF_COST_START = 2;     // snow efficiency: 2, 4, 8, ... points
-  const PLOWER_COST = 50;       // snow plower: first use costs 50 points
-  const PLOWER_COST_MULT = 10;  // every later purchase costs 10x the previous one
-  const PLOWER_TIME = 20;       // seconds for the whole back-and-forth plow run
-  const PLOWER_R = 78;          // world px swath radius (half the plowed width)
-  const PLOWER_HOLD = 40;       // plowed snow stays clear at least this long
-  const UAV_COST = 15;          // uav: one-time unlock, ring returns every round
-  const UAV_RING_RADIUS = 420;  // world px radius of the "likely area" ring
-  const CHEAT_CODE = 'merry christmas';
-  const CHEAT_REWARD = 100;
+  const SWEEP_COST = Rules.SWEEP_COST;
+  const SWEEP_MULT = Rules.SWEEP_MULT;
+  const SWEEP_HOLD = Rules.SWEEP_HOLD;
+  const SWEEP_COOLDOWN = Rules.SWEEP_COOLDOWN;
+  const SHOVEL_AREA_GAIN = Rules.SHOVEL_AREA_GAIN;
+  const SHOVEL_COST_START = Rules.SHOVEL_COST_START;
+  const EFF_COST_START = Rules.EFF_COST_START;
+  const PLOWER_COST = Rules.PLOWER_COST;
+  const PLOWER_COST_MULT = Rules.PLOWER_COST_MULT;
+  const PLOWER_TIME = Rules.PLOWER_TIME;
+  const PLOWER_R = Rules.PLOWER_R;
+  const PLOWER_HOLD = Rules.PLOWER_HOLD;
+  const UAV_COST = Rules.UAV_COST;
+  const UAV_RING_RADIUS = Rules.UAV_RING_RADIUS;
+  const CHEAT_CODE = Rules.CHEAT_CODE;
+  const CHEAT_REWARD = Rules.CHEAT_REWARD;
+  const FLAG_W = Rules.FLAG_W;
+  const FLAG_H = Rules.FLAG_H;
   let cheatUsed = false;        // one use per page load
 
-  /* ===== QUOTA TEST FEATURE (constants) ===== */
-  const QUOTA_GOAL = 5;         // points you must earn in every quota window
-  const QUOTA_WINDOW = 120;     // seconds per quota window (2 minutes)
-  const QUOTA_LOW_TIME = 15;    // seconds left when the quota pill turns red
-  /* ===== end quota constants ===== */
-
-  let shovelLevel = 0;          // shovel upgrade level (cost 5, 10, 20, ...)
-  let snowEffLevel = 0;         // snow efficiency level (cost 2, 4, 8, ...)
+  let shovelLevel = 0;
+  let snowEffLevel = 0;
   let plowerUses = 0;           // how many times the plower has been bought (price x10 each time)
-  let plowerBonus = false;      // plower round in progress: points earned are doubled
-  let plowerPending = false;    // bought during the 1s re-cover: starts with the fresh round
-  let plower = null;            // active plow run { x, y, segs, seg, segDist, total, speed, face, side, puffAcc }
-  let roundFound = false;       // flag found this round (reward already given)
+  let plowerBonus = false;      // plow run in progress: points earned are doubled
+  let plowerPending = false;
+  let plower = null;            // active plow run
   let sweepOwned = false;
-  let sweepCooldown = 0;        // seconds until the next sweep
-  let uavOwned = false;         // uav unlocked: shows a ring every round
-  let uavRing = null;           // { x, y, r } yellow ring marking the likely area
-  let points = 0;
+  let sweepCooldown = 0;
+  let uavOwned = false;
+  let uavRing = null;           // { flagId, x, y, r } ring around the nearest flag area
+  let bank = 0;                 // spendable balance (local)
+  let score = 0;                // session score (server-authoritative)
   let shopOpen = false;
   let skinsOpen = false;
 
@@ -628,16 +781,26 @@
   ];
   const skinsOwned = new Set(['classic']);
   let currentSkin = 'classic';
+  try {
+    const saved = JSON.parse(localStorage.getItem('snowgame.skins') || '[]');
+    if (Array.isArray(saved)) {
+      for (const id of saved) if (SHOVEL_SKINS.some((s) => s.id === id)) skinsOwned.add(id);
+    }
+    const cs = localStorage.getItem('snowgame.skin');
+    if (cs && skinsOwned.has(cs)) currentSkin = cs;
+  } catch (_) {}
+  function saveSkins() {
+    try {
+      localStorage.setItem('snowgame.skins', JSON.stringify([...skinsOwned]));
+      localStorage.setItem('snowgame.skin', currentSkin);
+    } catch (_) {}
+  }
 
-  // crates: 35% chance to appear (at the start and after each flag is found),
-  // tucked under the snow; they vanish if the flag is found first
-  const CRATE_SPAWN_CHANCE = 0.35;
-  let crate = null;                 // { x, y, opening } opening = -1 while closed
+  // crates: one personal crate at a time, tucked under the snow near the
+  // player; dig it out to unlock a skin or earn points
+  let crate = null;                 // { x, y, opening, expiresAt }
+  let nextCrateAt = 0;
   let toastUntil = 0;
-
-  /* ===== QUOTA TEST FEATURE (state) ===== */
-  const quota = { progress: 0, timeLeft: QUOTA_WINDOW, over: false };
-  /* ===== end quota state ===== */
 
   const rnd = (a, b) => a + Math.random() * (b - a);
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
@@ -653,28 +816,27 @@
     };
   }
 
+  // ---------- world / camera ----------
+  const worldW = Rules.WORLD_W;
+  const worldH = Rules.WORLD_H;
   let W = 0, H = 0, DPR = 1;   // viewport (CSS px)
-  let worldW = 0, worldH = 0;  // whole lot, a little larger than the view
-  let camX = 0, camY = 0;      // camera top-left in world px (moved by WASD only)
-  let zoom = 1;                // view zoom: 1 normally, pulled back while the plower works
-  let viewCX = 0, viewCY = 0;  // world point shown at the centre of the screen
-  let viewCamX = 0, viewCamY = 0; // top-left of the visible world region after zooming
+  let zoom = 1;
+  let viewCX = worldW / 2, viewCY = worldH / 2;  // world point shown at screen centre
+  let viewCamX = 0, viewCamY = 0;                 // top-left of the visible world region
   let sceneDpr = 1;
-  let cols = 0, rows = 0;
+  const cols = Rules.COLS, rows = Rules.ROWS;
+  let grid = null;
   let snow = null, tex = null, fresh = null, refill = null, fromD = null, base = null;
-  let snowCanvas = null, snowCtx = null, snowImg = null, snowData = null;
+  let snowCanvas = null, snowCtx = null, snowImg = null, snowData = null, snowViewW = 0, snowViewH = 0;
   let sceneCanvas = null;
   let R = 70;                  // shovel push radius (after upgrades)
   let holdTime = REFILL_HOLD;  // seconds freshly cleared snow stays bare
-  const followK = FOLLOW_RATE; // shovel tracking speed
+  let resetting = false;       // legacy input-lock flag (always false now)
 
   let time = 0;
   let last = performance.now();
-  // "found" transition: snow quickly re-covers the flag while input is locked,
-  // then the flag is moved to a fresh random spot and play resumes
-  let resetting = false, resetT = 0, resetFrom = null;
 
-  const shovel = { x: 0, y: 0, tx: 0, ty: 0, vx: 0, angle: 0, has: false };
+  const shovel = { x: worldW / 2, y: worldH / 2, vx: 0, vy: 0, sx: 0, sy: 0, angle: 0, has: false };
   const pointer = { x: 0, y: 0, has: false };  // pointer in screen CSS px
   const keys = new Set();
   let pointerDown = false;
@@ -686,26 +848,35 @@
   let trail = [];              // trail nodes: frost = ice crystals, candy = peppermints
   let flakes = [];
 
-  /* ---------- noise ---------- */
-
-  function hash(ix, iy) {
-    let h = (Math.imul(ix, 374761393) + Math.imul(iy, 668265263)) | 0;
-    h = Math.imul(h ^ (h >>> 13), 1274126177);
-    h ^= h >>> 16;
-    return (h >>> 0) / 4294967295;
-  }
-
-  function noise2(x, y) {
-    const ix = Math.floor(x), iy = Math.floor(y);
-    const fx = x - ix, fy = y - iy;
-    const u = fx * fx * (3 - 2 * fx);
-    const v = fy * fy * (3 - 2 * fy);
-    const a = hash(ix, iy), b = hash(ix + 1, iy);
-    const c = hash(ix, iy + 1), d = hash(ix + 1, iy + 1);
-    const top = a + (b - a) * u;
-    const bot = c + (d - c) * u;
-    return top + (bot - top) * v;
-  }
+  // ---------- room / multiplayer state ----------
+  let net = null;
+  let netStatus = 'idle';
+  let myId = null;
+  let myName = 'Shoveler';
+  let myColor = '#ffd75e';
+  let roomCode = 'MAIN';
+  let roomStatus = 'lobby';    // 'lobby' | 'running' | 'results'
+  let hostId = null;
+  let players = new Map();     // id -> { id, name, color, skin, score, streak }
+  let sessionId = 0;
+  let startedAt = 0;
+  let endsAt = 0;
+  let resultsUntil = 0;
+  let clockOffset = 0;
+  let flags = [];              // active flags: [{ id, x, y, rot, v, bonus }]
+  let pendingFlags = [];       // { flag, at } waiting to pop in after a find
+  let remotePlayers = new Map(); // id -> { id, x, y, down, skin, seenAt }
+  let floaters = [];           // floating score text { x, y, text, color, life, max }
+  let flagFx = [];             // ring bursts where flags were found { x, y, life, max, bonus }
+  let phaseInfo = null;        // current phase object { id, name, mult, lantern, desc }
+  let lastPhaseId = '';
+  let strokeAccum = 0;
+  let lastStrokeX = 0, lastStrokeY = 0;
+  let soloMode = false;
+  let resultsData = [];
+  let lastLbRender = 0;
+  let lastHudText = '';
+  const SPAWN_LOOK = { x: worldW / 2, y: worldH / 2 };
 
   /* ---------- small drawing helpers ---------- */
 
@@ -1123,44 +1294,32 @@
   }
 
   const flagSprite = makeFlagSprite();
-  const flag = { x: 0, y: 0, w: 0, h: 0, rot: -0.2 };
 
-  // pick a new random hiding spot anywhere on the lot, clear of the mid marker
-  function placeFlag() {
-    flag.w = clamp(W * 0.085, 52, 92);
-    flag.h = flag.w * (500 / 720);
-    const fhw = flag.w * (300 / 720);
-    const fhh = flag.h * (195 / 500);
-    const cxw = worldW / 2, cyw = worldH / 2;
-    let placed = false;
-    for (let tries = 0; tries < 80 && !placed; tries++) {
-      flag.rot = rnd(-0.45, 0.45);
-      const ca = Math.abs(Math.cos(flag.rot));
-      const sa = Math.abs(Math.sin(flag.rot));
-      const ex = fhw * ca + fhh * sa;
-      const ey = fhw * sa + fhh * ca;
-      const minX = ex + 16, maxX = worldW - ex - 16;
-      const minY = ey + 16, maxY = worldH - ey - 16;
-      if (maxX <= minX || maxY <= minY) continue;
-      const fx = rnd(minX, maxX);
-      const fy = rnd(minY, maxY);
-      if (Math.hypot(fx - cxw, fy - cyw) < 95) continue; // keep clear of the marker
-      flag.x = fx;
-      flag.y = fy;
-      placed = true;
-    }
-    if (!placed) {
-      flag.rot = -0.2;
-      flag.x = clamp(worldW * 0.25, fhw + 16, Math.max(fhw + 16, worldW - fhw - 16));
-      flag.y = clamp(worldH * 0.7, fhh + 16, Math.max(fhh + 16, worldH - fhh - 16));
-    }
+  // flags are managed by the room engine; these helpers just look them up
+  function flagById(id) {
+    for (const f of flags) if (f.id === id) return f;
+    for (const p of pendingFlags) if (p.flag && p.flag.id === id) return p.flag;
+    return null;
+  }
+
+  // where the local shovel starts: near the map centre, spread by player id
+  function spawnPointFor(id) {
+    let h = 0;
+    const s = String(id || 'local');
+    for (let i = 0; i < s.length; i++) h = (Math.imul(h, 31) + s.charCodeAt(i)) >>> 0;
+    const ang = (h % 360) * Math.PI / 180;
+    const rad = 160 + (h % 260);
+    return {
+      x: clamp(worldW / 2 + Math.cos(ang) * rad * 1.4, 80, worldW - 80),
+      y: clamp(worldH / 2 + Math.sin(ang) * rad, 80, worldH - 80),
+    };
   }
 
   /* ---------- concrete slab background (pre-rendered once per resize) ---------- */
 
   function buildScene() {
-    // pre-render the slab at up to the screen's sharpness, capped in size
-    sceneDpr = Math.min(DPR, Math.max(0.75, Math.sqrt(MAX_SCENE_PIXELS / (worldW * worldH))));
+    // pre-render the whole fixed-size slab once, capped in pixels (camera zoom is always 1)
+    sceneDpr = Math.min(1, Math.sqrt(MAX_SCENE_PIXELS / (worldW * worldH)));
     const cw = Math.round(worldW * sceneDpr);
     const ch = Math.round(worldH * sceneDpr);
     sceneCanvas = document.createElement('canvas');
@@ -1169,7 +1328,8 @@
     const g = sceneCanvas.getContext('2d');
     const rand = mulberry32(0x5eed1234); // same slab every time it is redrawn
     const S = sceneDpr;
-    const areaBoost = (worldW * worldH) / (W * H);
+    // big fixed world: scale the detail count with the canvas but keep it bounded
+    const areaBoost = clamp((worldW * worldH) / Math.max(1, W * H), 1, 2.5);
 
     // base concrete gradient
     const base = g.createLinearGradient(0, 0, cw * 0.3, ch);
@@ -1210,15 +1370,67 @@
       g.lineTo(x2 + (vertical ? off : 0), y2 + (vertical ? 0 : off));
       g.stroke();
     }
-    const jxs = [cw * 0.2, cw * 0.4, cw * 0.6, cw * 0.8];
-    const jys = [ch * 0.25, ch * 0.5, ch * 0.75];
+    const jxs = [];
+    const jys = [];
+    for (let i = 1; i <= 9; i++) jxs.push(cw * i / 10);
+    for (let i = 1; i <= 7; i++) jys.push(ch * i / 8);
     for (const jx of jxs) joint(jx, 0, jx, ch, true);
     for (const jy of jys) joint(0, jy, cw, jy, false);
 
-    // a few hairline cracks
+    // score districts painted on the slab: 1 pt outer snow, 2 pt ring, 3 pt plaza
+    g.save();
+    g.setTransform(S, 0, 0, S, 0, 0);
+    const cx = worldW / 2, cy = worldH / 2;
+    const rxMid = worldW * 0.35, ryMid = worldH * 0.35;   // r = 0.7 normalised
+    const rxIn = worldW * 0.18, ryIn = worldH * 0.18;     // r = 0.36 normalised
+    function district(rx, ry, fill, stroke, label, sub, labelY) {
+      g.fillStyle = fill;
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = stroke;
+      g.lineWidth = 6;
+      g.setLineDash([26, 22]);
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      g.fillStyle = 'rgba(48, 52, 62, 0.52)';
+      g.font = '700 54px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(label, cx, labelY);
+      g.font = '600 24px ui-monospace, Consolas, monospace';
+      g.fillStyle = 'rgba(48, 52, 62, 0.4)';
+      g.fillText(sub, cx, labelY + 44);
+    }
+    district(rxMid, ryMid, 'rgba(110, 150, 220, 0.07)', 'rgba(140, 180, 240, 0.34)', '★ 1 POINT', 'OUTER SNOW', cy - ryMid - 170);
+    district(rxIn, ryIn, 'rgba(255, 190, 90, 0.08)', 'rgba(255, 210, 120, 0.42)', '★★ 2 POINT', 'INNER RING', cy - (ryMid + ryIn) / 2);
+    g.fillStyle = 'rgba(255, 215, 110, 0.09)';
+    g.beginPath();
+    g.ellipse(cx, cy, 250, 175, 0, 0, TAU);
+    g.fill();
+    g.strokeStyle = 'rgba(255, 220, 120, 0.55)';
+    g.lineWidth = 6;
+    g.setLineDash([22, 18]);
+    g.beginPath();
+    g.ellipse(cx, cy, 250, 175, 0, 0, TAU);
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = 'rgba(48, 52, 62, 0.62)';
+    g.font = '700 44px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('★★★ 3 POINT', cx, cy - 24);
+    g.font = '600 22px ui-monospace, Consolas, monospace';
+    g.fillStyle = 'rgba(48, 52, 62, 0.48)';
+    g.fillText('THE PLAZA', cx, cy + 18);
+    g.restore();
+
+    // hairline cracks
     g.strokeStyle = 'rgba(30, 32, 36, 0.3)';
     g.lineWidth = Math.max(1, 1.1 * S);
-    for (let c = 0; c < 7; c++) {
+    for (let c = 0; c < 22; c++) {
       let x = cw * (0.06 + rand() * 0.88);
       let y = c === 0 ? jys[0] : ch * (0.1 + rand() * 0.85);
       let ang = (0.2 + rand() * 0.9) * (rand() < 0.5 ? 1 : 1.6);
@@ -1271,69 +1483,39 @@
       g.fill();
     }
 
-    // the dropped flag lying on the concrete
-    g.save();
-    g.setTransform(S, 0, 0, S, 0, 0);
-    g.translate(flag.x, flag.y);
-    g.rotate(flag.rot);
-    g.drawImage(flagSprite, -flag.w / 2, -flag.h / 2, flag.w, flag.h);
-    g.restore();
   }
 
   /* ---------- world setup ---------- */
 
+  function bindGrid(g) {
+    grid = g;
+    snow = grid.snow;
+    base = grid.base;
+    fresh = grid.fresh;
+    refill = grid.refill;
+    fromD = grid.fromD;
+  }
+
+  // build the shared snow simulation (deterministic full-thickness base) and
+  // the small offscreen canvas used to blit the visible snow cells each frame
   function buildSnow() {
-    cols = Math.ceil(worldW / CELL);
-    rows = Math.ceil(worldH / CELL);
-    const n = cols * rows;
-    snow = new Float32Array(n);
-    tex = new Float32Array(n);
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        const i = y * cols + x;
-        const n1 = noise2(x * 0.09 + 11.3, y * 0.09 + 4.7);
-        const n2 = noise2(x * 0.35 + 2.1, y * 0.35 + 9.2);
-        snow[i] = clamp(1.02 + (n1 - 0.5) * 0.6 + (n2 - 0.5) * 0.2, 0.55, 1.45);
-        tex[i] = 0.88 + 0.12 * hash(x + 91, y + 17);
-      }
-    }
-
-    // bury the dropped flag: make sure the snow over it is fully opaque (depth
-    // >= 1) without changing the drift shape, so no mark shows where it lies.
-    // The wide soft ramp keeps the depth change invisible in the snow shading.
-    const fc = Math.cos(flag.rot), fs = Math.sin(flag.rot);
-    const fhw = flag.w * (300 / 720) + 34;
-    const fhh = flag.h * (195 / 500) + 34;
-    const RAMP = 30;
-    for (let y = 0; y < rows; y++) {
-      const wy = (y + 0.5) * CELL - flag.y;
-      for (let x = 0; x < cols; x++) {
-        const wx = (x + 0.5) * CELL - flag.x;
-        const lx = wx * fc + wy * fs;
-        const ly = -wx * fs + wy * fc;
-        if (lx < -fhw || lx > fhw || ly < -fhh || ly > fhh) continue;
-        const i = y * cols + x;
-        const cur = snow[i];
-        if (cur >= 1) continue; // already opaque: leave the drift untouched
-        const dx = fhw - Math.abs(lx), dy = fhh - Math.abs(ly);
-        const e = clamp(Math.min(dx, dy) / RAMP, 0, 1);
-        snow[i] = cur + (1 - cur) * e;
-      }
-    }
-
-    // per-cell refill bookkeeping
-    base = new Float32Array(snow);   // full thickness each cell returns to
-    fresh = new Float32Array(n);     // seconds of "stay clear" left
-    refill = new Float32Array(n);    // 0..1 refill progress (1 = settled)
-    refill.fill(1);
-    fromD = new Float32Array(n);     // depth when the refill started
-
+    bindGrid(Rules.createSnowGrid());
+    tex = Rules.textureField();
     snowCanvas = document.createElement('canvas');
-    snowCanvas.width = cols;
-    snowCanvas.height = rows;
+    snowCanvas.width = 16;
+    snowCanvas.height = 16;
     snowCtx = snowCanvas.getContext('2d');
-    snowImg = snowCtx.createImageData(cols, rows);
+    snowViewW = 16;
+    snowViewH = 16;
+    snowImg = snowCtx.createImageData(16, 16);
     snowData = snowImg.data;
+  }
+
+  function resetSnowWorld() {
+    if (!grid) return;
+    Rules.resetSnow(grid);
+    puffs = [];
+    trail = [];
   }
 
   function buildFlakes() {
@@ -1355,9 +1537,12 @@
     }
   }
 
+  function clampViewCenter(v, view, worldSize) {
+    if (view >= worldSize) return worldSize / 2;
+    return clamp(v, view / 2, worldSize - view / 2);
+  }
+
   function resize() {
-    // a plow run in progress simply restarts on the rebuilt lot
-    const keepPlow = plowerBonus;
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     W = window.innerWidth;
     H = window.innerHeight;
@@ -1368,174 +1553,73 @@
     canvas.style.height = H + 'px';
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
 
-    // the lot is a little bigger than the screen; the view starts centred on it
-    worldW = Math.round(W * WORLD_SCALE);
-    worldH = Math.round(H * WORLD_SCALE);
-    camX = (worldW - W) / 2;
-    camY = (worldH - H) / 2;
     zoom = 1;
-    viewCX = camX + W / 2;
-    viewCY = camY + H / 2;
-    viewCamX = camX;
-    viewCamY = camY;
-
     pointerDown = false;
     activePointer = null;
     keys.clear();
-    pointer.x = W * 0.3;
-    pointer.y = H * 0.7;
-    pointer.has = true;
-
+    if (!pointer.has) {
+      pointer.x = W / 2;
+      pointer.y = H / 2;
+    }
     applyUpgrades();
-    // dropped French flag: small, buried at a random spot on the lot
-    placeFlag();
-
-    buildScene();
-    buildSnow();
     buildFlakes();
-
-    puffs = [];
-    sweepsFx = [];
-    crate = null;
-    uavRing = null;
-    if (uavOwned) placeUavRing();
-    sweepCooldown = 0;
-    toastUntil = 0;
-    toastEl.classList.remove('show');
-    resetting = false;
-    resetFrom = null;
-    resetT = 0;
-    roundFound = false;
-    plower = null;
-    setWatchLock(false);
-    promptEl.textContent = HINT_TEXT;
-    promptEl.classList.remove('found');
-
-    shovel.x = shovel.tx = camX + pointer.x;
-    shovel.y = shovel.ty = camY + pointer.y;
-    shovel.has = true;
-
-    if (keepPlow) {
-      plowerBonus = false;
-      plowerPending = false;
-      startPlower();
-    }
+    viewCX = clampViewCenter(shovel.x, W, worldW);
+    viewCY = clampViewCenter(shovel.y, H, worldH);
+    viewCamX = viewCX - W / 2;
+    viewCamY = viewCY - H / 2;
   }
 
-  /* ---------- finding the flag ---------- */
+  /* ---------- flag find feedback ---------- */
 
-  // true once enough of the snow lying over the flag has been cleared away
-  function flagUncovered() {
-    const fc = Math.cos(flag.rot), fs = Math.sin(flag.rot);
-    const fhw = flag.w * (300 / 720);
-    const fhh = flag.h * (195 / 500);
-    const ex = fhw * Math.abs(fc) + fhh * Math.abs(fs);
-    const ey = fhw * Math.abs(fs) + fhh * Math.abs(fc);
-    const x0 = Math.max(0, Math.floor((flag.x - ex) / CELL));
-    const x1 = Math.min(cols - 1, Math.floor((flag.x + ex) / CELL));
-    const y0 = Math.max(0, Math.floor((flag.y - ey) / CELL));
-    const y1 = Math.min(rows - 1, Math.floor((flag.y + ey) / CELL));
-    let total = 0, clear = 0;
-    for (let y = y0; y <= y1; y++) {
-      const wy = (y + 0.5) * CELL - flag.y;
-      for (let x = x0; x <= x1; x++) {
-        const wx = (x + 0.5) * CELL - flag.x;
-        const lx = wx * fc + wy * fs;
-        const ly = -wx * fs + wy * fc;
-        if (lx < -fhw || lx > fhw || ly < -fhh || ly > fhh) continue;
-        total++;
-        if (snow[y * cols + x] < 0.3) clear++;
-      }
-    }
-    return total > 0 && clear >= total * FOUND_COVER;
-  }
+  let promptFoundUntil = 0;
 
-  // award the points for this round's flag (once per round)
-  function awardFind() {
-    if (roundFound) return;
-    roundFound = true;
-    // the uav scan was for this flag, so the ring fades with it
-    uavRing = null;
-    // snow efficiency doubles these points per level; the plower doubles them again
-    const gain = pointGain();
-    earnPoints(gain); // quota test feature: counts toward the quota
-    updatePointsUI();
-    promptEl.textContent = 'found! +' + pointWord(gain);
+  function showFoundPrompt(text, seconds) {
+    promptEl.textContent = text;
     promptEl.classList.add('found');
+    promptFoundUntil = time + (seconds || 1.6);
   }
 
-  // lock the player out while the snow sweeps back over the lot (1 second),
-  // after which finishReset starts the next round
-  function beginRecover() {
-    resetting = true;
-    resetT = 0;
-    resetFrom = new Float32Array(snow);
-    pointerDown = false;
-    activePointer = null;
-    keys.clear();
-    uavRing = null;
+  function addFloater(x, y, text, color) {
+    floaters.push({ x, y, text, color: color || '#ffe17a', life: 1.5, max: 1.5 });
   }
 
-  // the flag was uncovered: award its points. If a snow plower is still driving
-  // its line the round keeps going (no map reset) until the plower finishes.
-  function findFlag() {
-    if (roundFound || resetting) return;
-    // finding the flag before the crate is dug up makes the crate vanish,
-    // unless the plower is still on the lot and will dig it up anyway
-    if (!plower && crate && crate.opening < 0) {
-      crate = null;
-      showToast('too slow — the crate vanished!', 3);
-    }
-    awardFind();
-    if (!plower) beginRecover();
+  function addFlagFx(x, y, bonus) {
+    flagFx.push({ x, y, life: 0.75, max: 0.75, bonus: !!bonus });
   }
 
-  function finishReset() {
-    resetting = false;
-    resetFrom = null;
-    roundFound = false;
-    plower = null;
-    // the plower is a single-use item: its point doubling ends with its round
-    plowerBonus = false;
-    // pick a new hiding spot and lay fresh, full snow over it
-    placeFlag();
-    buildScene();
-    buildSnow();
-    puffs = [];
-    sweepsFx = [];
-    // once bought, the uav puts a fresh yellow ring on every new round
-    uavRing = null;
-    if (uavOwned) placeUavRing();
-    promptEl.textContent = HINT_TEXT;
+  function resetPrompt() {
     promptEl.classList.remove('found');
-    // 35% chance a fresh crate gets tucked under the new snow
-    crate = null;
-    if (Math.random() < CRATE_SPAWN_CHANCE) spawnCrate();
-    // a plower bought during the 1s re-cover starts with this fresh round
-    if (plowerPending) {
-      plowerPending = false;
-      startPlower();
+    if (roomStatus === 'running') {
+      promptEl.textContent = HINT_TEXT;
+    } else if (roomStatus === 'lobby') {
+      promptEl.textContent = 'waiting for the hour to start';
+    } else {
+      promptEl.textContent = 'the hour is over';
     }
   }
 
   /* ---------- points & shovel shop ---------- */
 
   function updatePointsUI() {
-    pointsEl.textContent = String(points);
-    shopPointsEl.textContent = String(points);
+    pointsEl.textContent = String(bank);
+    scoreEl.textContent = String(score);
+    shopPointsEl.textContent = String(bank);
   }
 
-  const shovelCost = () => SHOVEL_COST_START * Math.pow(2, shovelLevel); // 5, 10, 20, ...
-  const effCost = () => EFF_COST_START * Math.pow(2, snowEffLevel);      // 2, 4, 8, ...
-  // single-use plower: 50, 500, 5000, ... points (x10 after every use)
+  function reportUpgrades() {
+    if (net) net.send({ t: 'upgrade', eff: snowEffLevel, shovel: shovelLevel });
+  }
+
+  const shovelCost = () => SHOVEL_COST_START * Math.pow(2, shovelLevel); // 10, 20, 40, ...
+  const effCost = () => EFF_COST_START * Math.pow(2, snowEffLevel);      // 15, 30, 60, ...
+  // single-use plower: 100, 1000, 10000, ... points (x10 after every use)
   const plowerCost = () => PLOWER_COST * Math.pow(PLOWER_COST_MULT, plowerUses);
-  // 1, 2, 4, ... points per find (snow efficiency); the plower instead
-  // doubles the whole balance once its run finishes
-  const pointGain = () => Math.pow(2, snowEffLevel);
+  // 1, 2, 4, ... points from crates (snow efficiency); during a plow run everything is doubled
+  const pointGain = () => Math.pow(2, snowEffLevel) * (plowerBonus ? 2 : 1);
   const pointWord = (n) => n + (n === 1 ? ' point' : ' points');
 
   function spentPoints() {
-    // geometric sums: 5 + 10 + ... up to shovelLevel, 2 + 4 + ... up to snowEffLevel
+    // geometric sums: 10 + 20 + ... up to shovelLevel, 15 + 30 + ... up to snowEffLevel
     let spent = SHOVEL_COST_START * (Math.pow(2, shovelLevel) - 1);
     spent += EFF_COST_START * (Math.pow(2, snowEffLevel) - 1);
     if (sweepOwned) spent += SWEEP_COST;
@@ -1544,14 +1628,14 @@
   }
 
   function applyUpgrades() {
-    const baseR = clamp(Math.min(W, H) * 0.082, 30, 56);
+    const baseR = clamp(Math.min(W, H) * 0.082, 32, 56);
     const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
     R = baseR * Math.sqrt(area);          // 1.05x the cleaning area per level
     holdTime = REFILL_HOLD * area;        // snow stays clear 1.05x longer per level
   }
 
   function renderShop() {
-    shopPointsEl.textContent = String(points);
+    shopPointsEl.textContent = String(bank);
     const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
     const holdS = REFILL_HOLD * area;
     const items = [
@@ -1560,40 +1644,40 @@
         name: 'shovel sweep',
         badge: sweepOwned ? 'owned' : '',
         desc: 'press E to clear 3x the area of the shovel for 20s · 15s cooldown',
-        label: sweepOwned ? 'owned' : '<span class="star">★</span> ' + SWEEP_COST,
-        disabled: sweepOwned || points < SWEEP_COST,
+        label: sweepOwned ? 'owned' : '<span class="bank">◆</span> ' + SWEEP_COST,
+        disabled: sweepOwned || bank < SWEEP_COST,
       },
       {
         id: 'shovel',
         name: 'shovel upgrade',
         badge: 'lv ' + shovelLevel + ' · area ×' + area.toFixed(2) + ' · clear ' + holdS.toFixed(1) + 's',
         desc: '+5% clearing area and snow stays clear 5% longer per level',
-        label: '<span class="star">★</span> ' + shovelCost(),
-        disabled: points < shovelCost(),
+        label: '<span class="bank">◆</span> ' + shovelCost(),
+        disabled: bank < shovelCost(),
       },
       {
         id: 'eff',
         name: 'snow efficiency',
         badge: 'lv ' + snowEffLevel + ' · points ×' + Math.pow(2, snowEffLevel),
         desc: 'doubles the points you get from flags and crates every level',
-        label: '<span class="star">★</span> ' + effCost(),
-        disabled: points < effCost(),
+        label: '<span class="bank">◆</span> ' + effCost(),
+        disabled: bank < effCost(),
       },
       {
         id: 'plower',
         name: 'snow plower',
-        badge: 'one use · doubles your points',
-        desc: 'clears every row of snow across the lot in 20s, finds the flag and crate, then doubles the points you have — costs 10x more each time you buy it again',
-        label: (plowerBonus || plowerPending) ? 'in use' : '<span class="star">★</span> ' + plowerCost(),
-        disabled: plowerBonus || plowerPending || points < plowerCost(),
+        badge: 'one use · doubles points while it runs',
+        desc: 'a truck plows a 1900×1100 patch around you for 20s, uncovering flags and crates in its path — every point you earn while it runs is doubled. costs 10x more each time',
+        label: (plowerBonus || plowerPending) ? 'in use' : '<span class="bank">◆</span> ' + plowerCost(),
+        disabled: plowerBonus || plowerPending || bank < plowerCost(),
       },
       {
         id: 'uav',
         name: 'uav',
         badge: uavOwned ? 'owned' : '',
-        desc: 'shows a faint yellow ring every round around the area where the flag most likely is',
-        label: uavOwned ? 'owned' : '<span class="star">★</span> ' + UAV_COST,
-        disabled: uavOwned || points < UAV_COST,
+        desc: 'keeps a faint yellow ring around the area where the nearest flag is hiding',
+        label: uavOwned ? 'owned' : '<span class="bank">◆</span> ' + UAV_COST,
+        disabled: uavOwned || bank < UAV_COST,
       },
     ];
     let html = '';
@@ -1613,7 +1697,7 @@
   }
 
   function setShop(open) {
-    if (open && (plower || quota.over)) return; // locked while the plower works / quota overlay is up
+    if (open && (plower || roomStatus !== 'running' || !myId)) return; // shop only while the hour runs
     shopOpen = open;
     shopEl.hidden = !open;
     if (open) {
@@ -1638,7 +1722,7 @@
   }
 
   function setSkins(open) {
-    if (open && (plower || quota.over)) return; // locked while the plower works / quota overlay is up
+    if (open && (plower || roomStatus !== 'running' || !myId)) return;
     skinsOpen = open;
     skinsEl.hidden = !open;
     if (open) {
@@ -1658,29 +1742,16 @@
   }
 
   function spawnCrate() {
-    const cxw = worldW / 2, cyw = worldH / 2;
-    let x = 0, y = 0;
+    let x = worldW / 2, y = worldH / 2;
     for (let tries = 0; tries < 40; tries++) {
-      x = rnd(56, worldW - 56);
-      y = rnd(96, worldH - 56);
-      if (Math.hypot(x - cxw, y - cyw) > 100) break; // leave the mid marker clear
+      const ang = rnd(0, TAU);
+      const dist = rnd(320, 1150);
+      x = clamp(shovel.x + Math.cos(ang) * dist, 70, worldW - 70);
+      y = clamp(shovel.y + Math.sin(ang) * dist, 96, worldH - 70);
+      if (Math.hypot(x - shovel.x, y - shovel.y) > 260) break;
     }
-    crate = { x, y, opening: -1 };
-    // tuck it under the snow: restore the untouched drift depth over it (no
-    // bump or shading change), so nothing on the surface gives its spot away
-    const gx0 = Math.max(0, Math.floor((x - 40) / CELL));
-    const gx1 = Math.min(cols - 1, Math.floor((x + 40) / CELL));
-    const gy0 = Math.max(0, Math.floor((y - 70) / CELL));
-    const gy1 = Math.min(rows - 1, Math.floor((y + 10) / CELL));
-    for (let gy = gy0; gy <= gy1; gy++) {
-      for (let gx = gx0; gx <= gx1; gx++) {
-        const idx = gy * cols + gx;
-        snow[idx] = base[idx];
-        fresh[idx] = 0;
-        refill[idx] = 1;
-      }
-    }
-    showToast('a crate spawned in — go find it!', 9);
+    crate = { x, y, opening: -1, expiresAt: time + Rules.CRATE_LIFETIME };
+    showToast('a crate is buried nearby — dig around to find it!', 7);
   }
 
   // true once enough snow has been dug off the hidden crate to pop it open
@@ -1697,12 +1768,13 @@
         if (snow[y * cols + x] < 0.3) clear++;
       }
     }
-    return total > 0 && clear >= total * FOUND_COVER;
+    return total > 0 && clear >= total * Rules.FOUND_COVER;
   }
 
   function openCrate() {
     if (!crate || crate.opening >= 0) return;
     crate.opening = 0;
+    snowAudio.play('crate');
     // kick up a little burst of snow as the crate pops open
     for (let i = 0; i < 18 && puffs.length < 420; i++) {
       const life = rnd(0.35, 0.8);
@@ -1721,11 +1793,15 @@
       const pick = locked[(Math.random() * locked.length) | 0];
       skinsOwned.add(pick.id);
       currentSkin = pick.id;
+      saveSkins();
       renderSkins();
       showToast('crate opened! new shovel skin: ' + pick.name, 6);
     } else {
       const gain = pointGain();
-      earnPoints(gain); // quota test feature: counts toward the quota
+      bank += gain;
+      if (net) net.send({ t: 'bonus', amount: gain, reason: 'crate' });
+      addFloater(crate.x, crate.y - 60, '+' + gain, '#8fe3ff');
+      snowAudio.play('coin');
       updatePointsUI();
       renderSkins();
       showToast('crate opened! all skins owned — +' + pointWord(gain), 6);
@@ -1737,72 +1813,30 @@
   // clears a circle 3x the shovel's area around the blade; that snow stays
   // clear for SWEEP_HOLD seconds. returns true if the sweep fired.
   function triggerSweep() {
-    if (!sweepOwned || sweepCooldown > 0 || resetting || shopOpen || skinsOpen || plower || quota.over) return false;
+    if (!sweepOwned || sweepCooldown > 0 || roomStatus !== 'running' || shopOpen || skinsOpen || plower) return false;
     const cx = clamp(shovel.x, 0, worldW);
     const cy = clamp(shovel.y, 0, worldH);
     const sr = R * Math.sqrt(SWEEP_MULT); // radius for 3x the shovel's area
-    const sr2 = sr * sr;
-    const ringOut = sr * 1.35;
-    const RO2 = ringOut * ringOut;
-    let removed = 0;
+    const removed = Rules.clearCapsule(grid, cx, cy, cx, cy, sr, SWEEP_HOLD, 0.15, 1.35);
 
-    const ix0 = Math.max(0, Math.floor((cx - sr) / CELL));
-    const ix1 = Math.min(cols - 1, Math.floor((cx + sr) / CELL));
-    const iy0 = Math.max(0, Math.floor((cy - sr) / CELL));
-    const iy1 = Math.min(rows - 1, Math.floor((cy + sr) / CELL));
-    for (let gy = iy0; gy <= iy1; gy++) {
-      const py = (gy + 0.5) * CELL - cy;
-      const row = gy * cols;
-      for (let gx = ix0; gx <= ix1; gx++) {
-        const px = (gx + 0.5) * CELL - cx;
-        const d2 = px * px + py * py;
-        if (d2 > sr2) continue;
-        const idx = row + gx;
-        removed += snow[idx];
-        snow[idx] = 0;
-        fresh[idx] = SWEEP_HOLD;
-        refill[idx] = 0;
-      }
-    }
-
-    // push part of the swept snow outward into a bank around the circle
     if (removed > 0) {
-      const ringCount = Math.max(1, (Math.PI * (RO2 - sr2)) / (CELL * CELL));
-      const bank = (removed * 0.15) / ringCount;
-      const gx0 = Math.max(0, Math.floor((cx - ringOut) / CELL));
-      const gx1 = Math.min(cols - 1, Math.floor((cx + ringOut) / CELL));
-      const gy0 = Math.max(0, Math.floor((cy - ringOut) / CELL));
-      const gy1 = Math.min(rows - 1, Math.floor((cy + ringOut) / CELL));
-      for (let gy = gy0; gy <= gy1; gy++) {
-        const py = (gy + 0.5) * CELL - cy;
-        const row = gy * cols;
-        for (let gx = gx0; gx <= gx1; gx++) {
-          const px = (gx + 0.5) * CELL - cx;
-          const d2 = px * px + py * py;
-          if (d2 <= sr2 || d2 > RO2) continue;
-          const idx = row + gx;
-          const next = snow[idx] + bank;
-          snow[idx] = next > MAX_D ? MAX_D : next;
-          if (snow[idx] > base[idx]) base[idx] = snow[idx];
-        }
+      for (let i = 0; i < 40 && puffs.length < 420; i++) {
+        const a = rnd(0, TAU), d = sr * rnd(0.35, 1);
+        const life = rnd(0.3, 0.7);
+        puffs.push({
+          x: cx + Math.cos(a) * d,
+          y: cy + Math.sin(a) * d,
+          vx: Math.cos(a) * rnd(70, 190),
+          vy: Math.sin(a) * rnd(70, 190) - rnd(20, 70),
+          r: rnd(1.6, 4),
+          life,
+          max: life,
+        });
       }
-    }
-
-    // burst of snow and an expanding shockwave ring
-    for (let i = 0; i < 40 && puffs.length < 420; i++) {
-      const a = rnd(0, TAU), d = sr * rnd(0.35, 1);
-      const life = rnd(0.3, 0.7);
-      puffs.push({
-        x: cx + Math.cos(a) * d,
-        y: cy + Math.sin(a) * d,
-        vx: Math.cos(a) * rnd(70, 190),
-        vy: Math.sin(a) * rnd(70, 190) - rnd(20, 70),
-        r: rnd(1.6, 4),
-        life,
-        max: life,
-      });
     }
     sweepsFx.push({ x: cx, y: cy, r: sr, life: 0.55, max: 0.55 });
+    if (net) net.send({ t: 'stroke', x0: cx, y0: cy, x1: cx, y1: cy, r: sr, hold: SWEEP_HOLD, kind: 'sweep' });
+    snowAudio.play('swoosh');
     sweepCooldown = SWEEP_COOLDOWN;
     return true;
   }
@@ -1822,25 +1856,32 @@
     };
   }
 
-  // uav: pick a big ring that contains the flag, but not right at its centre
-  function placeUavRing() {
+  // uav: a big yellow ring around the area where the nearest flag is hiding
+  function updateUavRing() {
+    if (!uavOwned || !flags.length || roomStatus !== 'running') {
+      uavRing = null;
+      return;
+    }
+    let best = null;
+    let bestD = Infinity;
+    for (const f of flags) {
+      const d = Math.hypot(f.x - shovel.x, f.y - shovel.y);
+      if (d < bestD) { bestD = d; best = f; }
+    }
+    if (!best) { uavRing = null; return; }
+    if (uavRing && uavRing.flagId === best.id) return; // keep the same ring while it lives
     const r = UAV_RING_RADIUS;
-    const ang = rnd(0, TAU);
-    const dist = rnd(r * 0.25, r * 0.6);
-    const cx = clamp(flag.x + Math.cos(ang) * dist, 24, worldW - 24);
-    const cy = clamp(flag.y + Math.sin(ang) * dist, 24, worldH - 24);
-    uavRing = { x: cx, y: cy, r };
+    const ang = Rules.hash2(best.id * 7 + 3, 1) * TAU;
+    const dist = r * (0.25 + 0.35 * Rules.hash2(best.id + 11, 5));
+    uavRing = {
+      flagId: best.id,
+      x: clamp(best.x + Math.cos(ang) * dist, 24, worldW - 24),
+      y: clamp(best.y + Math.sin(ang) * dist, 24, worldH - 24),
+      r,
+    };
   }
 
-  /* ---------- snow plower (one-time upgrade, drives a line every round) ---------- */
-
-  // sets up a fresh run: the plower drives from outside one edge of the lot
-  // to outside the other along a straight line that passes through the flag
-  // (and through the crate too when one is buried)
-  // zoom that fits exactly the whole lot on screen, nothing more
-  function fitZoom() {
-    return Math.min(W / worldW, H / worldH);
-  }
+  /* ---------- snow plower (one-time upgrade, plows a patch around you) ---------- */
 
   // while the plower works the player just watches: input off, buttons off
   function setWatchLock(on) {
@@ -1856,32 +1897,28 @@
     document.body.classList.toggle('watching', on);
   }
 
-  // starts a single-use plow run: horizontal rows across the lot, left to
-  // right, down a row, right to left, and so on until the lot is cleared
+  // starts a single-use plow run: horizontal rows over a 1900x1100 patch
+  // centred on the shovel, left to right, down a row, right to left, in 20s
   function startPlower() {
     plowerPending = false;
-    // marks the plow round: locks the player out, and when the run ends
-    // every point on the balance is doubled
     plowerBonus = true;
-    // rows: slight overlap so no snow is missed between them
-    const swath = PLOWER_R * 2 * 0.9;
-    const rowCount = Math.max(1, Math.ceil(worldH / swath));
-    const rowH = worldH / rowCount;
+    const rw = Rules.PLOWER_REGION_W, rh = Rules.PLOWER_REGION_H;
+    const x0 = clamp(shovel.x - rw / 2, 0, worldW - rw);
+    const y0 = clamp(shovel.y - rh / 2, 0, worldH - rh);
+    const rows = Rules.PLOWER_ROWS;
+    const rowH = rh / rows;
     const segs = [];
-    let curX = 0;
-    let curY = rowH * 0.5;
-    let length = 0;
-    for (let i = 0; i < rowCount; i++) {
-      const ry = (i + 0.5) * rowH;
+    let curX = x0, curY = y0 + rowH / 2, length = 0;
+    for (let i = 0; i < rows; i++) {
+      const ry = y0 + (i + 0.5) * rowH;
       if (i > 0) {
-        // drop down one row at the edge the last pass finished on
         const d = ry - curY;
         segs.push({ x0: curX, y0: curY, x1: curX, y1: ry, len: d, dirX: 0, dirY: 1 });
         length += d;
         curY = ry;
       }
       const toRight = i % 2 === 0;
-      const endX = toRight ? worldW : 0;
+      const endX = toRight ? x0 + rw : x0;
       const hd = Math.abs(endX - curX);
       segs.push({ x0: curX, y0: ry, x1: endX, y1: ry, len: hd, dirX: toRight ? 1 : -1, dirY: 0 });
       length += hd;
@@ -1893,66 +1930,19 @@
       segs, seg: 0, segDist: 0,
       total: length, speed: length / PLOWER_TIME,
       face: 1,
-      side: Math.random() < 0.5 ? -1 : 1, // throws the churned snow to one side
+      side: Math.random() < 0.5 ? -1 : 1,
       puffAcc: 0,
+      strokeAcc: 0, sx: segs[0].x0, sy: segs[0].y0,
     };
     setWatchLock(true);
-    promptEl.textContent = 'the snow plower is clearing the lot…';
+    snowAudio.setLoop('plow-loop', true);
+    promptEl.textContent = 'the snow plower is clearing a path around you…';
     promptEl.classList.remove('found');
   }
 
-  // clears a capsule of snow around the segment the plow just swept and
-  // pushes a small bank of snow out to either side of the cleared swath
+  // clears a capsule of snow around the segment the plow just swept
   function plowSwath(x0, y0, x1, y1) {
-    const pr = PLOWER_R;
-    const pr2 = pr * pr;
-    const ringOut = pr * 1.22;
-    const RO2 = ringOut * ringOut;
-    const ix0 = Math.max(0, Math.floor((Math.min(x0, x1) - ringOut) / CELL));
-    const ix1 = Math.min(cols - 1, Math.floor((Math.max(x0, x1) + ringOut) / CELL));
-    const iy0 = Math.max(0, Math.floor((Math.min(y0, y1) - ringOut) / CELL));
-    const iy1 = Math.min(rows - 1, Math.floor((Math.max(y0, y1) + ringOut) / CELL));
-    if (ix0 > ix1 || iy0 > iy1) return;
-    const vx = x1 - x0, vy = y1 - y0;
-    const vl2 = vx * vx + vy * vy;
-    let removed = 0;
-    const ring = [];
-    for (let gy = iy0; gy <= iy1; gy++) {
-      const cy = (gy + 0.5) * CELL - y0;
-      const row = gy * cols;
-      for (let gx = ix0; gx <= ix1; gx++) {
-        const cx = (gx + 0.5) * CELL - x0;
-        let tt = 0;
-        if (vl2 > 0) {
-          tt = (cx * vx + cy * vy) / vl2;
-          if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
-        }
-        const qx = cx - vx * tt, qy = cy - vy * tt;
-        const d2 = qx * qx + qy * qy;
-        if (d2 > RO2) continue;
-        const idx = row + gx;
-        if (d2 <= pr2) {
-          const cur = snow[idx];
-          if (cur > 0) removed += cur;
-          snow[idx] = 0;
-          fresh[idx] = PLOWER_HOLD;
-          refill[idx] = 0;
-        } else {
-          ring.push(idx);
-        }
-      }
-    }
-    if (removed > 0 && ring.length) {
-      const bank = (removed * 0.12) / ring.length;
-      for (let i = 0; i < ring.length; i++) {
-        const idx = ring[i];
-        // never dust snow back onto ground the plow (or shovel) has already cleared
-        if (fresh[idx] > 0) continue;
-        const next = snow[idx] + bank;
-        snow[idx] = next > MAX_D ? MAX_D : next;
-        if (snow[idx] > base[idx]) base[idx] = snow[idx];
-      }
-    }
+    Rules.clearCapsule(grid, x0, y0, x1, y1, PLOWER_R, PLOWER_HOLD, 0.12, 1.22);
   }
 
   function updatePlower(dt) {
@@ -1982,8 +1972,16 @@
       }
     }
 
+    // share the plow swath with the room so flags it uncovers count for us
+    p.strokeAcc += dt;
+    if (p.strokeAcc >= STROKE_INTERVAL || p.seg >= p.segs.length) {
+      if (net) net.send({ t: 'stroke', x0: p.sx, y0: p.sy, x1: p.x, y1: p.y, r: PLOWER_R, hold: PLOWER_HOLD, kind: 'plow' });
+      p.sx = p.x;
+      p.sy = p.y;
+      p.strokeAcc = 0;
+    }
+
     // snow churned up by the blade, thrown out to one side of the swath
-    // (not on the vertical drops between rows: the blade is not biting there)
     if (p.dy === 0) {
       const nx = -p.dy * p.side, ny = p.dx * p.side;
       p.puffAcc += dt * 64;
@@ -2006,178 +2004,94 @@
     }
 
     if (p.seg >= p.segs.length) {
-      // every row has been plowed: make sure the flag and crate were found,
-      // then double every point currently on the balance (one use only)
       plower = null;
-      if (!roundFound) awardFind();
-      if (crate && crate.opening < 0) openCrate();
-      // quota test feature: earnPoints(balance) adds that many points, doubling
-      // the balance; the bonus also counts toward the quota
-      earnPoints(points);
-      updatePointsUI();
-      showToast('snow plower finished — your points are doubled!', 4);
-      // the single use is spent: back to normal play (another one can be
-      // bought right away, and will then start with the next round)
       plowerBonus = false;
-      // wrap the round up (1s re-cover, then a fresh round with no plower)
-      if (!resetting) beginRecover();
+      snowAudio.setLoop('plow-loop', false);
       setWatchLock(false);
+      resetPrompt();
+      showToast('snow plower finished!', 3);
     }
   }
 
-  /* ===== QUOTA TEST FEATURE (logic) =====
-     every 2 minutes you must have earned QUOTA_GOAL points inside that window.
-     the clock pauses while the shop or skins modal is open. failing freezes the
-     game and shows an overlay; "start a new shift" resets points, upgrades and
-     the plower price tier (skins stay). delete the marked quota blocks + the
-     earnPoints()/updateQuota() calls to revert (or restore pre-quota.html). */
-  function fmtQuotaClock(sec) {
-    const s = Math.max(0, Math.ceil(sec));
-    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
-  }
-
-  function renderQuota() {
-    const prog = quota.progress + ' / ' + QUOTA_GOAL;
-    if (quotaProgressEl.textContent !== prog) quotaProgressEl.textContent = prog;
-    const tleft = fmtQuotaClock(quota.timeLeft);
-    if (quotaTimerEl.textContent !== tleft) quotaTimerEl.textContent = tleft;
-    const met = quota.progress >= QUOTA_GOAL;
-    quotaPill.style.setProperty('--q', Math.min(1, quota.progress / QUOTA_GOAL).toFixed(3));
-    quotaPill.classList.toggle('met', met);
-    quotaPill.classList.toggle('low', !met && !quota.over && quota.timeLeft <= QUOTA_LOW_TIME);
-    quotaPill.classList.toggle('paused', !quota.over && (shopOpen || skinsOpen));
-  }
-
-  // adds points to the balance and counts them toward the current quota window.
-  // (cheat rewards and upgrade refunds do not go through here, so they don't count)
-  function earnPoints(n) {
-    points += n;
-    if (quota.over || n <= 0) return;
-    quota.progress = Math.min(QUOTA_GOAL, quota.progress + n);
-    renderQuota();
-  }
-
-  function failQuota() {
-    quota.over = true;
-    quota.timeLeft = 0;
-    setShop(false);
-    setSkins(false);
-    pointerDown = false;
-    activePointer = null;
-    keys.clear();
-    shopBtn.disabled = true;
-    skinsBtn.disabled = true;
-    quotaResultEl.innerHTML = 'you earned <b>' + quota.progress + ' / ' + QUOTA_GOAL + '</b> points in ' +
-      fmtQuotaClock(QUOTA_WINDOW) + '.<br>the shift is over — start fresh with a new quota.';
-    quotaOverEl.hidden = false;
-    renderQuota();
-  }
-
-  function startNewShift() {
-    quota.over = false;
-    quota.progress = 0;
-    quota.timeLeft = QUOTA_WINDOW;
-    quotaOverEl.hidden = true;
-    // fresh shift: points, upgrades and the plower price tier all restart; skins stay
-    points = 0;
-    shovelLevel = 0;
-    snowEffLevel = 0;
-    plowerUses = 0;
-    plowerBonus = false;
-    plowerPending = false;
-    plower = null;
-    sweepOwned = false;
-    sweepCooldown = 0;
-    uavOwned = false;
-    uavRing = null;
-    applyUpgrades();
-    setWatchLock(false);
-    finishReset();
-    updatePointsUI();
-    renderShop();
-    renderQuota();
-    showToast('new shift — earn ' + QUOTA_GOAL + ' points in ' + fmtQuotaClock(QUOTA_WINDOW), 4);
-  }
-
-  function updateQuota(dt) {
-    if (quota.over) return;
-    if (!shopOpen && !skinsOpen && dt > 0) {
-      quota.timeLeft -= dt;
-      if (quota.timeLeft <= 0) {
-        if (quota.progress >= QUOTA_GOAL) {
-          // quota met in time: roll straight into the next 2-minute window
-          quota.progress = 0;
-          quota.timeLeft += QUOTA_WINDOW;
-          showToast('quota met! next ' + QUOTA_GOAL + ' points due in ' + fmtQuotaClock(QUOTA_WINDOW), 4);
-        } else {
-          failQuota();
-          return;
-        }
-      }
-    }
-    renderQuota();
-  }
-  /* ===== end quota logic ===== */
 
   /* ---------- simulation ---------- */
 
-  function update(dt) {
-    // camera zoom: pulls back to frame exactly the whole lot while the plower
-    // works, and eases back in to the normal view (centred on the camera) after
-    const zTarget = plower ? fitZoom() : 1;
-    const cxTarget = plower ? worldW / 2 : camX + W / 2;
-    const cyTarget = plower ? worldH / 2 : camY + H / 2;
-    if (dt > 0) {
-      const kz = 1 - Math.exp(-dt * 4.5);
-      zoom += (zTarget - zoom) * kz;
-      viewCX += (cxTarget - viewCX) * kz;
-      viewCY += (cyTarget - viewCY) * kz;
-      if (Math.abs(zTarget - zoom) < 0.002) zoom = zTarget;
-      if (Math.abs(cxTarget - viewCX) < 0.2) viewCX = cxTarget;
-      if (Math.abs(cyTarget - viewCY) < 0.2) viewCY = cyTarget;
-    } else {
-      zoom = zTarget;
-      viewCX = cxTarget;
-      viewCY = cyTarget;
+  function serverNow() {
+    return net ? net.serverNow() : Date.now() + clockOffset;
+  }
+
+  function lobbyOpen() { return !lobbyEl.hidden; }
+  function resultsOpen() { return !resultsEl.hidden; }
+
+  // replay another player's stroke on the local snow grid
+  function applyRemoteStroke(m) {
+    const kind = m.kind === 'plow' ? 'plow' : m.kind === 'sweep' ? 'sweep' : 'dig';
+    const bankFactor = kind === 'plow' ? 0.12 : 0.15;
+    const ringMul = kind === 'plow' ? 1.22 : 1.35;
+    const removed = Rules.clearCapsule(grid, m.x0, m.y0, m.x1, m.y1, m.r, m.hold, bankFactor, ringMul);
+    if (removed > 0 && kind === 'dig') {
+      const n = Math.min(7, 1 + ((removed * 0.6) | 0));
+      for (let i = 0; i < n && puffs.length < 420; i++) {
+        const t = Math.random();
+        const px = m.x0 + (m.x1 - m.x0) * t + rnd(-m.r, m.r) * 0.6;
+        const py = m.y0 + (m.y1 - m.y0) * t + rnd(-m.r, m.r) * 0.6;
+        const life = rnd(0.3, 0.7);
+        puffs.push({ x: px, y: py, vx: rnd(-70, 70), vy: -rnd(20, 110), r: rnd(1.6, 3.8), life, max: life });
+      }
     }
-    // top-left of the visible world region
-    viewCamX = viewCX - W / (2 * zoom);
-    viewCamY = viewCY - H / (2 * zoom);
+    if (kind === 'sweep') sweepsFx.push({ x: m.x1, y: m.y1, r: m.r, life: 0.55, max: 0.55 });
+  }
 
-    // quota test feature: 2-minute clock; once missed the whole game freezes
-    updateQuota(dt);
-    if (quota.over) return;
+  function sendDigStroke(x0, y0, x1, y1) {
+    if (!net) return;
+    net.send({ t: 'stroke', x0, y0, x1, y1, r: R, hold: holdTime, kind: 'dig' });
+  }
 
-    if (resetting) {
-      // found: snow sweeps back over everything smoothly within 1 second
-      resetT += dt / FOUND_REFILL_TIME;
-      if (resetT > 1) resetT = 1;
-      const e = resetT * resetT * (3 - 2 * resetT);
-      for (let i = 0; i < snow.length; i++) snow[i] = resetFrom[i] + (base[i] - resetFrom[i]) * e;
-      if (resetT >= 1) finishReset();
+  function update(dt) {
+    const running = roomStatus === 'running' && !!myId;
+    const overlays = lobbyOpen() || resultsOpen() || shopOpen || skinsOpen;
+
+    // camera follows the shovel (or the plower while it works), clamped to the map
+    const focusX = plower ? plower.x : shovel.x;
+    const focusY = plower ? plower.y : shovel.y;
+    const tcx = clampViewCenter(focusX, W, worldW);
+    const tcy = clampViewCenter(focusY, H, worldH);
+    if (dt > 0) {
+      const kc = 1 - Math.exp(-dt * 6.5);
+      viewCX += (tcx - viewCX) * kc;
+      viewCY += (tcy - viewCY) * kc;
     } else {
-      // cleared patches stay bare for REFILL_HOLD seconds, then snow fills
-      // back up to full thickness smoothly over REFILL_TIME seconds
-      for (let i = 0; i < snow.length; i++) {
-        if (fresh[i] > 0) {
-          fresh[i] -= dt;
-          continue;
-        }
-        if (refill[i] < 1) {
-          if (refill[i] <= 0) fromD[i] = snow[i];
-          let t = refill[i] + dt / REFILL_TIME;
-          if (t > 1) t = 1;
-          refill[i] = t;
-          const e = t * t * (3 - 2 * t);
-          snow[i] = fromD[i] + (base[i] - fromD[i]) * e;
+      viewCX = tcx;
+      viewCY = tcy;
+    }
+    zoom = 1;
+    viewCamX = viewCX - W / 2;
+    viewCamY = viewCY - H / 2;
+
+    // HUD / phase / clock
+    updateHud(dt);
+
+    // snow slowly re-covers cleared patches (shared deterministic sim)
+    if (dt > 0) Rules.advanceSnow(grid, dt);
+
+    // replacement flags pop in shortly after one is found
+    for (let i = pendingFlags.length - 1; i >= 0; i--) {
+      if (time >= pendingFlags[i].at) {
+        const f = pendingFlags[i].flag;
+        pendingFlags.splice(i, 1);
+        if (f && !flags.some((x) => x.id === f.id)) {
+          flags.push(f);
+          addFlagFx(f.x, f.y, f.bonus);
         }
       }
     }
 
-    // falling flakes
-    const wind = Math.sin(time * 0.35) * 22 + 8;
+    // falling flakes (whiteout brings heavier, wind-blown snow)
+    const whiteout = running && phaseInfo && phaseInfo.id === 'whiteout';
+    const wind = Math.sin(time * 0.35) * 22 + 8 + (whiteout ? Math.sin(time * 1.7) * 90 + 60 : 0);
+    const fall = whiteout ? 2.1 : 1;
     for (const f of flakes) {
-      f.y += f.vy * dt;
+      f.y += f.vy * fall * dt;
       f.x += (Math.sin(time * f.sw + f.ph) * f.sway + wind * f.z) * dt;
       if (f.y > H + 8) {
         f.y = -8;
@@ -2187,47 +2101,60 @@
       else if (f.x > W + 20) f.x = -18;
     }
 
-    // camera: WASD / arrow keys only, never the mouse (locked while the plower works)
-    if (!shopOpen && !skinsOpen && !resetting && !plower) {
-      let panX = 0, panY = 0;
-      if (keys.has('left')) panX -= KEY_PAN_SPEED;
-      if (keys.has('right')) panX += KEY_PAN_SPEED;
-      if (keys.has('up')) panY -= KEY_PAN_SPEED;
-      if (keys.has('down')) panY += KEY_PAN_SPEED;
-      if (panX !== 0) camX = clamp(camX + panX * dt, 0, worldW - W);
-      if (panY !== 0) camY = clamp(camY + panY * dt, 0, worldH - H);
+    // steering: pointer offset from screen centre is a joystick; WASD adds on top
+    const prevX = shovel.x, prevY = shovel.y;
+    let steerX = 0, steerY = 0;
+    let digHeld = false;
+    if (running && !overlays && !plower) {
+      if (pointer.has) {
+        const dx = pointer.x - W / 2;
+        const dy = pointer.y - H / 2;
+        const mag = Math.hypot(dx, dy);
+        if (mag > 14) {
+          const sp = Math.min(1, mag / 230);
+          steerX += (dx / mag) * sp;
+          steerY += (dy / mag) * sp;
+        }
+      }
+      let kx = 0, ky = 0;
+      if (keys.has('left')) kx -= 1;
+      if (keys.has('right')) kx += 1;
+      if (keys.has('up')) ky -= 1;
+      if (keys.has('down')) ky += 1;
+      const km = Math.hypot(kx, ky);
+      if (km > 0) {
+        steerX += (kx / km) * 1.05;
+        steerY += (ky / km) * 1.05;
+      }
+      const sm = Math.hypot(steerX, steerY);
+      if (sm > 1) { steerX /= sm; steerY /= sm; }
+      digHeld = pointerDown;
     }
-
-    // shovel smoothly chases the point under the pointer, in world space
-    if (pointer.has) {
-      shovel.tx = clamp(camX + pointer.x, 0, worldW);
-      shovel.ty = clamp(camY + pointer.y, 0, worldH);
+    const ks = dt > 0 ? 1 - Math.exp(-dt * SHOVEL_ACCEL) : 1;
+    shovel.sx += (steerX * SHOVEL_SPEED - shovel.sx) * ks;
+    shovel.sy += (steerY * SHOVEL_SPEED - shovel.sy) * ks;
+    if (dt > 0) {
+      shovel.x = clamp(shovel.x + shovel.sx * dt, 26, worldW - 26);
+      shovel.y = clamp(shovel.y + shovel.sy * dt, 26, worldH - 26);
     }
-    const prevX = shovel.x;
-    const prevY = shovel.y;
-    const k = dt > 0 ? 1 - Math.exp(-dt * followK) : 0;
-    shovel.x += (shovel.tx - shovel.x) * k;
-    shovel.y += (shovel.ty - shovel.y) * k;
     shovel.vx = dt > 0 ? (shovel.x - prevX) / dt : 0;
-    const targetAngle = pointerDown ? clamp(shovel.vx * 0.0009, -0.3, 0.3) : 0;
+    const targetAngle = digHeld ? clamp(shovel.vx * 0.0009, -0.3, 0.3) : 0;
     shovel.angle += (targetAngle - shovel.angle) * Math.min(1, dt * 14);
 
     // skin trails: frost leaves ice crystals, candy cane leaves peppermints
     const trailKind = TRAIL_KINDS[currentSkin] || null;
-    if (trailKind && !resetting && !shopOpen && !skinsOpen && !plower && dt > 0) {
+    if (trailKind && running && !overlays && !plower && dt > 0) {
       const stepDist = Math.hypot(shovel.x - prevX, shovel.y - prevY);
       const speed = stepDist / dt;
       if (speed > 25) {
         const last = trail.length ? trail[trail.length - 1] : null;
         if (!last || last.kind !== trailKind) {
-          // fresh start, or the skin changed: drop the old trail and begin anew
           trail.length = 0;
           trail.push(makeTrailNode(shovel.x, shovel.y, trailKind));
         } else {
           const gx = shovel.x - last.x, gy = shovel.y - last.y;
           const dist = Math.hypot(gx, gy);
           if (dist > 140) {
-            // camera pan / resize jump: never streak across the whole lot
             trail.length = 0;
           } else if (dist >= 9) {
             const steps = Math.min(6, Math.floor(dist / 9));
@@ -2239,7 +2166,6 @@
         }
       }
     }
-    // trail pieces fade on their own; switching to another skin clears them fast
     for (let i = trail.length - 1; i >= 0; i--) {
       const node = trail[i];
       node.life -= node.kind === trailKind ? dt : dt * 6;
@@ -2247,88 +2173,40 @@
     }
     if (trail.length > 80) trail.splice(0, trail.length - 80);
 
-    // clear snow under the blade while dragging (not while the board resets
-    // or the plower is working). Clears the whole capsule swept from last
-    // frame's position to this one, so a fast drag leaves one smooth, unbroken
-    // swath with no snow streaks or gaps between frames.
-    if (pointerDown && dt > 0 && !resetting && !plower) {
-      const cx = shovel.x, cy = shovel.y;
-      // start of this frame's sweep (ignore a jump after a camera pan/resize)
-      let sx0 = prevX, sy0 = prevY;
-      if (Math.hypot(cx - sx0, cy - sy0) > Math.max(W, H) * 0.8) { sx0 = cx; sy0 = cy; }
-      const R2 = R * R;
-      const ringOut = R * 1.35;
-      const RO2 = ringOut * ringOut;
-      const vx = cx - sx0, vy = cy - sy0;
-      const vl2 = vx * vx + vy * vy;
-      let removed = 0;
-      const ring = [];
-
-      const ix0 = Math.max(0, Math.floor((Math.min(sx0, cx) - ringOut) / CELL));
-      const ix1 = Math.min(cols - 1, Math.floor((Math.max(sx0, cx) + ringOut) / CELL));
-      const iy0 = Math.max(0, Math.floor((Math.min(sy0, cy) - ringOut) / CELL));
-      const iy1 = Math.min(rows - 1, Math.floor((Math.max(sy0, cy) + ringOut) / CELL));
-
-      for (let gy = iy0; gy <= iy1; gy++) {
-        const py = (gy + 0.5) * CELL - sy0;
-        const row = gy * cols;
-        for (let gx = ix0; gx <= ix1; gx++) {
-          const px = (gx + 0.5) * CELL - sx0;
-          let tt = 0;
-          if (vl2 > 0) {
-            tt = (px * vx + py * vy) / vl2;
-            if (tt < 0) tt = 0; else if (tt > 1) tt = 1;
-          }
-          const qx = px - vx * tt, qy = py - vy * tt;
-          const d2 = qx * qx + qy * qy;
-          if (d2 > RO2) continue;
-          const idx = row + gx;
-          if (d2 <= R2) {
-            const cur = snow[idx];
-            if (cur <= 0) continue;
-            // scoop the whole swath clean: bare concrete, no leftover snow veil
-            snow[idx] = 0;
-            fresh[idx] = holdTime;
-            refill[idx] = 0;
-            removed += cur;
-            if (puffs.length < 420 && Math.random() < 0.04) {
-              // spray outward from the nearest point of the swept line
-              const d = Math.sqrt(d2) || 1;
-              const sp = rnd(40, 170);
-              const life = rnd(0.3, 0.75);
-              puffs.push({
-                x: sx0 + px,
-                y: sy0 + py,
-                vx: (qx / d) * sp + shovel.vx * 0.3 + rnd(-30, 30),
-                vy: (qy / d) * sp - rnd(30, 130) + rnd(-20, 20),
-                r: rnd(1.6, 4.4),
-                life,
-                max: life,
-              });
-            }
-          } else {
-            ring.push(idx);
-          }
+    // dig: clear the capsule swept this frame and tell the room
+    let removedNow = 0;
+    if (digHeld && dt > 0) {
+      removedNow = Rules.clearCapsule(grid, prevX, prevY, shovel.x, shovel.y, R, holdTime, 0.15, 1.35);
+      if (removedNow > 0) {
+        const n = Math.min(10, 1 + ((removedNow * 1.2) | 0));
+        for (let i = 0; i < n && puffs.length < 420; i++) {
+          const a = rnd(0, TAU), d = R * rnd(0.4, 1.05);
+          const life = rnd(0.3, 0.75);
+          const sp = rnd(40, 160);
+          puffs.push({
+            x: shovel.x + Math.cos(a) * d,
+            y: shovel.y + Math.sin(a) * d,
+            vx: Math.cos(a) * sp + rnd(-25, 25),
+            vy: Math.sin(a) * sp - rnd(30, 120),
+            r: rnd(1.6, 4.2),
+            life,
+            max: life,
+          });
         }
       }
-
-      // snow gets pushed outward into a bank around the cleared swath; never
-      // dust it back onto ground that is still freshly cleared, so the swath
-      // stays perfectly clean all the way along a fast drag
-      if (removed > 0 && ring.length) {
-        const len = Math.sqrt(vl2);
-        const ringArea = Math.PI * (RO2 - R2) + 2 * len * (ringOut - R);
-        const ringCount = Math.max(1, ringArea / (CELL * CELL));
-        const bank = (removed * 0.15) / ringCount;
-        for (let i = 0; i < ring.length; i++) {
-          const idx = ring[i];
-          if (fresh[idx] > 0) continue;
-          const next = snow[idx] + bank;
-          snow[idx] = next > MAX_D ? MAX_D : next;
-          if (snow[idx] > base[idx]) base[idx] = snow[idx];
-        }
+      strokeAccum += dt;
+      if (strokeAccum >= STROKE_INTERVAL || Math.hypot(shovel.x - lastStrokeX, shovel.y - lastStrokeY) > 26) {
+        sendDigStroke(lastStrokeX, lastStrokeY, shovel.x, shovel.y);
+        lastStrokeX = shovel.x;
+        lastStrokeY = shovel.y;
+        strokeAccum = 0;
       }
+    } else if (running) {
+      lastStrokeX = shovel.x;
+      lastStrokeY = shovel.y;
+      strokeAccum = 0;
     }
+    snowAudio.setLoop('dig-loop', !!(digHeld && running));
 
     // snow spray puffs
     for (let i = puffs.length - 1; i >= 0; i--) {
@@ -2346,19 +2224,34 @@
       p.y += p.vy * dt;
     }
 
+    // floating texts & flag find bursts
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      floaters[i].life -= dt;
+      floaters[i].y -= 34 * dt;
+      if (floaters[i].life <= 0) floaters.splice(i, 1);
+    }
+    for (let i = flagFx.length - 1; i >= 0; i--) {
+      flagFx[i].life -= dt;
+      if (flagFx[i].life <= 0) flagFx.splice(i, 1);
+    }
+
     // bottom toast fades out on its own
     if (toastUntil > 0 && time >= toastUntil) {
       toastUntil = 0;
       toastEl.classList.remove('show');
     }
+    if (promptFoundUntil > 0 && time >= promptFoundUntil) {
+      promptFoundUntil = 0;
+      resetPrompt();
+    }
 
-    // shovel sweep cooldown + the bottom-right key hint (hidden while watching the plower)
-    if (sweepOwned && !plower) {
+    // shovel sweep cooldown + the bottom-right key hint
+    if (sweepOwned && !plower && running) {
       if (sweepCooldown > 0) {
         sweepCooldown -= dt;
         if (sweepCooldown <= 0) {
           sweepCooldown = 0;
-          if (!resetting) showToast('sweep ready!', 2);
+          showToast('sweep ready!', 2);
         }
       }
       if (sweepHintEl.hidden) sweepHintEl.hidden = false;
@@ -2374,22 +2267,36 @@
       if (sweepsFx[i].life <= 0) sweepsFx.splice(i, 1);
     }
 
-    // the snow plower drives its line across the lot (paused while a board is open)
+    updateUavRing();
+
+    // the snow plower drives its rows around the player
     if (plower) updatePlower(dt);
 
-    // crates: hidden under the snow, popping open once dug out (or swept clear)
-    if (crate) {
-      if (crate.opening >= 0) {
-        crate.opening += dt;
-        if (crate.opening >= 0.8) crate = null;
-      } else if (!resetting && !shopOpen && !skinsOpen && crateUncovered()) {
-        openCrate();
+    // crates: personal, hidden in the shared snow near the player
+    if (running) {
+      if (crate) {
+        if (crate.opening >= 0) {
+          crate.opening += dt;
+          if (crate.opening >= 0.8) {
+            crate = null;
+            nextCrateAt = time + rnd(Rules.CRATE_SPAWN_DELAY_MIN, Rules.CRATE_SPAWN_DELAY_MAX);
+          }
+        } else if (time > crate.expiresAt) {
+          crate = null;
+          showToast('the crate sank back under the snow', 3);
+          nextCrateAt = time + 8;
+        } else if (crateUncovered()) {
+          openCrate();
+        }
+      } else if (time >= nextCrateAt && myId && !plower) {
+        spawnCrate();
       }
     }
 
-    // flag uncovered? award it now; without a plower still driving, the quick
-    // re-cover + move starts right away
-    if (!resetting && !roundFound && flagUncovered()) findFlag();
+    // drop stale remote players
+    for (const [id, rp] of remotePlayers) {
+      if (time - rp.seenAt > 2.5) remotePlayers.delete(id);
+    }
   }
 
   /* ---------- rendering ---------- */
@@ -2923,45 +2830,200 @@
     g.restore();
   }
 
+  // a flag lying on the concrete, under the snow blanket (bonus flags glow gold)
+  function drawFlag(g, f, alpha, scale) {
+    const sx = f.x - viewCamX, sy = f.y - viewCamY;
+    const m = 90;
+    if (sx < -m || sx > W / zoom + m || sy < -m || sy > H / zoom + m) return;
+    const k = scale || 1;
+    g.save();
+    g.translate(sx, sy);
+    if (f.bonus) {
+      const gr = g.createRadialGradient(0, 0, 6, 0, 0, 92);
+      gr.addColorStop(0, 'rgba(255, 214, 92, ' + (0.5 * alpha).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(255, 214, 92, 0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(0, 0, 92, 0, TAU);
+      g.fill();
+    }
+    g.rotate(f.rot || 0);
+    g.globalAlpha = alpha;
+    g.drawImage(flagSprite, -FLAG_W * k / 2, -FLAG_H * k / 2, FLAG_W * k, FLAG_H * k);
+    if (f.bonus) {
+      g.globalAlpha = alpha;
+      g.fillStyle = '#ffd75e';
+      g.strokeStyle = '#7a4d00';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.arc(FLAG_W * 0.3, -FLAG_H * 0.3, 9, 0, TAU);
+      g.fill();
+      g.stroke();
+    }
+    g.restore();
+  }
+
+  // the visible slice of the snow grid, rebuilt into a small offscreen canvas
+  function drawSnowLayer(g) {
+    const maxX = viewCamX + W / zoom, maxY = viewCamY + H / zoom;
+    const gx0 = Math.max(0, Math.floor(viewCamX / CELL) - 1);
+    const gy0 = Math.max(0, Math.floor(viewCamY / CELL) - 1);
+    const gx1 = Math.min(cols - 1, Math.floor(maxX / CELL) + 1);
+    const gy1 = Math.min(rows - 1, Math.floor(maxY / CELL) + 1);
+    const cw = gx1 - gx0 + 1, ch = gy1 - gy0 + 1;
+    if (cw <= 0 || ch <= 0) return;
+    if (cw !== snowViewW || ch !== snowViewH) {
+      snowViewW = cw;
+      snowViewH = ch;
+      snowCanvas.width = cw;
+      snowCanvas.height = ch;
+      snowImg = snowCtx.createImageData(cw, ch);
+      snowData = snowImg.data;
+    }
+    const data = snowData;
+    let p = 0;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const row = gy * cols;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const i = row + gx;
+        const d = snow[i];
+        if (d <= 0.008) {
+          data[p + 3] = 0;
+          p += 4;
+          continue;
+        }
+        const t = tex[i];
+        const right = (gx === cols - 1) ? d : snow[i + 1];
+        const below = (gy === rows - 1) ? d : snow[i + cols];
+        let shade = 1 + (d - right) * 0.2 + (d - below) * 0.15;
+        if (shade < 0.8) shade = 0.8;
+        else if (shade > 1.07) shade = 1.07;
+        const a = d >= 1 ? 1 : Math.sqrt(d);
+        const r = (240 + 12 * t) * shade;
+        const gg = (244 + 10 * t) * shade;
+        const bb = (252 + 3 * t) * shade;
+        data[p] = r > 255 ? 255 : r;
+        data[p + 1] = gg > 255 ? 255 : gg;
+        data[p + 2] = bb > 255 ? 255 : bb;
+        data[p + 3] = 255 * a;
+        p += 4;
+      }
+    }
+    snowCtx.putImageData(snowImg, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(snowCanvas, 0, 0, cw, ch, gx0 * CELL - viewCamX, gy0 * CELL - viewCamY, cw * CELL, ch * CELL);
+  }
+
+  // other players' shovels with their name tags
+  function drawRemotePlayers(g) {
+    const s = R / 300;
+    for (const rp of remotePlayers.values()) {
+      const sx = rp.x - viewCamX, sy = rp.y - viewCamY;
+      if (sx < -90 || sx > W / zoom + 90 || sy < -120 || sy > H / zoom + 90) continue;
+      const p = players.get(rp.id);
+      const sprite = shovelSprites[rp.skin] || shovelSprites.classic;
+      const col = p ? p.color : '#ffd75e';
+      g.save();
+      g.translate(sx, sy);
+      // ground ring in the player's colour
+      g.strokeStyle = col;
+      g.globalAlpha = 0.78;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
+      g.stroke();
+      g.globalAlpha = 1;
+      g.save();
+      if (rp.down) g.rotate(Math.sin(time * 15 + rp.x * 0.02) * 0.1);
+      g.drawImage(sprite, -190 * s, -360 * s, 380 * s, 430 * s);
+      g.restore();
+      // name tag
+      g.font = '600 12px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      const label = p ? p.name : '…';
+      const tw = g.measureText(label).width;
+      const ty = -360 * s - 12;
+      g.fillStyle = 'rgba(8, 12, 28, 0.62)';
+      roundRect(g, -tw / 2 - 6, ty - 15, tw + 12, 17, 7);
+      g.fill();
+      g.fillStyle = col;
+      g.fillText(label, 0, ty);
+      g.restore();
+    }
+  }
+
+  function drawFloaters(g) {
+    for (const f of floaters) {
+      const t = f.life / f.max;
+      const a = Math.min(1, t * 2.2);
+      const sx = f.x - viewCamX, sy = f.y - viewCamY;
+      g.save();
+      g.globalAlpha = a;
+      g.font = '700 18px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.lineWidth = 4;
+      g.strokeStyle = 'rgba(8, 12, 28, 0.85)';
+      g.strokeText(f.text, sx, sy);
+      g.fillStyle = f.color;
+      g.fillText(f.text, sx, sy);
+      g.restore();
+    }
+  }
+
+  // screen-space weather / time-of-day overlay
+  function drawPhaseOverlay() {
+    if (roomStatus !== 'running') return;
+    const phase = phaseInfo;
+    if (!phase) return;
+    if (phase.id === 'dusk') {
+      ctx.fillStyle = 'rgba(255, 122, 56, 0.075)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (phase.id === 'night') {
+      // lantern radius: the world is dark except around the shovel
+      const cx = clamp(shovel.x - viewCamX, 0, W);
+      const cy = clamp(shovel.y - viewCamY, 0, H);
+      const r = 330 + Math.sin(time * 2.1) * 8;
+      const gr = ctx.createRadialGradient(cx, cy, r * 0.22, cx, cy, r);
+      gr.addColorStop(0, 'rgba(4, 8, 26, 0)');
+      gr.addColorStop(0.55, 'rgba(4, 8, 26, 0.16)');
+      gr.addColorStop(1, 'rgba(4, 8, 26, 0.86)');
+      ctx.fillStyle = gr;
+      ctx.fillRect(0, 0, W, H);
+      // warm lantern tint near the shovel
+      const warm = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.9);
+      warm.addColorStop(0, 'rgba(255, 214, 150, 0.10)');
+      warm.addColorStop(1, 'rgba(255, 214, 150, 0)');
+      ctx.fillStyle = warm;
+      ctx.fillRect(0, 0, W, H);
+    } else if (phase.id === 'whiteout') {
+      ctx.fillStyle = 'rgba(226, 236, 250, 0.11)';
+      ctx.fillRect(0, 0, W, H);
+    } else if (phase.id === 'lastcall') {
+      ctx.fillStyle = 'rgba(255, 176, 64, 0.065)';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
   function render() {
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    // zoomed-out view while the plower works (everything below is world space)
+    if (W === 0 || H === 0 || !sceneCanvas || !grid) return;
     ctx.scale(zoom, zoom);
-    // concrete slab with the flag lying on it, seen through the camera
+
+    // concrete slab with painted score districts
     ctx.drawImage(sceneCanvas, 0, 0, sceneCanvas.width, sceneCanvas.height, -viewCamX, -viewCamY, worldW, worldH);
+
+    // flags lie on the concrete, revealed as the snow above them is dug away
+    for (const f of flags) drawFlag(ctx, f, 1, 1);
 
     // unopened crates sit UNDER the snow layer, so digging reveals them
     if (crate && crate.opening < 0) drawCrate(ctx);
 
-    // thick snow blanket: opaque where deep, shaded like drifts for relief
-    const len = snow.length;
-    for (let i = 0, p = 0; i < len; i++, p += 4) {
-      const d = snow[i];
-      if (d <= 0.008) {
-        snowData[p + 3] = 0;
-        continue;
-      }
-      const t = tex[i];
-      const right = (i % cols === cols - 1) ? d : snow[i + 1];
-      const below = (i + cols < len) ? snow[i + cols] : d;
-      let shade = 1 + (d - right) * 0.2 + (d - below) * 0.15;
-      if (shade < 0.8) shade = 0.8;
-      else if (shade > 1.07) shade = 1.07;
-      const a = d >= 1 ? 1 : Math.sqrt(d);
-      const r = (240 + 12 * t) * shade;
-      const gg = (244 + 10 * t) * shade;
-      const bb = (252 + 3 * t) * shade;
-      snowData[p] = r > 255 ? 255 : r;
-      snowData[p + 1] = gg > 255 ? 255 : gg;
-      snowData[p + 2] = bb > 255 ? 255 : bb;
-      // fully opaque once deep enough, so buried things never show through
-      snowData[p + 3] = 255 * a;
-    }
-    snowCtx.putImageData(snowImg, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(snowCanvas, 0, 0, cols, rows, -viewCamX, -viewCamY, cols * CELL, rows * CELL);
+    // thick snow blanket (visible cells only)
+    drawSnowLayer(ctx);
 
     // skin trails (frost ice / candy cane peppermints) behind the moving shovel
     if (trail.length) drawShovelTrail(ctx);
@@ -2975,12 +3037,12 @@
     }
     ctx.globalAlpha = 1;
 
-    // uav yellow ring marking the area where the flag most likely is
+    // uav yellow ring marking the area around the nearest flag
     drawUavRing(ctx);
 
     // sweep shockwave rings
     for (const fx of sweepsFx) {
-      const t = 1 - fx.life / fx.max; // 0..1
+      const t = 1 - fx.life / fx.max;
       const rad = fx.r * (0.35 + 0.65 * Math.sqrt(t));
       ctx.save();
       ctx.globalAlpha = (1 - t) * 0.85;
@@ -2999,7 +3061,22 @@
     }
     ctx.globalAlpha = 1;
 
-    // the snow plower driving its line across the lot
+    // flag find bursts
+    for (const fx of flagFx) {
+      const t = 1 - fx.life / fx.max;
+      const rad = 40 + 120 * t;
+      ctx.save();
+      ctx.globalAlpha = (1 - t) * 0.9;
+      ctx.strokeStyle = fx.bonus ? 'rgba(255, 214, 92, 0.95)' : 'rgba(255, 244, 200, 0.9)';
+      ctx.lineWidth = 3 + 4 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(fx.x - viewCamX, fx.y - viewCamY, rad, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // the snow plower driving its rows
     if (plower) drawPlower(ctx);
 
     // an opened crate pops up out of the snow while it flies away
@@ -3008,11 +3085,14 @@
     // the marker flag standing in the middle of the lot
     drawMarker(ctx);
 
-    // shovel (small on screen, pushes a modest circle of snow)
+    // other players
+    drawRemotePlayers(ctx);
+
+    // own shovel
     const s = R / 300;
     ctx.save();
     ctx.translate(shovel.x - viewCamX, shovel.y - viewCamY);
-    if (pointerDown) {
+    if (pointerDown && roomStatus === 'running') {
       ctx.strokeStyle = 'rgba(230, 240, 255, 0.22)';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -3020,8 +3100,7 @@
       ctx.stroke();
     }
     // once shovel sweep is owned, a faint golden ring shows its 3x range
-    // whenever the sweep is ready
-    if (sweepOwned && sweepCooldown <= 0 && !resetting) {
+    if (sweepOwned && sweepCooldown <= 0 && roomStatus === 'running') {
       ctx.save();
       ctx.strokeStyle = 'rgba(255, 214, 90, 0.32)';
       ctx.lineWidth = 1.4;
@@ -3032,12 +3111,37 @@
       ctx.stroke();
       ctx.restore();
     }
+    // coloured ring + name tag so others recognise the shovel
+    ctx.strokeStyle = myColor;
+    ctx.globalAlpha = 0.85;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
     ctx.rotate(shovel.angle);
     ctx.drawImage(shovelSprites[currentSkin] || shovelSprites.classic, -190 * s, -360 * s, 380 * s, 430 * s);
+    ctx.rotate(-shovel.angle);
+    ctx.font = '700 12px ui-monospace, Consolas, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    const nw = ctx.measureText(myName).width;
+    const ny = -360 * s - 12;
+    ctx.fillStyle = 'rgba(8, 12, 28, 0.62)';
+    roundRect(ctx, -nw / 2 - 6, ny - 15, nw + 12, 17, 7);
+    ctx.fill();
+    ctx.fillStyle = myColor;
+    ctx.fillText(myName, 0, ny);
     ctx.restore();
 
-    // falling flakes in front (screen space: not affected by the zoom)
+    // floating score popups
+    drawFloaters(ctx);
+
+    // phase tint / night lantern in screen space
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawPhaseOverlay();
+
+    // falling flakes in front
     for (const f of flakes) {
       const sz = f.r * 5;
       ctx.globalAlpha = f.a;
@@ -3056,14 +3160,553 @@
 
     update(dt);
     render();
+    snowAudio.update(dt);
 
     requestAnimationFrame(frame);
   }
 
+  /* ---------- room state, HUD, leaderboard & lobby screens ---------- */
+
+  let netToken = 0;
+  let closeReasonOverride = '';
+  let moveAccum = 1;
+  let lastResultsSec = -1;
+
+  function escHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function sortedPlayers() {
+    return [...players.values()].sort((a, b) => b.score - a.score || String(a.name).localeCompare(String(b.name)));
+  }
+
+  function applyPlayers(list) {
+    players.clear();
+    if (Array.isArray(list)) {
+      for (const p of list) {
+        if (!p || !p.id) continue;
+        players.set(p.id, {
+          id: p.id,
+          name: p.name || 'Shoveler',
+          color: p.color || '#ffd75e',
+          skin: p.skin || 'classic',
+          score: Number(p.score) || 0,
+          streak: Number(p.streak) || 0,
+        });
+      }
+    }
+    if (myId && players.has(myId)) {
+      const me = players.get(myId);
+      score = me.score;
+      myName = me.name;
+      myColor = me.color;
+      updatePointsUI();
+    }
+    renderLeaderboard();
+    if (!lobbyEl.hidden && !lobbyRoomEl.hidden) renderLobbyRoom();
+    if (!resultsEl.hidden) { renderResults(); }
+  }
+
+  function renderLeaderboard() {
+    if (roomStatus !== 'running' || players.size === 0) {
+      leaderboardEl.hidden = true;
+      leaderboardEl.innerHTML = '';
+      return;
+    }
+    const list = sortedPlayers();
+    const max = 8;
+    let html = '<div class="lb-title">★ leaderboard · ' + players.size + ' shoveler' + (players.size === 1 ? '' : 's') + '</div>';
+    const row = (p, rank) => '<div class="lb-row' + (p.id === myId ? ' me' : '') + '">' +
+      '<span class="lb-rank">' + rank + '</span>' +
+      '<span class="lb-dot" style="background:' + escHtml(p.color) + '"></span>' +
+      '<span class="lb-name">' + escHtml(p.name) + '</span>' +
+      '<span class="lb-score">' + p.score + '</span></div>';
+    for (let i = 0; i < Math.min(max, list.length); i++) html += row(list[i], i + 1);
+    if (list.length > max) {
+      const meIdx = list.findIndex((p) => p.id === myId);
+      if (meIdx >= max) html += row(list[meIdx], meIdx + 1);
+    }
+    leaderboardEl.innerHTML = html;
+    leaderboardEl.hidden = false;
+  }
+
+  function renderLobbyRoom() {
+    roomCodeViewEl.value = roomCode;
+    const list = [...players.values()];
+    lobbyPlayersLabelEl.textContent = 'in the room · ' + list.length + ' / ' + Rules.MAX_PLAYERS;
+    if (!list.length) {
+      lobbyPlayersEl.innerHTML = '<div class="lobby-player">waiting for the room…</div>';
+    } else {
+      let html = '';
+      for (const p of list) {
+        const tags = [];
+        if (p.id === myId) tags.push('<span class="tag">you</span>');
+        if (p.id === hostId) tags.push('<span class="tag host">host</span>');
+        html += '<div class="lobby-player' + (p.id === myId ? ' me' : '') + '">' +
+          '<span style="width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:' + escHtml(p.color) + '"></span>' +
+          '<span>' + escHtml(p.name) + '</span>' + tags.join('') + '</div>';
+      }
+      lobbyPlayersEl.innerHTML = html;
+    }
+    const isHost = hostId === myId;
+    startBtnEl.hidden = !isHost;
+    startBtnEl.disabled = !isHost;
+    startBtnEl.textContent = 'start the hour';
+    lobbyWaitNoteEl.innerHTML = isHost
+      ? 'you are the host. the hour runs <b>60 minutes</b> with no breaks: day → dusk → night → whiteout (2×) → last call (3× + gold flags). share the room code so others can join.'
+      : 'waiting for the host to start the hour. up to <b>30</b> shovelers can share a room.';
+  }
+
+  function renderResults() {
+    const list = sortedPlayers();
+    let html = '';
+    list.forEach((p, i) => {
+      html += '<div class="results-row' + (p.id === myId ? ' me' : '') + (i === 0 ? ' top1' : '') + '">' +
+        '<span class="results-rank">' + (i + 1) + '</span>' +
+        '<span style="width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:' + escHtml(p.color) + '"></span>' +
+        '<span class="results-name">' + escHtml(p.name) + (p.id === myId ? ' (you)' : '') + '</span>' +
+        '<span class="results-score">★ ' + p.score + '</span></div>';
+    });
+    resultsListEl.innerHTML = html || '<div class="results-row">no shovelers scored this hour</div>';
+    const isHost = hostId === myId;
+    resultsStartBtnEl.hidden = !isHost;
+    resultsStartBtnEl.disabled = !isHost;
+    updateResultsTimer(true);
+  }
+
+  function updateResultsTimer(force) {
+    const sec = Math.max(0, Math.ceil((resultsUntil - serverNow()) / 1000));
+    if (!force && sec === lastResultsSec) return;
+    lastResultsSec = sec;
+    if (resultsEl.hidden) return;
+    resultsSubEl.textContent = 'final standings · ' + players.size + ' shoveler' + (players.size === 1 ? '' : 's');
+    const isHost = hostId === myId;
+    resultsNoteEl.innerHTML = isHost
+      ? 'you are the host — start the next hour whenever you like, or it auto-starts in <b>' + sec + 's</b>.'
+      : 'waiting for the host — the next hour auto-starts in <b>' + sec + 's</b>.';
+  }
+
+  function showLobbyJoin() {
+    lobbyEl.hidden = false;
+    lobbyJoinEl.hidden = false;
+    lobbyRoomEl.hidden = true;
+    setJoinBusy(false);
+  }
+
+  function showLobbyRoom() {
+    lobbyEl.hidden = false;
+    lobbyJoinEl.hidden = true;
+    lobbyRoomEl.hidden = false;
+    renderLobbyRoom();
+  }
+
+  function hideLobby() { lobbyEl.hidden = true; }
+  function hideResults() { resultsEl.hidden = true; }
+
+  function showResults() {
+    lobbyEl.hidden = true;
+    resultsEl.hidden = false;
+    lastResultsSec = -1;
+    renderResults();
+  }
+
+  function setJoinBusy(busy) {
+    joinBtnEl.disabled = !!busy;
+    joinBtnEl.textContent = busy ? 'connecting…' : 'join the snow';
+  }
+
+  function updateModeNote() {
+    soloMode = !resolveServerUrl();
+    if (soloMode) {
+      soloBtnEl.hidden = true;
+      lobbySubEl.textContent = 'one hour · free-for-all · solo session';
+      lobbyModeNoteEl.innerHTML = '<b>solo mode</b> — no room server here, so the hour runs in this tab. press join, then start the hour.';
+    } else {
+      soloBtnEl.hidden = false;
+      lobbySubEl.textContent = 'one hour · free-for-all · up to 30 shovelers';
+      const code = Rules.sanitizeRoom(roomInputEl.value) || 'MAIN';
+      lobbyModeNoteEl.innerHTML = '<b>online</b> — joins room <b>' + escHtml(code) + '</b> on the room server. share the invite link to fill the room.';
+    }
+  }
+
+  // reset everything that belongs to one hour (fresh scores, balance, upgrades, snow)
+  function resetHourLocals() {
+    bank = 0;
+    score = 0;
+    shovelLevel = 0;
+    snowEffLevel = 0;
+    plowerUses = 0;
+    plowerBonus = false;
+    plowerPending = false;
+    plower = null;
+    sweepOwned = false;
+    sweepCooldown = 0;
+    uavOwned = false;
+    uavRing = null;
+    crate = null;
+    floaters = [];
+    flagFx = [];
+    pendingFlags = [];
+    trail = [];
+    puffs = [];
+    sweepsFx = [];
+    pointerDown = false;
+    activePointer = null;
+    keys.clear();
+    promptFoundUntil = 0;
+    resetSnowWorld();
+    applyUpgrades();
+    updatePointsUI();
+    renderShop();
+    renderSkins();
+    setWatchLock(false);
+    snowAudio.stopLoops();
+    resetPrompt();
+  }
+
+  function startLocalHour(spawnAtCenter) {
+    resetHourLocals();
+    const sp = spawnAtCenter ? { x: worldW / 2, y: worldH / 2 } : spawnPointFor(myId || 'local');
+    shovel.x = sp.x;
+    shovel.y = sp.y;
+    shovel.sx = 0; shovel.sy = 0; shovel.vx = 0; shovel.vy = 0;
+    shovel.tx = sp.x; shovel.ty = sp.y;
+    lastStrokeX = sp.x;
+    lastStrokeY = sp.y;
+    viewCX = clampViewCenter(shovel.x, W, worldW);
+    viewCY = clampViewCenter(shovel.y, H, worldH);
+    viewCamX = viewCX - W / 2;
+    viewCamY = viewCY - H / 2;
+    phaseInfo = Rules.phaseForElapsed(0);
+    lastPhaseId = '';
+    nextCrateAt = time + rnd(Rules.CRATE_SPAWN_DELAY_MIN, Rules.CRATE_SPAWN_DELAY_MAX);
+    lastLbRender = 0;
+    moveAccum = 1;
+    reportUpgrades();
+    renderLeaderboard();
+    hideLobby();
+    hideResults();
+    resetPrompt();
+  }
+
+  function updateHud(dt) {
+    const nowMs = serverNow();
+    let phase = null;
+    let clockText = '--:--';
+    let nameText = 'snow shovel';
+    let subText = 'join a room to start';
+    if (roomStatus === 'running' && startedAt) {
+      const elapsed = Math.max(0, (nowMs - startedAt) / 1000);
+      const remaining = Math.max(0, (endsAt - nowMs) / 1000);
+      phase = Rules.phaseForElapsed(elapsed);
+      clockText = Rules.fmtClock(remaining);
+      nameText = phase.name;
+      subText = phase.desc + (phase.mult > 1 ? ' · ' + phase.mult + '× points' : '');
+    } else if (roomStatus === 'results') {
+      nameText = 'results';
+      clockText = Rules.fmtClock(Math.max(0, (resultsUntil - nowMs) / 1000));
+      subText = 'next hour starts automatically';
+      updateResultsTimer(false);
+    } else if (myId) {
+      nameText = 'lobby';
+      clockText = '--:--';
+      subText = hostId === myId ? 'press start when everyone is in' : 'waiting for the host to start';
+    }
+    phaseInfo = roomStatus === 'running' ? phase : null;
+
+    const pid = phase ? phase.id : (roomStatus === 'results' ? 'results' : 'lobby');
+    if (pid !== lastPhaseId) {
+      const prev = lastPhaseId;
+      lastPhaseId = pid;
+      if (roomStatus === 'running' && phase) {
+        snowAudio.setPhase(phase.id);
+        if (prev && prev !== 'lobby' && prev !== 'results') {
+          showToast(phase.name + ' — ' + phase.desc, 5);
+          snowAudio.play('bell', { volume: 0.9 });
+        }
+      } else if (roomStatus === 'results') {
+        snowAudio.setLoop('dig-loop', false);
+        snowAudio.setLoop('plow-loop', false);
+        snowAudio.setPhase('lobby');
+        snowAudio.play('fanfare', { volume: 0.8 });
+      } else {
+        snowAudio.setPhase('lobby');
+      }
+    }
+
+    const key = nameText + '|' + clockText + '|' + subText;
+    if (key !== lastHudText) {
+      lastHudText = key;
+      phaseNameEl.textContent = nameText;
+      phaseTimerEl.textContent = clockText;
+      phaseSubEl.textContent = subText;
+      phaseHudEl.className = 'phase-hud phase-' + pid;
+    }
+  }
+
+  function handleMessage(msg) {
+    if (!msg || typeof msg !== 'object') return;
+    switch (msg.t) {
+      case 'welcome': {
+        closeReasonOverride = '';
+        const prevStatus = roomStatus;
+        const sameRunning = prevStatus === 'running' && msg.status === 'running' && msg.sessionId === sessionId && sessionId !== 0;
+        myId = msg.youId;
+        if (msg.you) {
+          myName = msg.you.name || myName;
+          myColor = msg.you.color || myColor;
+          if (msg.you.skin && msg.you.skin !== 'classic') currentSkin = msg.you.skin;
+        }
+        roomCode = msg.code || roomCode;
+        hostId = msg.hostId || null;
+        roomStatus = msg.status || 'lobby';
+        sessionId = Number(msg.sessionId) || 0;
+        startedAt = Number(msg.startedAt) || 0;
+        endsAt = Number(msg.endsAt) || 0;
+        resultsUntil = Number(msg.resultsUntil) || 0;
+        if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
+        phaseInfo = msg.phase || null;
+        applyPlayers(msg.players);
+        flags = Array.isArray(msg.flags) ? msg.flags.slice() : [];
+        pendingFlags = [];
+        setJoinBusy(false);
+        lobbyErrorEl.textContent = '';
+        lobbyError2El.textContent = '';
+        if (roomStatus === 'running') {
+          if (!sameRunning) startLocalHour(false);
+          else reportUpgrades();
+          if (msg.grant > 0) {
+            showToast('late join bonus: +' + msg.grant + ' points (40% of the leader)', 6);
+            addFloater(shovel.x, shovel.y - 84, '+' + msg.grant + ' catch-up', '#ffd75e');
+          }
+          resetPrompt();
+        } else if (roomStatus === 'results') {
+          resetHourLocals();
+          showResults();
+          resetPrompt();
+        } else {
+          resetHourLocals();
+          showLobbyRoom();
+          resetPrompt();
+        }
+        renderLeaderboard();
+        updatePointsUI();
+        break;
+      }
+      case 'roster': {
+        if (msg.hostId !== undefined) hostId = msg.hostId;
+        applyPlayers(msg.players);
+        break;
+      }
+      case 'session': {
+        const prevStatus = roomStatus;
+        const prevSession = sessionId;
+        roomStatus = msg.status || roomStatus;
+        sessionId = Number(msg.sessionId) || 0;
+        startedAt = Number(msg.startedAt) || 0;
+        endsAt = Number(msg.endsAt) || 0;
+        resultsUntil = Number(msg.resultsUntil) || 0;
+        if (msg.hostId !== undefined) hostId = msg.hostId;
+        if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
+        phaseInfo = msg.phase || null;
+        flags = Array.isArray(msg.flags) ? msg.flags.slice() : [];
+        pendingFlags = [];
+        applyPlayers(msg.players);
+        if (roomStatus === 'running') {
+          const freshStart = prevStatus !== 'running' || prevSession !== sessionId;
+          if (freshStart) {
+            startLocalHour(false);
+            showToast('the hour begins — dig the flags out of the snow!', 4);
+          }
+        } else if (roomStatus === 'results') {
+          showResults();
+        }
+        renderLeaderboard();
+        break;
+      }
+      case 'phase': {
+        if (msg.phase) phaseInfo = msg.phase;
+        if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
+        break;
+      }
+      case 'clock': {
+        if (msg.status) roomStatus = msg.status;
+        if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
+        if (msg.status === 'running' && typeof msg.remaining === 'number' && typeof msg.now === 'number') {
+          // keep the local countdown pinned to the server's authoritative clock
+          endsAt = msg.now + msg.remaining * 1000;
+          startedAt = endsAt - Rules.SESSION_SECONDS * 1000;
+        }
+        if (msg.phase) phaseInfo = msg.phase;
+        if (Array.isArray(msg.players)) applyPlayers(msg.players);
+        break;
+      }
+      case 'flags': {
+        flags = Array.isArray(msg.flags) ? msg.flags.slice() : [];
+        pendingFlags = [];
+        break;
+      }
+      case 'flagSpawn': {
+        const f = msg.flag;
+        if (f && !flags.some((x) => x.id === f.id)) {
+          flags.push(f);
+          addFlagFx(f.x, f.y, f.bonus);
+        }
+        break;
+      }
+      case 'flagDown': {
+        const idx = flags.findIndex((f) => f.id === msg.id);
+        if (idx >= 0) flags.splice(idx, 1);
+        addFlagFx(msg.x, msg.y, msg.bonus);
+        if (msg.by === myId) {
+          const pts = Number(msg.points) || 0;
+          bank += pts;
+          if (players.has(myId)) {
+            const me = players.get(myId);
+            me.score += pts;
+            me.streak = msg.streak || 0;
+            score = me.score;
+          } else {
+            score += pts;
+          }
+          addFloater(msg.x, msg.y - 40, '+' + pts, msg.bonus ? '#ffd75e' : '#fff2c4');
+          if (msg.streak > 1) addFloater(msg.x, msg.y - 64, 'streak ×' + Rules.streakMultiplier(msg.streak).toFixed(2), '#8fe3ff');
+          if (msg.trailing) addFloater(msg.x, msg.y - 88, 'trailing +25%', '#b6ff5e');
+          if (msg.bonus) addFloater(msg.x, msg.y - 112, 'golden flag!', '#ffd75e');
+          showFoundPrompt('found! +' + pointWord(pts), 1.8);
+          snowAudio.play(msg.bonus ? 'fanfare' : 'found', { throttleMs: 120 });
+          updatePointsUI();
+          renderLeaderboard();
+        } else if (msg.by) {
+          const p = players.get(msg.by);
+          if (p && players.size > 1 && roomStatus === 'running') {
+            addFloater(msg.x, msg.y - 40, (p.name || msg.name || '?') + ' +' + (Number(msg.points) || 0), p.color || '#fff');
+            snowAudio.play('bell', { volume: 0.3, throttleMs: 350 });
+          }
+        }
+        if (msg.next && !flags.some((f) => f.id === msg.next.id)) {
+          pendingFlags.push({ flag: msg.next, at: time + 1.2 });
+        }
+        break;
+      }
+      case 'stroke': {
+        if (msg.from !== myId && roomStatus === 'running') applyRemoteStroke(msg);
+        break;
+      }
+      case 'moves': {
+        if (!Array.isArray(msg.players)) break;
+        for (const m of msg.players) {
+          if (!m || m.id === myId) continue;
+          let rp = remotePlayers.get(m.id);
+          if (!rp) { rp = { id: m.id, x: m.x, y: m.y, down: false, skin: m.skin || 'classic', seenAt: time }; remotePlayers.set(m.id, rp); }
+          rp.x = Number(m.x) || rp.x;
+          rp.y = Number(m.y) || rp.y;
+          rp.down = !!m.down;
+          if (m.skin) rp.skin = m.skin;
+          rp.seenAt = time;
+        }
+        break;
+      }
+      case 'error': {
+        closeReasonOverride = msg.code === 'full'
+          ? 'room is full — 30 shovelers max. try again soon or play solo.'
+          : 'room error: ' + String(msg.code || 'unknown');
+        if (net) net.close();
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  function onNetStatus(status, info) {
+    netStatus = status;
+    if (status === 'connecting') {
+      setJoinBusy(true);
+    } else if (status === 'reconnecting') {
+      lobbyErrorEl.textContent = 'connection lost — reconnecting…';
+      if (!lobbyRoomEl.hidden) lobbyError2El.textContent = 'connection lost — reconnecting…';
+    } else if (status === 'closed') {
+      setJoinBusy(false);
+      const reason = closeReasonOverride || (info && info.error) || 'disconnected from the room';
+      const wasInRoom = !!myId;
+      myId = null;
+      roomStatus = 'lobby';
+      players.clear();
+      remotePlayers.clear();
+      flags = [];
+      pendingFlags = [];
+      lastPhaseId = '';
+      closeReasonOverride = '';
+      renderLeaderboard();
+      resetPrompt();
+      showLobbyJoin();
+      lobbyErrorEl.textContent = reason;
+      if (wasInRoom) showToast(reason, 5);
+    }
+    // 'online' / 'solo': stay busy until welcome arrives
+  }
+
+  function connectToRoom(code) {
+    if (net) {
+      const old = net;
+      net = null;
+      try { old.close(); } catch (_) {}
+    }
+    const token = ++netToken;
+    closeReasonOverride = '';
+    roomCode = Rules.sanitizeRoom(code) || 'MAIN';
+    myId = null;
+    hostId = null;
+    roomStatus = 'lobby';
+    sessionId = 0;
+    startedAt = 0; endsAt = 0; resultsUntil = 0;
+    players.clear();
+    remotePlayers.clear();
+    flags = [];
+    pendingFlags = [];
+    floaters = [];
+    flagFx = [];
+    lastPhaseId = '';
+    lobbyErrorEl.textContent = '';
+    lobbyError2El.textContent = '';
+    resetHourLocals();
+    setJoinBusy(true);
+    const instance = new SnowNet({
+      code: roomCode,
+      onMessage: (msg) => { if (token === netToken) handleMessage(msg); },
+      onStatus: (status, info) => { if (token === netToken) onNetStatus(status, info); },
+    });
+    net = instance;
+    instance.start({ name: myName, skin: currentSkin, color: '' });
+  }
+
+  function joinRoom() {
+    const name = Rules.sanitizeName(nameInputEl.value) || ('Shoveler' + (100 + ((Math.random() * 900) | 0)));
+    myName = name;
+    nameInputEl.value = name;
+    const code = Rules.sanitizeRoom(roomInputEl.value) || 'MAIN';
+    roomInputEl.value = code;
+    try {
+      localStorage.setItem('snowgame.name', name);
+      localStorage.setItem('snowgame.room', code);
+    } catch (_) {}
+    try {
+      const u = new URL(location.href);
+      if (code !== 'MAIN') u.searchParams.set('room', code); else u.searchParams.delete('room');
+      history.replaceState(null, '', u.toString());
+    } catch (_) {}
+    snowAudio.unlock();
+    connectToRoom(code);
+  }
+
   /* ---------- input ---------- */
 
+  function inputLocked() {
+    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || !!plower;
+  }
+
   window.addEventListener('pointermove', (e) => {
-    if (resetting || shopOpen || skinsOpen || plower || quota.over) return;
     if (activePointer !== null && e.pointerId !== activePointer) return;
     pointer.x = e.clientX;
     pointer.y = e.clientY;
@@ -3071,7 +3714,8 @@
   });
 
   canvas.addEventListener('pointerdown', (e) => {
-    if (resetting || shopOpen || skinsOpen || plower || quota.over) { e.preventDefault(); return; }
+    snowAudio.unlock();
+    if (inputLocked() || roomStatus !== 'running' || !myId) { e.preventDefault(); return; }
     if (activePointer !== null) return;
     activePointer = e.pointerId;
     pointerDown = true;
@@ -3091,7 +3735,7 @@
   window.addEventListener('pointerup', releasePointer);
   window.addEventListener('pointercancel', releasePointer);
 
-  // WASD / arrow keys move the camera over the lot
+  // WASD / arrow keys steer the shovel; E fires the sweep
   const KEY_DIRS = {
     arrowleft: 'left', a: 'left',
     arrowright: 'right', d: 'right',
@@ -3099,13 +3743,15 @@
     arrowdown: 'down', s: 'down',
   };
   window.addEventListener('keydown', (e) => {
+    snowAudio.unlock();
     if (e.key === 'Escape') {
       if (shopOpen) { setShop(false); return; }
       if (skinsOpen) { setSkins(false); return; }
     }
-    if (shopOpen || skinsOpen || resetting || plower || quota.over) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (inputLocked() || roomStatus !== 'running' || !myId) return;
     const key = e.key.toLowerCase();
-    // E fires the shovel sweep (once bought in the shop)
     if (key === 'e') {
       if (!e.repeat && sweepOwned && sweepCooldown <= 0) {
         triggerSweep();
@@ -3120,6 +3766,7 @@
     }
   });
   window.addEventListener('keyup', (e) => {
+    const tag = e.target && e.target.tagName;
     const dir = KEY_DIRS[e.key.toLowerCase()];
     if (dir) keys.delete(dir);
   });
@@ -3131,7 +3778,7 @@
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // shop wiring
+  // shop wiring (spending uses the local bank ◆)
   shopBtn.addEventListener('click', () => setShop(true));
   closeShopBtn.addEventListener('click', () => setShop(false));
   shopEl.addEventListener('click', (e) => {
@@ -3142,47 +3789,43 @@
     if (!btn || btn.disabled) return;
     const id = btn.dataset.id;
     if (id === 'sweep') {
-      if (sweepOwned || points < SWEEP_COST) return;
-      points -= SWEEP_COST;
+      if (sweepOwned || bank < SWEEP_COST) return;
+      bank -= SWEEP_COST;
       sweepOwned = true;
       sweepCooldown = 0;
       showToast('shovel sweep unlocked — press E to sweep', 5);
     } else if (id === 'shovel') {
       const cost = shovelCost();
-      if (points < cost) return;
-      points -= cost;
+      if (bank < cost) return;
+      bank -= cost;
       shovelLevel += 1;
       applyUpgrades();
+      reportUpgrades();
       showToast('shovel upgrade lv ' + shovelLevel + ' — area ×' + Math.pow(SHOVEL_AREA_GAIN, shovelLevel).toFixed(2), 4);
     } else if (id === 'eff') {
       const cost = effCost();
-      if (points < cost) return;
-      points -= cost;
+      if (bank < cost) return;
+      bank -= cost;
       snowEffLevel += 1;
-      showToast('snow efficiency lv ' + snowEffLevel + ' — points ×' + Math.pow(2, snowEffLevel), 4);
+      reportUpgrades();
+      showToast('snow efficiency lv ' + snowEffLevel + ' — flag points ×' + Math.pow(2, snowEffLevel), 4);
     } else if (id === 'plower') {
       const cost = plowerCost();
-      if (plowerBonus || plowerPending || points < cost) return;
-      points -= cost;
+      if (plowerBonus || plowerPending || bank < cost) return;
+      bank -= cost;
       plowerUses += 1;
-      if (resetting) {
-        // bought during the 1s re-cover: it starts with the fresh round
-        plowerPending = true;
-        showToast('snow plower bought — it starts with the next round', 5);
-      } else {
-        // the shop closes and the player watches the plower work
-        startPlower();
-        showToast('snow plower bought — clearing the lot for 20s, your points double when it finishes', 6);
-      }
+      startPlower();
+      showToast('snow plower bought — clearing a path around you for 20s, points earned are doubled', 6);
     } else if (id === 'uav') {
-      if (uavOwned || points < UAV_COST) return;
-      points -= UAV_COST;
+      if (uavOwned || bank < UAV_COST) return;
+      bank -= UAV_COST;
       uavOwned = true;
-      placeUavRing();
-      showToast('uav unlocked — the yellow ring returns every round', 5);
+      uavRing = null;
+      showToast('uav unlocked — the yellow ring follows the nearest flag', 5);
     } else {
       return;
     }
+    snowAudio.play('coin', { volume: 0.8 });
     updatePointsUI();
     renderShop();
   });
@@ -3195,12 +3838,12 @@
     sweepCooldown = 0;
     uavOwned = false;
     uavRing = null;
-    points += refund;
-    // if the plower had already found this round's flag, wrap the round up now
-    if (roundFound && !resetting) beginRecover();
+    bank += refund;
     applyUpgrades();
+    reportUpgrades();
     updatePointsUI();
     renderShop();
+    showToast('upgrades reset — ' + refund + ' ◆ refunded', 3);
   });
 
   // cheat code: type "merry christmas" in the shop for 100 points (once per page load)
@@ -3209,7 +3852,10 @@
     const val = cheatInput.value.trim().toLowerCase().replace(/\s+/g, ' ');
     if (val === CHEAT_CODE) {
       cheatUsed = true;
-      points += CHEAT_REWARD;
+      bank += CHEAT_REWARD;
+      if (net && roomStatus === 'running') net.send({ t: 'bonus', amount: CHEAT_REWARD, reason: 'cheat' });
+      addFloater(shovel.x, shovel.y - 70, '+' + CHEAT_REWARD, '#ffd75e');
+      snowAudio.play('fanfare', { volume: 0.7 });
       cheatInput.value = CHEAT_CODE;
       cheatInput.disabled = true;
       cheatMsg.textContent = 'accepted! +' + CHEAT_REWARD + ' points';
@@ -3229,9 +3875,7 @@
       checkCheat(true);
     }
   });
-  /* ===== QUOTA TEST FEATURE (wiring) ===== */
-  quotaRestartBtn.addEventListener('click', startNewShift);
-  /* ===== end quota wiring ===== */
+
   // skins wiring (top-right button opens the skin switcher)
   skinsBtn.addEventListener('click', () => setSkins(true));
   closeSkinsBtn.addEventListener('click', () => setSkins(false));
@@ -3244,7 +3888,63 @@
     const id = btn.dataset.skin;
     if (!skinsOwned.has(id)) return;
     currentSkin = id;
+    saveSkins();
     renderSkins();
+    snowAudio.play('whoosh', { volume: 0.7, throttleMs: 150 });
+    if (net && roomStatus === 'running') net.send({ t: 'move', x: shovel.x, y: shovel.y, down: false, skin: currentSkin });
+  });
+
+  // sound toggle
+  function updateMuteBtn() {
+    muteBtn.textContent = snowAudio.muted ? 'sound off' : 'sound on';
+    muteBtn.classList.toggle('muted', snowAudio.muted);
+  }
+  muteBtn.addEventListener('click', () => {
+    snowAudio.unlock();
+    snowAudio.toggleMuted();
+    updateMuteBtn();
+    if (!snowAudio.muted) snowAudio.play('bell', { volume: 0.6 });
+  });
+
+  // lobby / results wiring
+  joinBtnEl.addEventListener('click', joinRoom);
+  nameInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinRoom(); } });
+  roomInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinRoom(); } });
+  roomInputEl.addEventListener('input', () => { if (!soloMode) updateModeNote(); });
+  soloBtnEl.addEventListener('click', () => {
+    try {
+      const u = new URL(location.href);
+      u.searchParams.set('solo', '1');
+      location.href = u.toString();
+    } catch (_) {
+      connectToRoom('SOLO');
+    }
+  });
+  copyLinkBtnEl.addEventListener('click', async () => {
+    const u = new URL(location.href);
+    u.searchParams.set('room', roomCode);
+    u.hash = '';
+    const link = u.toString();
+    let ok = false;
+    try { await navigator.clipboard.writeText(link); ok = true; } catch (_) {}
+    if (!ok) {
+      try { roomCodeViewEl.focus(); roomCodeViewEl.select(); document.execCommand('copy'); ok = true; } catch (_) {}
+    }
+    showToast(ok ? 'invite link copied' : 'invite link: ' + link, 4);
+  });
+  startBtnEl.addEventListener('click', () => {
+    if (!net || hostId !== myId) return;
+    startBtnEl.disabled = true;
+    snowAudio.unlock();
+    snowAudio.play('bell');
+    net.send({ t: 'start' });
+  });
+  resultsStartBtnEl.addEventListener('click', () => {
+    if (!net || hostId !== myId) return;
+    resultsStartBtnEl.disabled = true;
+    snowAudio.unlock();
+    snowAudio.play('bell');
+    net.send({ t: 'start' });
   });
 
   let resizeRaf = 0;
@@ -3266,13 +3966,75 @@
   lastW = window.innerWidth;
   lastH = window.innerHeight;
   lastDPR = Math.min(window.devicePixelRatio || 1, 2);
+  updateMuteBtn();
   updatePointsUI();
-  resize();
+  resize();        // sets viewport W/H/DPR first (buildScene scales off them)
+  buildScene();
+  buildSnow();
   renderShop();
   renderSkins();
-  renderQuota(); // quota test feature: draw the pill with its starting 0 / 5 · 2:00
-  // 35% chance a crate is already buried somewhere on the lot at the start
-  if (Math.random() < CRATE_SPAWN_CHANCE) spawnCrate();
+
+  // lobby prefill: ?room=CODE > last used room > MAIN
+  let qs = new URLSearchParams(location.search);
+  const urlRoom = Rules.sanitizeRoom(qs.get('room') || '');
+  let savedName = '', savedRoom = '';
+  try {
+    savedName = localStorage.getItem('snowgame.name') || '';
+    savedRoom = localStorage.getItem('snowgame.room') || '';
+  } catch (_) {}
+  nameInputEl.value = savedName;
+  roomInputEl.value = Rules.sanitizeRoom(urlRoom || savedRoom || 'MAIN') || 'MAIN';
+  updateModeNote();
+  showLobbyJoin();
+  lastPhaseId = '';
+  updateHud(0);
+  resetPrompt();
+
+  // first gesture anywhere unlocks audio (the join button does too)
+  window.addEventListener('pointerdown', () => snowAudio.unlock(), { capture: true });
+  window.addEventListener('keydown', () => snowAudio.unlock(), { capture: true });
+
+  // ?autostart=1 skips the lobby with the last name/room (handy for testing)
+  if (qs.get('autostart') === '1') {
+    joinRoom();
+    const autoStartTimer = setInterval(() => {
+      if (roomStatus === 'lobby' && myId && hostId === myId && net) {
+        clearInterval(autoStartTimer);
+        net.send({ t: 'start' });
+      } else if (roomStatus === 'running' || !net) {
+        clearInterval(autoStartTimer);
+      }
+    }, 300);
+  }
+
+  // small read/debug handle (also used by the test harness)
+  window.__snow = {
+    get state() {
+      return {
+        roomStatus, roomCode, myId, myName, hostId, sessionId,
+        startedAt, endsAt, resultsUntil, phase: phaseInfo ? phaseInfo.id : null,
+        score, bank, netStatus, transport: net ? net.mode : null,
+        flags: flags.map((f) => ({ id: f.id, x: f.x, y: f.y, v: f.v, bonus: !!f.bonus })),
+        players: [...players.values()].map((p) => ({ ...p })),
+        shovel: { x: Math.round(shovel.x), y: Math.round(shovel.y) },
+        view: { cx: Math.round(viewCX), cy: Math.round(viewCY), camX: Math.round(viewCamX), camY: Math.round(viewCamY), w: W, h: H },
+        crate: crate ? { x: Math.round(crate.x), y: Math.round(crate.y), opening: crate.opening } : null,
+        plower: plower ? { x: Math.round(plower.x), y: Math.round(plower.y) } : null,
+        upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, uavOwned, plowerUses, plowerBonus, plowerPending },
+        ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, results: !resultsEl.hidden },
+      };
+    },
+    teleport(x, y) {
+      shovel.x = clamp(Number(x) || 0, 26, worldW - 26);
+      shovel.y = clamp(Number(y) || 0, 26, worldH - 26);
+      shovel.sx = 0; shovel.sy = 0; shovel.vx = 0; shovel.vy = 0;
+      viewCX = clampViewCenter(shovel.x, W, worldW);
+      viewCY = clampViewCenter(shovel.y, H, worldH);
+      lastStrokeX = shovel.x; lastStrokeY = shovel.y;
+    },
+    addBank(n) { bank = Math.max(0, bank + (Number(n) || 0)); updatePointsUI(); renderShop(); return bank; },
+    soloRoom() { return net && net.room ? net.room : null; },
+  };
 
   last = performance.now();
   requestAnimationFrame(frame);
