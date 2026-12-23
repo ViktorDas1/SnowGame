@@ -1,0 +1,10 @@
+worker/
+.git/
+test/
+node_modules/
+wrangler.toml
+package*.json
+README*.md
+docs/
+mcp-fix/
+.assetsignore
