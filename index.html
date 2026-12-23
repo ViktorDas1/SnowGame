@@ -1383,26 +1383,37 @@ import { snowAudio } from './js/audio.js';
     const cx = worldW / 2, cy = worldH / 2;
     const rxMid = worldW * 0.35, ryMid = worldH * 0.35;   // r = 0.7 normalised
     const rxIn = worldW * 0.18, ryIn = worldH * 0.18;     // r = 0.36 normalised
+    // Painted score-zone boundaries (solid ground markings with labels top and
+    // bottom, never dashed hint rings): they only say what a spot is worth.
+    function zoneLine(rx, ry, stroke) {
+      g.strokeStyle = stroke;
+      g.globalAlpha = 0.4;
+      g.lineWidth = 11;
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+      g.stroke();
+      g.globalAlpha = 1;
+      g.lineWidth = 3.5;
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
+      g.stroke();
+    }
     function district(rx, ry, fill, stroke, label, sub, labelY) {
       g.fillStyle = fill;
       g.beginPath();
       g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
       g.fill();
-      g.strokeStyle = stroke;
-      g.lineWidth = 6;
-      g.setLineDash([26, 22]);
-      g.beginPath();
-      g.ellipse(cx, cy, rx, ry, 0, 0, TAU);
-      g.stroke();
-      g.setLineDash([]);
+      zoneLine(rx, ry, stroke);
       g.fillStyle = 'rgba(48, 52, 62, 0.52)';
       g.font = '700 54px ui-monospace, Consolas, monospace';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
       g.fillText(label, cx, labelY);
+      g.fillText(label, cx, cy * 2 - labelY);
       g.font = '600 24px ui-monospace, Consolas, monospace';
       g.fillStyle = 'rgba(48, 52, 62, 0.4)';
       g.fillText(sub, cx, labelY + 44);
+      g.fillText(sub, cx, cy * 2 - labelY - 44);
     }
     district(rxMid, ryMid, 'rgba(110, 150, 220, 0.07)', 'rgba(140, 180, 240, 0.34)', '★ 1 POINT', 'OUTER SNOW', cy - ryMid - 170);
     district(rxIn, ryIn, 'rgba(255, 190, 90, 0.08)', 'rgba(255, 210, 120, 0.42)', '★★ 2 POINT', 'INNER RING', cy - (ryMid + ryIn) / 2);
@@ -1410,21 +1421,29 @@ import { snowAudio } from './js/audio.js';
     g.beginPath();
     g.ellipse(cx, cy, 250, 175, 0, 0, TAU);
     g.fill();
-    g.strokeStyle = 'rgba(255, 220, 120, 0.55)';
-    g.lineWidth = 6;
-    g.setLineDash([22, 18]);
+    zoneLine(250, 175, 'rgba(255, 220, 120, 0.55)');
+    // compass crosshair at the exact centre — the middle flag always stands here
+    g.strokeStyle = 'rgba(48, 52, 62, 0.42)';
+    g.lineWidth = 4;
     g.beginPath();
-    g.ellipse(cx, cy, 250, 175, 0, 0, TAU);
+    g.moveTo(cx - 128, cy); g.lineTo(cx - 26, cy);
+    g.moveTo(cx + 26, cy); g.lineTo(cx + 128, cy);
+    g.moveTo(cx, cy - 92); g.lineTo(cx, cy - 26);
+    g.moveTo(cx, cy + 26); g.lineTo(cx, cy + 92);
     g.stroke();
-    g.setLineDash([]);
-    g.fillStyle = 'rgba(48, 52, 62, 0.62)';
-    g.font = '700 44px ui-monospace, Consolas, monospace';
+    g.fillStyle = 'rgba(48, 52, 62, 0.5)';
+    g.beginPath();
+    g.moveTo(cx, cy - 12); g.lineTo(cx + 12, cy); g.lineTo(cx, cy + 12); g.lineTo(cx - 12, cy);
+    g.closePath();
+    g.fill();
     g.textAlign = 'center';
     g.textBaseline = 'middle';
-    g.fillText('★★★ 3 POINT', cx, cy - 24);
-    g.font = '600 22px ui-monospace, Consolas, monospace';
-    g.fillStyle = 'rgba(48, 52, 62, 0.48)';
-    g.fillText('THE PLAZA', cx, cy + 18);
+    g.fillStyle = 'rgba(48, 52, 62, 0.62)';
+    g.font = '700 44px ui-monospace, Consolas, monospace';
+    g.fillText('★★★ 3 POINT', cx, cy - 128);
+    g.font = '700 26px ui-monospace, Consolas, monospace';
+    g.fillStyle = 'rgba(48, 52, 62, 0.52)';
+    g.fillText('THE PLAZA · MAP CENTER', cx, cy + 136);
     g.restore();
 
     // hairline cracks
@@ -2697,6 +2716,15 @@ import { snowAudio } from './js/audio.js';
     g.lineTo(1.6, -50.5);
     g.closePath();
     g.fill();
+    // caption: the middle flag marks the map centre, nothing else
+    g.font = '700 13px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.lineWidth = 3.5;
+    g.strokeStyle = 'rgba(16, 22, 40, 0.55)';
+    g.strokeText('center', 0, 15);
+    g.fillStyle = 'rgba(255, 255, 255, 0.94)';
+    g.fillText('center', 0, 15);
     g.restore();
   }
 
