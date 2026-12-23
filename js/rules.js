@@ -11,7 +11,7 @@ export const CELL_COUNT = COLS * ROWS;
 
 export const MAX_PLAYERS = 30;
 export const SESSION_SECONDS = 3600;
-export const RESULTS_SECONDS = 25;
+export const RESULTS_SECONDS = 45;
 
 export const MAX_D = 1.6;
 export const REFILL_HOLD = 2;

@@ -50,7 +50,10 @@ function cloneFlag(f) {
 }
 
 function publicPlayer(p) {
-  return { id: p.id, name: p.name, color: p.color, skin: p.skin, score: p.score, streak: p.streak };
+  return {
+    id: p.id, name: p.name, color: p.color, skin: p.skin, score: p.score, streak: p.streak,
+    finds: p.finds, golden: p.golden, bestStreak: p.bestStreak,
+  };
 }
 
 export class Room {
@@ -236,6 +239,7 @@ export class Room {
         case 'upgrade': this._handleUpgrade(player, msgObj); break;
         case 'bonus': this._handleBonus(player, msgObj); break;
         case 'start': this._handleStart(player, now); break;
+        case 'end': this._handleEnd(player, now); break;
         default: break; // unknown types ignored silently
       }
     } catch { /* malformed input is ignored silently */ }
@@ -289,6 +293,7 @@ export class Room {
       players.push({
         id: p.id, name: p.name, color: p.color, skin: p.skin, score: p.score,
         eff: p.eff, shovel: p.shovel, streak: p.streak, lastFindAt: p.lastFindAt,
+        finds: p.finds, golden: p.golden, bestStreak: p.bestStreak,
         joins: p.joins, x: p.x, y: p.y, down: p.down, connected: !!p.connected,
       });
     }
@@ -381,6 +386,9 @@ export class Room {
       shovel: 0,
       streak: 0,
       lastFindAt: 0,
+      finds: 0,
+      golden: 0,
+      bestStreak: 0,
       joins: 1,
       x: Math.round(WORLD_W / 2),
       y: Math.round(WORLD_H / 2),
@@ -517,6 +525,9 @@ export class Room {
       p.score = 0;
       p.streak = 0;
       p.lastFindAt = 0;
+      p.finds = 0;
+      p.golden = 0;
+      p.bestStreak = 0;
       p.eff = 0;
       p.shovel = 0;
     }
@@ -546,6 +557,12 @@ export class Room {
     if (player.id !== this.hostId) return;
     if (this.status !== 'lobby' && this.status !== 'results') return;
     this._startSession(now);
+  }
+
+  _handleEnd(player, now) {
+    if (player.id !== this.hostId) return;
+    if (this.status !== 'running') return;
+    this._endSession(now);
   }
 
   _handleStroke(player, msg, now) {
@@ -607,6 +624,9 @@ export class Room {
     player.score += points;
     player.streak = streak;
     player.lastFindAt = now;
+    player.finds += 1;
+    if (flag.bonus) player.golden += 1;
+    if (streak > player.bestStreak) player.bestStreak = streak;
 
     // Replacement flag: exclude the flag being replaced from spacing checks.
     const others = this.flags.filter((_, i) => i !== index);
@@ -703,6 +723,9 @@ export class Room {
           shovel: intOr(raw.shovel, 0, 0, 50),
           streak: intOr(raw.streak, 0, 0, 1e6),
           lastFindAt: fin(raw.lastFindAt) ?? 0,
+          finds: intOr(raw.finds, 0, 0, 1e9),
+          golden: intOr(raw.golden, 0, 0, 1e9),
+          bestStreak: intOr(raw.bestStreak, 0, 0, 1e9),
           joins: intOr(raw.joins, 1, 0, 1e6),
           x: clamp(fin(raw.x) ?? WORLD_W / 2, 0, WORLD_W),
           y: clamp(fin(raw.y) ?? WORLD_H / 2, 0, WORLD_H),

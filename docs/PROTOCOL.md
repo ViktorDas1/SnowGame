@@ -13,9 +13,12 @@ All game rules and constants come from `js/rules.js` (shared by client, room, wo
 
 ## Player record (server side)
 
-`{ id, name, color, skin, score, eff, shovel, streak, lastFindAt, joins, x, y, down, connected }`
+`{ id, name, color, skin, score, eff, shovel, streak, lastFindAt, finds, golden, bestStreak, joins, x, y, down, connected }`
 
 - `score` is the session's total earned points (leaderboard value). It resets every hour.
+- `finds` is how many flags this player found in the current hour; `golden` is how many of
+  those were bonus (golden) flags; `bestStreak` is the player's highest streak reached this
+  hour. All three reset when a new hour starts and persist in snapshots.
 - Upgrades / spending are client-side; the client reports `eff` and `shovel` levels with `upgrade`.
 - `color` is one of `PLAYER_COLORS` (server assigns if missing/invalid).
 
@@ -29,6 +32,7 @@ All game rules and constants come from `js/rules.js` (shared by client, room, wo
 | `upgrade` | `eff,shovel` | reported upgrade levels; `eff` clamped 0..10, `shovel` 0..50. |
 | `bonus` | `amount,reason` | local bonus (crate / cheat). `amount` integer clamped 0..500; adds to `score` (not broadcast individually; shows up in `clock`). |
 | `start` | — | only the host, only in `lobby` or `results`. Starts a fresh hour immediately. |
+| `end` | — | only the host, only while `running`. Ends the hour early; otherwise ignored. Same transition as reaching `endsAt`. |
 | `ping` | `ts` | replied directly with `pong`. |
 
 Invalid / malformed messages are ignored silently.
@@ -41,7 +45,7 @@ Invalid / malformed messages are ignored silently.
 | `roster` | `players`, `hostId`, `count` | on any join / leave / host change. |
 | `session` | `status`, `sessionId`, `startedAt`, `endsAt`, `resultsUntil`, `phase`, `flags`, `now`, `hostId`, `players` (full public list) | on start, transitions to results, and auto-rollover. Clients reset per-hour state when `sessionId` changes. |
 | `phase` | `phase` (object from `phaseForElapsed`), `now` | when the in-place phase changes during a running session. |
-| `clock` | `now`, `status`, `elapsed`, `remaining`, `phase`, `players` (public list with `score`, `streak`), `flagsActive` | every 1 s while a session is running (and once on lobby/results transitions). |
+| `clock` | `now`, `status`, `elapsed`, `remaining`, `phase`, `players` (public list with `score`, `streak`, `finds`, `golden`, `bestStreak`), `flagsActive` | every 1 s while a session is running (and once on lobby/results transitions). |
 | `flags` | `flags` | full flag list replacement (roster count change / phase tweak). |
 | `flagDown` | `id`, `by`, `name`, `points`, `value`, `bonus`, `x`, `y`, `streak`, `trailing`, `next` (new flag object) | a flag was uncovered. Remove `id`; after ~1.2 s add `next`. If `by === youId`, client adds `points` to its spendable balance. |
 | `flagSpawn` | `flag` | extra flag appearing (reconcile). |
@@ -52,7 +56,8 @@ Invalid / malformed messages are ignored silently.
 
 Flag object: `{ id, x, y, rot, v, bonus }` (`v` = 1..3 points before multipliers, `bonus` = golden last-call flag).
 
-Public player list entries: `{ id, name, color, skin, score, streak }`.
+Public player list entries (`welcome`, `session`, `roster`, `clock`):
+`{ id, name, color, skin, score, streak, finds, golden, bestStreak }`.
 
 ## Scoring (server-authoritative)
 
@@ -65,7 +70,8 @@ For each flag found by player `P`:
 2. `trailing = players.length >= 2 && P.score < median(all scores)`
 3. `phase = phaseForElapsed((now - startedAt) / 1000)`
 4. `points = findPoints({ value: flag.v, phaseMult: phase.mult, effLevel: P.eff, streak, trailing })`
-5. `P.score += points; P.streak = streak; P.lastFindAt = now`
+5. `P.score += points; P.streak = streak; P.lastFindAt = now; P.finds += 1;
+   if (flag.bonus) P.golden += 1; if (streak > P.bestStreak) P.bestStreak = streak`
 6. Replace the flag in place with a new one from `pickFlagSpot(random, otherFlags, phase.id)`
    (excluding the flag being replaced), new monotonically increasing `id`, and broadcast `flagDown`
    with `next` = the replacement.
@@ -78,12 +84,13 @@ Flags never re-bury; cleared snow re-covers via `advanceSnow`.
 - `lobby`: waiting. First connected player is host. Flags empty. Snow grid full.
 - `start` (host) or auto after results: `sessionId++`, `status='running'`,
   `startedAt = now`, `endsAt = now + SESSION_SECONDS*1000`, reset every player's
-  `score/streak/lastFindAt/eff/shovel`, `resetSnow(grid)`, spawn `flagTarget(players, 'day')`
-  flags, broadcast `session`.
+  `score/streak/lastFindAt/finds/golden/bestStreak/eff/shovel`, `resetSnow(grid)`, spawn
+  `flagTarget(players, 'day')` flags, broadcast `session`.
 - Running: every 1 s `clock`; on phase change broadcast `phase` + reconcile flag count to
   `flagTarget(players, phase.id)` (adding/removing flags, broadcast `flags` when changed);
-  at `now >= endsAt`: `status='results'`, `resultsUntil = now + RESULTS_SECONDS*1000`,
-  broadcast `session` with status `results` and full players (sorted copy is fine).
+  at `now >= endsAt` or on host `end`: `status='results'`,
+  `resultsUntil = now + RESULTS_SECONDS*1000` (45 s), broadcast `session` with status
+  `results` and full players (sorted copy is fine) plus a `clock`.
 - `results`: at `now >= resultsUntil`, auto-start the next hour (`startSession(now)`).
   Host `start` also starts immediately.
 - Joining while `running`: if elapsed >= 3 s and leader score > 0,

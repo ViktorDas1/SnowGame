@@ -74,6 +74,9 @@ test('hello/welcome: player record, name/skin sanitization, color assignment', (
   assert.equal(welcome.you.eff, 0);
   assert.equal(welcome.you.shovel, 0);
   assert.equal(welcome.you.streak, 0);
+  assert.equal(welcome.you.finds, 0);
+  assert.equal(welcome.you.golden, 0);
+  assert.equal(welcome.you.bestStreak, 0);
   assert.equal(welcome.code, 'TEST');
   assert.equal(welcome.hostId, 'p1');
   assert.equal(welcome.status, 'lobby');
@@ -88,6 +91,7 @@ test('hello/welcome: player record, name/skin sanitization, color assignment', (
   assert.equal(welcome.players.length, 1);
   assert.deepEqual(welcome.players[0], {
     id: 'p1', name: 'bAlice/b', color: '#ff6b6b', skin: 'classic', score: 0, streak: 0,
+    finds: 0, golden: 0, bestStreak: 0,
   });
   assert.equal(h.last('c1', 'roster').count, 1);
 
@@ -216,7 +220,9 @@ test('clock cadence and fields while running', () => {
   assert.equal(clock.remaining, R.SESSION_SECONDS - 1);
   assert.equal(clock.phase.id, 'day');
   assert.equal(clock.flagsActive, 4);
-  assert.deepEqual(Object.keys(clock.players[0]).sort(), ['color', 'id', 'name', 'score', 'skin', 'streak']);
+  assert.deepEqual(Object.keys(clock.players[0]).sort(), [
+    'bestStreak', 'color', 'finds', 'golden', 'id', 'name', 'score', 'skin', 'streak',
+  ]);
 
   h.take();
   h.room.tick(T0 + 1500);
@@ -1095,4 +1101,311 @@ test('snow advances in tick with dt capped at 0.5 s', () => {
   assert.equal(h.room.grid.snow[idx], 0, 'still held / refill not started yet');
   h.room.tick(T0 + 72_000);
   assert.ok(h.room.grid.snow[idx] > 0, 'refill begins once the hold expires');
+});
+
+test('host end: ends a running hour early into results; non-host and non-running end ignored', () => {
+  const h = harness();
+  h.join('c1', 'Host');
+  h.join('c2', 'Guest');
+  startGame(h, 'c1');
+  h.take();
+
+  // Non-host end is ignored while running.
+  h.add(60_000);
+  h.send('c2', { t: 'end' });
+  assert.equal(h.room.status, 'running');
+  assert.equal(h.take().length, 0);
+
+  // Host end ends the hour at the current time.
+  h.add(30_000);
+  const tEnd = h.now();
+  h.send('c1', { t: 'end' });
+  assert.equal(h.room.status, 'results');
+  assert.equal(R.RESULTS_SECONDS, 45);
+  assert.equal(h.room.resultsUntil, tEnd + R.RESULTS_SECONDS * 1000);
+  assert.equal(h.room.flags.length, 0);
+  assert.equal(h.room.phase, null);
+
+  const s = h.last('c2', 'session');
+  assert.ok(s);
+  assert.equal(s.status, 'results');
+  assert.equal(s.sessionId, 1);
+  assert.equal(s.now, tEnd);
+  assert.equal(s.resultsUntil, tEnd + R.RESULTS_SECONDS * 1000);
+  assert.deepEqual(s.flags, []);
+  assert.equal(s.phase, null);
+  assert.equal(s.players.length, 2);
+  for (const p of s.players) {
+    assert.equal(p.finds, 0);
+    assert.equal(p.golden, 0);
+    assert.equal(p.bestStreak, 0);
+  }
+  const c = h.last('c2', 'clock');
+  assert.ok(c);
+  assert.equal(c.status, 'results');
+  assert.equal(c.flagsActive, 0);
+
+  // End during results is ignored (no extra broadcast).
+  h.take();
+  h.send('c1', { t: 'end' });
+  assert.equal(h.room.status, 'results');
+  assert.equal(h.take().length, 0);
+
+  // Results window auto-rolls into the next session at resultsUntil.
+  h.room.tick(h.room.resultsUntil - 1);
+  assert.equal(h.room.status, 'results');
+  h.room.tick(h.room.resultsUntil);
+  assert.equal(h.room.status, 'running');
+  assert.equal(h.room.sessionId, 2);
+  assert.equal(h.last('c1', 'session').status, 'running');
+
+  // End in lobby is ignored.
+  const hl = harness();
+  hl.join('c1', 'Host');
+  hl.take();
+  hl.send('c1', { t: 'end' });
+  assert.equal(hl.room.status, 'lobby');
+  assert.equal(hl.take().length, 0);
+
+  // Host who took over after the old host left can end the hour.
+  const h2 = harness();
+  h2.join('c1', 'Host');
+  h2.join('c2', 'Guest');
+  startGame(h2, 'c1');
+  h2.room.removeClient('c1');
+  h2.take();
+  h2.add(5000);
+  h2.send('c2', { t: 'end' });
+  assert.equal(h2.room.status, 'results');
+  assert.equal(h2.last('c2', 'session').status, 'results');
+});
+
+test('session stats: finds, golden, bestStreak per player; reset on new session', () => {
+  const h = harness();
+  h.join('c1', 'A');
+  h.join('c2', 'B');
+  startGame(h, 'c1');
+  h.take();
+
+  const stats = (id) => h.room.serialize().players.find((p) => p.id === id);
+
+  // Normal flag: finds +1, streak +1, bestStreak tracks the peak.
+  strokeAt(h, 'c1', h.room.flags[0]);
+  let p1 = stats('p1');
+  assert.equal(p1.finds, 1);
+  assert.equal(p1.golden, 0);
+  assert.equal(p1.streak, 1);
+  assert.equal(p1.bestStreak, 1);
+
+  // Second quick find: streak 2 -> bestStreak 2.
+  h.add(5000);
+  strokeAt(h, 'c1', h.room.flags[0]); // replacement in place
+  p1 = stats('p1');
+  assert.equal(p1.finds, 2);
+  assert.equal(p1.golden, 0);
+  assert.equal(p1.streak, 2);
+  assert.equal(p1.bestStreak, 2);
+
+  // Streak lapses: streak resets to 1 but bestStreak holds at 2.
+  h.add(R.STREAK_WINDOW_MS + 1000);
+  strokeAt(h, 'c1', h.room.flags[0]);
+  p1 = stats('p1');
+  assert.equal(p1.finds, 3);
+  assert.equal(p1.streak, 1);
+  assert.equal(p1.bestStreak, 2);
+
+  // Bonus flag: golden +1 and it still counts as a find.
+  h.add(R.STREAK_WINDOW_MS + 1000);
+  const bonusFlag = h.room.flags[1];
+  bonusFlag.bonus = true;
+  bonusFlag.v = 3;
+  strokeAt(h, 'c1', bonusFlag);
+  assert.equal(h.last('c1', 'flagDown').bonus, true);
+  p1 = stats('p1');
+  assert.equal(p1.finds, 4);
+  assert.equal(p1.golden, 1);
+  assert.equal(p1.streak, 1);
+  assert.equal(p1.bestStreak, 2);
+
+  // Other players' stats are independent.
+  h.add(1000);
+  const plain = h.room.flags.find((f) => !f.bonus);
+  strokeAt(h, 'c2', plain);
+  const p2 = stats('p2');
+  assert.equal(p2.finds, 1);
+  assert.equal(p2.golden, 0);
+  assert.equal(p2.streak, 1);
+  assert.equal(p2.bestStreak, 1);
+  assert.equal(stats('p1').finds, 4);
+
+  // Clock carries the stats.
+  h.take();
+  h.add(1000);
+  h.room.tick(h.now());
+  const clk = h.last('c1', 'clock');
+  assert.ok(clk);
+  const cp1 = clk.players.find((p) => p.id === 'p1');
+  const cp2 = clk.players.find((p) => p.id === 'p2');
+  assert.equal(cp1.finds, 4);
+  assert.equal(cp1.golden, 1);
+  assert.equal(cp1.bestStreak, 2);
+  assert.equal(cp2.finds, 1);
+  assert.equal(cp2.golden, 0);
+  assert.equal(cp2.bestStreak, 1);
+
+  // Late joiner's welcome and the roster carry everyone's stats.
+  const w3 = h.join('c3', 'C');
+  assert.equal(w3.you.finds, 0);
+  assert.equal(w3.you.golden, 0);
+  assert.equal(w3.you.bestStreak, 0);
+  const wp1 = w3.players.find((p) => p.id === 'p1');
+  assert.equal(wp1.finds, 4);
+  assert.equal(wp1.golden, 1);
+  assert.equal(wp1.bestStreak, 2);
+  const roster = h.last('c1', 'roster');
+  assert.equal(roster.players.find((p) => p.id === 'p1').finds, 4);
+  assert.equal(roster.players.find((p) => p.id === 'p1').golden, 1);
+  assert.equal(roster.players.find((p) => p.id === 'p2').bestStreak, 1);
+
+  // Results session broadcast carries the final stats.
+  h.take();
+  h.add(10_000);
+  h.send('c1', { t: 'end' });
+  const res = h.last('c1', 'session');
+  assert.equal(res.status, 'results');
+  assert.equal(res.players.find((p) => p.id === 'p1').finds, 4);
+  assert.equal(res.players.find((p) => p.id === 'p1').golden, 1);
+  assert.equal(res.players.find((p) => p.id === 'p1').bestStreak, 2);
+  assert.equal(res.players.find((p) => p.id === 'p2').finds, 1);
+
+  // New session resets all three stats for every player.
+  h.send('c1', { t: 'start' });
+  const s2 = h.last('c1', 'session');
+  assert.equal(s2.status, 'running');
+  assert.equal(s2.sessionId, 2);
+  for (const p of s2.players) {
+    assert.equal(p.finds, 0);
+    assert.equal(p.golden, 0);
+    assert.equal(p.bestStreak, 0);
+  }
+  p1 = stats('p1');
+  assert.equal(p1.finds, 0);
+  assert.equal(p1.golden, 0);
+  assert.equal(p1.bestStreak, 0);
+  const p2After = stats('p2');
+  assert.equal(p2After.finds, 0);
+  assert.equal(p2After.golden, 0);
+  assert.equal(p2After.bestStreak, 0);
+});
+
+test('stats survive serialize/restore as ghosts and show in reconnect welcome/clock', () => {
+  const h = harness({ random: R.mulberry32(99) });
+  h.join('c1', 'A');
+  h.join('c2', 'B');
+  startGame(h, 'c1');
+  h.take();
+
+  // p1: two quick finds (bestStreak 2). p2: one golden bonus flag.
+  strokeAt(h, 'c1', h.room.flags[0]);
+  h.add(2000);
+  strokeAt(h, 'c1', h.room.flags[0]);
+  const gf = h.room.flags[1];
+  gf.bonus = true;
+  gf.v = 3;
+  strokeAt(h, 'c2', gf);
+  assert.equal(h.last('c2', 'flagDown').bonus, true);
+
+  const tSnap = T0 + 30_000;
+  h.set(tSnap);
+  const snapshot = JSON.parse(JSON.stringify(h.room.serialize()));
+  const sp1 = snapshot.players.find((p) => p.id === 'p1');
+  const sp2 = snapshot.players.find((p) => p.id === 'p2');
+  assert.equal(sp1.finds, 2);
+  assert.equal(sp1.golden, 0);
+  assert.equal(sp1.bestStreak, 2);
+  assert.equal(sp2.finds, 1);
+  assert.equal(sp2.golden, 1);
+  assert.equal(sp2.bestStreak, 1);
+
+  const sent = [];
+  let now = tSnap;
+  const room2 = new Room({
+    code: 'TEST',
+    now: () => now,
+    random: R.mulberry32(7),
+    snapshot,
+    send: (cid, msg) => sent.push({ cid, msg: JSON.parse(JSON.stringify(msg)) }),
+  });
+  assert.equal(room2.status, 'running');
+  // Restored ghosts keep their stats in the serialized state.
+  const rp1 = room2.serialize().players.find((p) => p.id === 'p1');
+  const rp2 = room2.serialize().players.find((p) => p.id === 'p2');
+  assert.equal(rp1.finds, 2);
+  assert.equal(rp1.golden, 0);
+  assert.equal(rp1.bestStreak, 2);
+  assert.equal(rp2.finds, 1);
+  assert.equal(rp2.golden, 1);
+  assert.equal(rp2.bestStreak, 1);
+
+  // A fresh joiner (becomes the new host) sees the ghosts' stats in welcome.
+  room2.addClient('n1');
+  room2.receive('n1', { t: 'hello', name: 'C', skin: 'classic' });
+  const welcome = sent.find((s) => s.cid === 'n1' && s.msg.t === 'welcome').msg;
+  assert.equal(welcome.you.finds, 0);
+  assert.equal(welcome.you.golden, 0);
+  assert.equal(welcome.you.bestStreak, 0);
+  const wp1 = welcome.players.find((p) => p.id === 'p1');
+  const wp2 = welcome.players.find((p) => p.id === 'p2');
+  assert.equal(wp1.finds, 2);
+  assert.equal(wp1.golden, 0);
+  assert.equal(wp1.bestStreak, 2);
+  assert.equal(wp2.finds, 1);
+  assert.equal(wp2.golden, 1);
+  assert.equal(wp2.bestStreak, 1);
+
+  // Clock after restore carries ghost stats too.
+  sent.length = 0;
+  now = tSnap + 1000;
+  room2.tick(now);
+  const clk = sent.find((s) => s.cid === 'n1' && s.msg.t === 'clock').msg;
+  assert.equal(clk.players.find((p) => p.id === 'p1').finds, 2);
+  assert.equal(clk.players.find((p) => p.id === 'p1').bestStreak, 2);
+  assert.equal(clk.players.find((p) => p.id === 'p2').golden, 1);
+
+  // The new joiner's own stats start from zero and count from there.
+  const target = room2.flags[0];
+  room2.receive('n1', { t: 'stroke', x0: target.x, y0: target.y, x1: target.x, y1: target.y, r: 140, hold: 10, kind: 'dig' });
+  const np3 = room2.serialize().players.find((p) => p.id === 'p3');
+  assert.equal(np3.finds, 1);
+  assert.equal(np3.golden, 0);
+  assert.equal(np3.bestStreak, 1);
+
+  // Early end by the new host -> results snapshot -> restore keeps ghost stats.
+  room2.receive('n1', { t: 'end' });
+  const resSnap = JSON.parse(JSON.stringify(room2.serialize()));
+  assert.equal(resSnap.status, 'results');
+  const rNow = tSnap + 2000;
+  const room3 = new Room({ now: () => rNow, random: R.mulberry32(11), snapshot: resSnap });
+  assert.equal(room3.status, 'results');
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p1').finds, 2);
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p2').golden, 1);
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p3').finds, 1);
+
+  // Missing or garbage stat fields restore to clamped defaults.
+  const dirty = JSON.parse(JSON.stringify(snapshot));
+  dirty.players[0].finds = -5;
+  dirty.players[0].golden = 'nope';
+  dirty.players[0].bestStreak = 1e12;
+  delete dirty.players[1].finds;
+  delete dirty.players[1].golden;
+  delete dirty.players[1].bestStreak;
+  const room4 = new Room({ now: () => tSnap, random: R.mulberry32(5), snapshot: dirty });
+  const dp1 = room4.serialize().players.find((p) => p.id === 'p1');
+  const dp2 = room4.serialize().players.find((p) => p.id === 'p2');
+  assert.equal(dp1.finds, 0);
+  assert.equal(dp1.golden, 0);
+  assert.equal(dp1.bestStreak, 1e9);
+  assert.equal(dp2.finds, 0);
+  assert.equal(dp2.golden, 0);
+  assert.equal(dp2.bestStreak, 0);
 });
