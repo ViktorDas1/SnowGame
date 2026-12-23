@@ -2111,8 +2111,15 @@ import { snowAudio } from './js/audio.js';
     let digHeld = false;
     if (running && !overlays && !plower) {
       if (pointer.has) {
-        const dx = pointer.x - W / 2;
-        const dy = pointer.y - H / 2;
+        // Joystick anchored on the shovel's on-screen position (not the screen
+        // centre). While the camera follows it is the same thing, but once the
+        // camera clamps at the map edge the anchor moves with the shovel, so
+        // steering stays relative to the shovel and it moves toward the cursor
+        // instead of being pulled to the screen edge.
+        const anchorX = clamp(shovel.x - viewCamX, 0, W);
+        const anchorY = clamp(shovel.y - viewCamY, 0, H);
+        const dx = pointer.x - anchorX;
+        const dy = pointer.y - anchorY;
         const mag = Math.hypot(dx, dy);
         if (mag > 14) {
           const sp = Math.min(1, mag / 230);
