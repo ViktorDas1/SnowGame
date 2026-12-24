@@ -31,3 +31,21 @@ new_sqlite_classes = ["RoomDO"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["HubDO"]
+
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+# Workers Previews (`npx wrangler preview`, used by Workers Builds on non-main
+# branches): each Preview gets isolated Durable Objects and its own auth D1.
+[previews]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "snowgame-auth-preview"
+database_id = "f9477029-a037-4e87-97dd-3a35eb0efe4c"
+
+[[previews.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[previews.durable_objects.bindings]]
+name = "HUBS"
+class_name = "HubDO"

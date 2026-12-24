@@ -92,6 +92,11 @@ hidden, and every game feature keeps working as before. Sessions use an
 HttpOnly, SameSite=Lax cookie (`sg_session`, 30 days) and only the SHA-256
 hash of the session token is stored in D1.
 
+Non-`main` branches deployed with `npx wrangler preview` (Workers Previews,
+used by Workers Builds for this repo) bind `DB` to the separate
+`snowgame-auth-preview` database via `[[previews.d1_databases]]` in
+`wrangler.toml`, so preview sign-ins never touch production accounts.
+
 ## Custom domain (optional)
 
 In the Cloudflare dashboard: **Workers & Pages → snowgame → Settings →
