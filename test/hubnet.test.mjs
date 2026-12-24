@@ -1,0 +1,358 @@
+// Tests for Free Play hub networking (js/hubnet.js): pure HubCluster relay
+// logic used by the Cloudflare HubDO, sanitizers, URL resolution and HubNet.
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  HUB_ROOM_CAP,
+  HUB_MAX_ROOMS,
+  HUB_EMOTE_COOLDOWN_MS,
+  HUB_STATE_BURST_MS,
+  sanitizeHubName,
+  sanitizeHubColor,
+  sanitizeHubLook,
+  sanitizeHubTravel,
+  HubCluster,
+  resolveHubUrl,
+  HubNet,
+} from '../js/hubnet.js';
+import { HUB_W, HUB_H, VEHICLES } from '../js/village.js';
+import { EMOTES } from '../js/cosmetics.js';
+
+const hello = (over = {}) => ({
+  t: 'hello', name: 'Corbin', color: '#5ec8ff', skin: 'classic',
+  look: { skin: 'classic', topper: 'beaver' }, x: 8000, y: 5100, mode: 'boots', vehicle: null, ...over,
+});
+
+test('hub constants: 20 players per room, overflow rooms, cooldowns', () => {
+  assert.equal(HUB_ROOM_CAP, 20);
+  assert.ok(HUB_MAX_ROOMS >= 8);
+  assert.equal(HUB_EMOTE_COOLDOWN_MS, 1000);
+  assert.ok(HUB_STATE_BURST_MS > 0 && HUB_STATE_BURST_MS < 100);
+});
+
+test('resolveHubUrl mirrors Standard net rules and maps to /hub-ws', () => {
+  assert.equal(resolveHubUrl(null), '');
+  assert.equal(resolveHubUrl({ protocol: 'file:', hostname: '', search: '', href: 'file:///x/index.html' }), '');
+  assert.equal(resolveHubUrl({ protocol: 'https:', hostname: 'viktorDas1.github.io', search: '', href: 'https://viktorDas1.github.io/SnowGame/' }), '');
+  assert.equal(resolveHubUrl({ protocol: 'http:', hostname: '127.0.0.1:8765', search: '', href: 'http://127.0.0.1:8765/' }), 'ws://127.0.0.1:8765/hub-ws');
+  assert.equal(resolveHubUrl({ protocol: 'https:', hostname: 'snow.example', search: '', href: 'https://snow.example/' }), 'wss://snow.example/hub-ws');
+  assert.equal(resolveHubUrl({ protocol: 'http:', hostname: '127.0.0.1:8765', search: '?solo=1', href: 'http://127.0.0.1:8765/?solo=1' }), '');
+  assert.equal(resolveHubUrl({ protocol: 'http:', hostname: '127.0.0.1:8765', search: '?hubserver=ws://127.0.0.1:9999/ws', href: 'http://127.0.0.1:8765/?hubserver=ws://127.0.0.1:9999/ws' }), 'ws://127.0.0.1:9999/hub-ws');
+  assert.equal(resolveHubUrl({ protocol: 'http:', hostname: '127.0.0.1:8765', search: '?server=wss://game.example/ws', href: 'http://127.0.0.1:8765/?server=wss://game.example/ws' }), 'wss://game.example/hub-ws');
+  assert.equal(resolveHubUrl({ protocol: 'http:', hostname: '127.0.0.1:8765', search: '?hubserver=http://bad', href: 'http://127.0.0.1:8765/?hubserver=http://bad' }), '');
+});
+
+test('sanitizers: names, colours, looks and travel modes are clamped/validated', () => {
+  assert.equal(sanitizeHubName('  Corbin  '), 'Corbin');
+  assert.equal(sanitizeHubName(''), 'Shoveler');
+  assert.equal(sanitizeHubName(null), 'Shoveler');
+  assert.ok(sanitizeHubName('x'.repeat(80)).length <= 20);
+  assert.equal(sanitizeHubColor('#5ec8ff'), '#5ec8ff');
+  assert.notEqual(sanitizeHubColor('#123456', 0), '#123456');
+  assert.ok(sanitizeHubColor(null, 3).startsWith('#'));
+
+  const look = sanitizeHubLook({
+    skin: 'fleur', trail: 'northern_lights', topper: 'BAD VALUE', bladeGlow: 'aurora_edge',
+    lanternGlow: 'red', nameColor: 'gold', title: 'chief_snow_officer', extra: 'ignored', emote: 9,
+  }, 'classic');
+  assert.deepEqual(look, {
+    skin: 'fleur', trail: 'northern_lights', topper: null, bladeGlow: 'aurora_edge',
+    lanternGlow: 'red', nameColor: 'gold', title: 'chief_snow_officer',
+  });
+  assert.deepEqual(Object.keys(look).sort(), ['bladeGlow', 'lanternGlow', 'nameColor', 'skin', 'title', 'topper', 'trail']);
+  // invalid/missing skin falls back to skinFallback
+  assert.equal(sanitizeHubLook({ skin: 'bad id!' }, 'tempete').skin, 'tempete');
+  assert.equal(sanitizeHubLook(null, 'bad!').skin, null);
+  assert.equal(sanitizeHubLook({ skin: 'classic' }, 'canard').skin, 'classic');
+
+  assert.deepEqual(sanitizeHubTravel('boots', 'anything'), { mode: 'boots', vehicle: null });
+  assert.deepEqual(sanitizeHubTravel('skis', null), { mode: 'skis', vehicle: 'skis' });
+  assert.deepEqual(sanitizeHubTravel('sled', 'wooden_sled'), { mode: 'sled', vehicle: 'wooden_sled' });
+  assert.deepEqual(sanitizeHubTravel('sled', 'spaceship'), { mode: 'boots', vehicle: null });
+  assert.deepEqual(sanitizeHubTravel('sled', null), { mode: 'boots', vehicle: null });
+  assert.deepEqual(sanitizeHubTravel('snowmobile', null), { mode: 'snowmobile', vehicle: 'old_snowmobile' });
+  assert.deepEqual(sanitizeHubTravel('hovercraft', 'x'), { mode: 'boots', vehicle: null });
+});
+
+test('HubCluster: fills room 1 to 20, overflows into room 2, and cleans up empty rooms', () => {
+  const c = new HubCluster({ cap: 4, maxRooms: 3, now: () => 1000 });
+  for (let i = 0; i < 4; i++) {
+    const res = c.addClient('c' + i, hello({ name: 'P' + i, x: 100 + i }));
+    assert.equal(res.ok, true);
+    assert.equal(res.room, 1, 'first 4 players share room 1');
+    assert.equal(res.deliveries[0].cid, 'c' + i);
+    assert.equal(res.deliveries[0].msg.t, 'welcome');
+  }
+  const fifth = c.addClient('c4', hello({ name: 'Overflow' }));
+  assert.equal(fifth.ok, true);
+  assert.equal(fifth.room, 2, 'fifth player lands in overflow room 2');
+  assert.equal(fifth.deliveries[0].msg.room, 2);
+  assert.equal(fifth.deliveries[0].msg.online, 1);
+  assert.equal(fifth.deliveries.filter((d) => d.msg.t === 'join').length, 0, 'room 2 is empty before join');
+  // room 1 players never see room 2 joins
+  assert.equal(c.stats().online, 5);
+  assert.equal(c.stats().rooms, 2);
+  // duplicate cid / duplicate hello ignored
+  assert.equal(c.addClient('c4', hello()).ok, false);
+  // remove everyone in room 1 → room 1 disappears; next joiner gets a fresh overflow room
+  for (let i = 0; i < 4; i++) c.removeClient('c' + i);
+  assert.equal(c.stats().rooms, 1);
+  assert.equal(c.stats().online, 1);
+  const sixth = c.addClient('c5', hello());
+  assert.equal(sixth.ok, true);
+  assert.equal(sixth.room, 2, 'the new joiner fills the overflow room that still has space');
+  assert.equal(sixth.deliveries.filter((d) => d.msg.t === 'join').length, 1, 'existing overflow player is told');
+  // emptying that room too lets the cluster drop to zero rooms, then reopen fresh
+  c.removeClient('c4'); c.removeClient('c5');
+  assert.equal(c.stats().rooms, 0);
+  const seventh = c.addClient('c6', hello());
+  assert.equal(seventh.ok, true);
+  assert.equal(seventh.room, 3, 'room numbers keep increasing for fresh rooms');
+});
+
+test('HubCluster: welcome/join/leave carry sanitized public player records', () => {
+  let now = 5000;
+  const c = new HubCluster({ cap: 20, now: () => now });
+  const a = c.addClient('a', hello({ name: 'Alice', color: '#ff6b6b', skin: 'fleur', look: { skin: 'fleur', trail: 'ink_streak', topper: 'bad!' }, x: -50, y: 999999, mode: 'snowmobile' }));
+  assert.equal(a.ok, true);
+  const wa = a.deliveries[0].msg;
+  assert.equal(wa.t, 'welcome');
+  assert.equal(wa.id, 'h1');
+  assert.equal(wa.online, 1);
+  assert.equal(wa.cap, 20);
+  assert.deepEqual(wa.players, []);
+  const b = c.addClient('b', hello({ name: 'Bob', color: 'nope', mode: 'sled', vehicle: 'racer_sled' }));
+  const wb = b.deliveries[0].msg;
+  assert.equal(wb.id, 'h2');
+  assert.equal(wb.players.length, 1);
+  assert.deepEqual(wb.players[0], {
+    id: 'h1', name: 'Alice', color: '#ff6b6b', skin: 'fleur',
+    look: { skin: 'fleur', trail: 'ink_streak', topper: null, bladeGlow: null, lanternGlow: null, nameColor: null, title: null },
+    x: 0, y: HUB_H, mode: 'snowmobile', vehicle: 'old_snowmobile', down: false,
+  });
+  assert.ok(VEHICLES.sleds.some((s) => s.id === 'racer_sled'));
+  const joinToA = b.deliveries.find((d) => d.cid === 'a' && d.msg.t === 'join');
+  assert.ok(joinToA, 'existing player receives join broadcast');
+  assert.equal(joinToA.msg.player.id, 'h2');
+  assert.equal(joinToA.msg.player.mode, 'sled');
+  assert.equal(joinToA.msg.player.vehicle, 'racer_sled');
+  assert.equal(joinToA.msg.online, 2);
+  now += 50;
+  const leave = c.removeClient('b');
+  assert.equal(leave.length, 1);
+  assert.deepEqual([leave[0].cid, leave[0].msg.t, leave[0].msg.id, leave[0].msg.online], ['a', 'leave', 'h2', 1]);
+  assert.deepEqual(c.removeClient('b'), []);
+});
+
+test('HubCluster: maxRooms cap returns error full; removing a player frees a slot', () => {
+  const c = new HubCluster({ cap: 2, maxRooms: 2, now: () => 1 });
+  c.addClient('c1', hello()); c.addClient('c2', hello());
+  c.addClient('c3', hello()); c.addClient('c4', hello());
+  assert.equal(c.stats().rooms, 2);
+  const blocked = c.addClient('c5', hello());
+  assert.deepEqual(blocked, { ok: false, error: 'full' });
+  assert.equal(c.hasClient('c5'), false);
+  c.removeClient('c1');
+  const ok = c.addClient('c5', hello());
+  assert.equal(ok.ok, true);
+  assert.equal(ok.room, 1, 'reuses the slot opened in room 1');
+});
+
+test('HubCluster: state updates are clamped, flood-guarded and batched into one moves broadcast per tick', () => {
+  let now = 10000;
+  const c = new HubCluster({ now: () => now });
+  c.addClient('a', hello({ x: 8000, y: 5000 }));
+  c.addClient('b', hello({ x: 100, y: 100 }));
+  // first state immediately after join is allowed (lastStateAt = -Infinity)
+  c.receive('a', { t: 'state', x: 8300, y: 5200, mode: 'skis', vehicle: null, down: false });
+  // next one inside the burst window is dropped
+  now += 10;
+  c.receive('a', { t: 'state', x: 9999, y: 9999, mode: 'sled', vehicle: 'wooden_sled', down: true });
+  let tick = c.tick();
+  assert.equal(tick.length, 2, 'moves goes to both players in the room');
+  assert.equal(tick[0].msg.t, 'moves');
+  assert.deepEqual(tick[0].msg.players, [{ id: 'h1', x: 8300, y: 5200, mode: 'skis', vehicle: 'skis', down: false }]);
+  assert.deepEqual(tick[1].msg, tick[0].msg);
+  assert.deepEqual(c.tick(), [], 'clean players produce no moves broadcast');
+  // after the burst window a new state goes through, clamped to the hub map
+  now += HUB_STATE_BURST_MS + 1;
+  c.receive('a', { t: 'state', x: -999, y: HUB_H + 5000, mode: 'sled', vehicle: 'golden_sled', down: true });
+  tick = c.tick();
+  assert.deepEqual(tick[0].msg.players[0], { id: 'h1', x: 0, y: HUB_H, mode: 'sled', vehicle: 'golden_sled', down: true });
+  // unchanged state does not mark dirty
+  now += HUB_STATE_BURST_MS + 1;
+  c.receive('a', { t: 'state', x: 0, y: HUB_H, mode: 'sled', vehicle: 'golden_sled', down: true });
+  assert.deepEqual(c.tick(), []);
+  // invalid sled falls back to boots
+  now += HUB_STATE_BURST_MS + 1;
+  c.receive('a', { t: 'state', x: 0, y: HUB_H, mode: 'sled', vehicle: 'rocket', down: false });
+  tick = c.tick();
+  assert.deepEqual(tick[0].msg.players[0], { id: 'h1', x: 0, y: HUB_H, mode: 'boots', vehicle: null, down: false });
+  assert.equal(HUB_W, 16000);
+});
+
+test('HubCluster: look updates sanitize and broadcast to sender plus peers; skin mirrors look', () => {
+  let now = 1;
+  const c = new HubCluster({ now: () => now });
+  c.addClient('a', hello({ skin: 'classic' }));
+  c.addClient('b', hello());
+  const out = c.receive('a', { t: 'look', skin: 'tempete', look: { trail: 'snow_angel', topper: 'northern_throne', bogus: 'x', title: 'bad title!' } });
+  assert.equal(out.length, 2);
+  const mine = out.find((d) => d.cid === 'a');
+  const peer = out.find((d) => d.cid === 'b');
+  assert.ok(mine && peer);
+  assert.deepEqual(mine.msg, peer.msg);
+  assert.equal(mine.msg.t, 'look');
+  assert.equal(mine.msg.id, 'h1');
+  assert.equal(mine.msg.skin, 'tempete');
+  assert.deepEqual(mine.msg.look, {
+    skin: 'tempete', trail: 'snow_angel', topper: 'northern_throne', bladeGlow: null, lanternGlow: null, nameColor: null, title: null,
+  });
+  assert.equal(c.client('a').player.skin, 'tempete');
+  assert.equal(c.client('a').player.look.trail, 'snow_angel');
+  // look without a valid skin keeps the current skin
+  const out2 = c.receive('a', { t: 'look', skin: 'tempete', look: { trail: 'gold' } });
+  assert.equal(c.client('a').player.skin, 'tempete');
+  assert.equal(c.client('a').player.look.trail, 'gold');
+  assert.equal(out2.length, 2);
+  // look without args is harmless
+  assert.equal(c.receive('a', { t: 'look' }).length, 2);
+  assert.equal(c.receive('unknown', { t: 'look' }).length, 0);
+});
+
+test('HubCluster: emotes validate key, enforce the 1 s cooldown and broadcast text', () => {
+  let now = 1000;
+  const c = new HubCluster({ now: () => now });
+  c.addClient('a', hello());
+  c.addClient('b', hello());
+  assert.equal(c.receive('a', { t: 'emote', key: '9' }).length, 0);
+  assert.equal(c.receive('a', { t: 'emote', key: 'bonjour' }).length, 0);
+  assert.equal(c.receive('a', { t: 'emote' }).length, 0);
+  const first = c.receive('a', { t: 'emote', key: 1 });
+  assert.equal(first.length, 2);
+  const em = EMOTES.find((e) => e.key === '1');
+  assert.deepEqual(first[0].msg, { t: 'emote', id: 'h1', key: '1', text: em.text, now });
+  assert.equal(first[1].msg.id, 'h1');
+  // inside cooldown → dropped, even for a different key
+  now += HUB_EMOTE_COOLDOWN_MS - 1;
+  assert.equal(c.receive('a', { t: 'emote', key: '5' }).length, 0);
+  now += 1;
+  const second = c.receive('a', { t: 'emote', key: '5' });
+  assert.equal(second.length, 2);
+  assert.equal(second[0].msg.key, '5');
+  assert.equal(second[0].msg.text, EMOTES.find((e) => e.key === '5').text);
+  // cooldown is per player
+  const fromB = c.receive('b', { t: 'emote', key: '8' });
+  assert.equal(fromB.length, 2);
+  assert.equal(fromB[0].msg.id, 'h2');
+});
+
+test('HubCluster: ping/pong, unknown messages and pre-hello clients are ignored quietly', () => {
+  const c = new HubCluster({ now: () => 4242 });
+  assert.deepEqual(c.receive('ghost', { t: 'ping', ts: 1 }), []);
+  c.addClient('a', hello());
+  assert.deepEqual(c.receive('a', { t: 'ping', ts: 123 }), [{ cid: 'a', msg: { t: 'pong', ts: 123, now: 4242 } }]);
+  assert.deepEqual(c.receive('a', { t: 'nope' }), []);
+  assert.deepEqual(c.receive('a', null), []);
+  assert.deepEqual(c.receive('a', { t: 'state', x: 'NaN', y: undefined }), []);
+  const tick = c.tick();
+  assert.ok(tick.length >= 1, 'string coords clamp to the map centre and count as a position');
+  assert.equal(tick[0].msg.players[0].x, HUB_W / 2);
+  assert.equal(tick[0].msg.players[0].y, HUB_H / 2);
+});
+
+// ── HubNet browser client with a fake WebSocket ──────────────────────────────
+
+class FakeWS {
+  constructor(url) { this.url = url; this.readyState = 0; this.sent = []; FakeWS.instances.push(this); }
+  send(data) { this.sent.push(JSON.parse(data)); }
+  close() { this.readyState = 3; if (this.onclose) this.onclose({ code: 1000 }); }
+  serverClose(code = 1006) { this.readyState = 3; if (this.onclose) this.onclose({ code }); }
+  open() { this.readyState = 1; if (this.onopen) this.onopen(); }
+  deliver(obj) { if (this.onmessage) this.onmessage({ data: JSON.stringify(obj) }); }
+}
+FakeWS.instances = [];
+
+test('HubNet: connects, sends hello profile, tracks welcome, throttles state, dedupes look, cools down emotes', () => {
+  FakeWS.instances = [];
+  const realNow = Date.now;
+  let fakeNow = 50000;
+  Date.now = () => fakeNow;
+  try {
+    const statuses = [];
+    const msgs = [];
+    let profile = { name: 'Corbin', color: '#5ec8ff', skin: 'classic', look: { skin: 'classic' }, x: 8000, y: 5100, mode: 'boots', vehicle: null };
+    const net = new HubNet({
+      url: 'ws://test.local/hub-ws',
+      profile: () => profile,
+      onMessage: (m) => msgs.push(m),
+      onStatus: (s) => statuses.push(s),
+      WebSocketImpl: FakeWS,
+    });
+    assert.equal(net.status, 'idle');
+    net.start();
+    assert.deepEqual(statuses, ['connecting']);
+    assert.equal(FakeWS.instances.length, 1);
+    const ws = FakeWS.instances[0];
+    assert.equal(ws.url, 'ws://test.local/hub-ws');
+    assert.equal(net.connected, false);
+    assert.equal(net.sendState({ x: 1, y: 2, mode: 'boots' }), false, 'cannot send before open');
+    ws.open();
+    assert.deepEqual(statuses, ['connecting', 'online']);
+    assert.deepEqual(ws.sent[0], { t: 'hello', ...profile });
+    // welcome
+    ws.deliver({ t: 'welcome', id: 'h7', room: 2, cap: 20, online: 3, players: [], now: 50010 });
+    assert.equal(net.id, 'h7');
+    assert.equal(net.room, 2);
+    assert.equal(net.online, 3);
+    assert.equal(net.clockOffset, 10);
+    assert.equal(msgs[msgs.length - 1].t, 'welcome');
+    ws.deliver({ t: 'join', player: { id: 'h8' }, online: 4, now: 50020 });
+    assert.equal(net.online, 4);
+    // state throttled to ~12 Hz (80 ms)
+    assert.equal(net.sendState({ x: 8010.4, y: 5110.6, mode: 'skis', vehicle: 'skis', down: false }), true);
+    assert.deepEqual(ws.sent[ws.sent.length - 1], { t: 'state', x: 8010, y: 5111, mode: 'skis', vehicle: 'skis', down: false });
+    fakeNow += 10;
+    assert.equal(net.sendState({ x: 9999, y: 9999, mode: 'boots' }), false, 'state inside 80 ms is dropped');
+    fakeNow += 80;
+    assert.equal(net.sendState({ x: 8200, y: 5200, mode: 'snowmobile', vehicle: null, down: true }), true);
+    assert.deepEqual(ws.sent[ws.sent.length - 1], { t: 'state', x: 8200, y: 5200, mode: 'snowmobile', vehicle: null, down: true });
+    // look dedupe
+    assert.equal(net.sendLook('fleur', { skin: 'fleur' }), true);
+    assert.equal(net.sendLook('fleur', { skin: 'fleur' }), false, 'identical look is not resent');
+    assert.equal(net.sendLook('maple', { skin: 'maple' }), true);
+    // emote cooldown
+    assert.equal(net.sendEmote('1'), true);
+    assert.equal(net.sendEmote('2'), false);
+    fakeNow += 1000;
+    assert.equal(net.sendEmote(2), true);
+    assert.equal(ws.sent[ws.sent.length - 1].key, '2');
+    // error message is remembered
+    ws.deliver({ t: 'error', code: 'full' });
+    assert.equal(net.lastError, 'full');
+    // server drop → reconnecting + schedules retry
+    ws.serverClose();
+    assert.equal(net.status, 'reconnecting');
+    assert.equal(net.connected, false);
+    clearTimeout(net.reconnectTimer);
+    // close by user is final
+    net.close();
+    assert.equal(net.status, 'closed');
+    assert.equal(net.lastLookJson, '');
+    void profile;
+  } finally {
+    Date.now = realNow;
+  }
+});
+
+test('HubNet without a URL or WebSocket goes local/solo silently', () => {
+  const statuses = [];
+  const net = new HubNet({ url: '', onStatus: (s) => statuses.push(s), WebSocketImpl: FakeWS });
+  net.start();
+  assert.deepEqual(statuses, ['local']);
+  assert.equal(net.connected, false);
+  assert.equal(net.sendState({ x: 1, y: 1, mode: 'boots' }), false);
+  net.close();
+  assert.equal(net.status, 'closed');
+});

@@ -142,7 +142,7 @@
     bottom: clamp(34px, 5.4vw, 52px);
     left: 50%;
     transform: translate(-50%, 6px);
-    z-index: 12;
+    z-index: 60;
     max-width: 92vw;
     padding: 7px 15px;
     border-radius: 999px;
@@ -601,7 +601,7 @@
   body.hub-mode .hud-left, body.hub-mode .phase-hud, body.hub-mode .hud-right, body.hub-mode .leaderboard,
   body.hub-mode .hint, body.hub-mode .sweep-hint, body.hub-mode .prompt, body.hub-mode .emote-hint { display: none !important; }
   body.hub-mode #hubPhaseHud { display: flex !important; flex-direction: column; }
-  .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; max-width: 74vw; }
+  .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; max-width: calc(100vw - 190px); }
   .hub-tr { position: fixed; top: 18px; right: 20px; z-index: 5; display: flex; gap: 7px; align-items: center; }
   .hub-tl .points, .hub-tr .points { background: rgba(14, 20, 44, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 8px 14px; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: #f2f5ff; backdrop-filter: blur(8px); }
   .hub-tl .points .euro { color: #ffe08a; } .hub-tl .points .frost { color: #c08bff; }
@@ -762,6 +762,7 @@
       <button class="shop-open" id="hubMapBtn" type="button" title="Village map">map<kbd>M</kbd></button>
       <button class="shop-open" id="hubTechBtn" type="button" title="Workshop (tech tree, bought with euros)">workshop</button>
       <button class="shop-open" id="hubWardrobeBtn" type="button" title="Wardrobe and Frost gallery">wardrobe</button>
+      <span class="points" id="hubOnline" title="Village presence — local-first solo when no village server is reachable">solo</span>
     </div>
     <div class="phase-hud hub-phase" id="hubPhaseHud">
       <div class="phase-top">
@@ -902,6 +903,7 @@ import * as Quests from './js/quests.js';
 import * as Village from './js/village.js';
 import * as Hub from './js/hubsim.js';
 import { SnowNet, resolveServerUrl } from './js/net.js';
+import { HubNet, resolveHubUrl, HUB_ROOM_CAP } from './js/hubnet.js';
 import { snowAudio } from './js/audio.js';
 
 (() => {
@@ -2292,6 +2294,7 @@ import { snowAudio } from './js/audio.js';
       equipItem(kind, id);
       snowAudio.play('whoosh', { volume: 0.7, throttleMs: 120 });
       renderSkins();
+      if (hub_running) hubSendLook();
       if (net && roomStatus === 'running') net.send({ t: 'move', x: shovel.x, y: shovel.y, down: pointerDown, skin: currentSkin, look: myLook() });
       return;
     }
@@ -2310,6 +2313,7 @@ import { snowAudio } from './js/audio.js';
     equipItem(kind, id);
     snowAudio.play('coin', { volume: 0.8 });
     renderSkins();
+    if (hub_running) hubSendLook();
     showToast('bought ' + item.name + ' for ✦ ' + item.price + ' — equipped', 3);
   }
 
@@ -4249,6 +4253,7 @@ import { snowAudio } from './js/audio.js';
     fredNote: document.getElementById('fredNote'),
     closeFred: document.getElementById('closeFred'),
     freeBtn: document.getElementById('freePlayBtn'),
+    online: document.getElementById('hubOnline'),
   };
 
   let hubCycle = Hub.cycleAt(0);
@@ -4260,6 +4265,10 @@ import { snowAudio } from './js/audio.js';
   let ledgerOpen = false, hubMapOpen = false, fredOpen = false;
   let hubEventQueue = [], hubEventRunning = false;
   let hubSeenBiomes = {};
+  let hubNet = null;             // HubNet client for shared village presence
+  let hubNetStatus = 'local';    // local | connecting | online | reconnecting | closed
+  let hubRemotes = new Map();    // id -> remote player + smoothed rx/ry
+  let hubStateTick = 0;
 
   // Quests module biome/quest ids mapped onto the village hub's own ids
   const HUB_QUEST_BIOME = {
@@ -4472,19 +4481,9 @@ import { snowAudio } from './js/audio.js';
   function grantCosmeticRef(ref, quiet) {
     if (!ref) return;
     const s = String(ref);
-    const rules = [];
-    for (const [kind, prefix] of [['topper', 'topper_'], ['trail', 'trail_'], ['skin', 'skin_']]) {
-      if (s.startsWith(prefix)) rules.push([kind, s.slice(prefix.length)]);
-    }
-    if (s.startsWith('glow_')) {
-      const id = s.slice(5);
-      rules.push(['bladeGlow', id], ['lanternGlow', id], ['bladeGlow', id.split('_').pop()], ['lanternGlow', id.split('_').pop()]);
-    }
-    rules.push(['skin', s], ['topper', s], ['trail', s], ['bladeGlow', s], ['lanternGlow', s]);
-    for (const [kind, id] of rules) {
-      if (!id || !Cosmetics.itemByRef(kind, id)) continue;
+    for (const { kind, id, item } of Cosmetics.cosmeticRefCandidates(s)) {
       if (grantItem(kind, id)) {
-        if (!quiet) showToast('cosmetic unlocked — ' + kind + ': ' + id.replace(/_/g, ' '), 4);
+        if (!quiet) showToast('cosmetic unlocked — ' + (item && item.name ? item.name : kind + ': ' + id.replace(/_/g, ' ')), 4);
         return;
       }
     }
@@ -4618,6 +4617,159 @@ import { snowAudio } from './js/audio.js';
 
   // ── Enter / leave the hub ──────────────────────────────────────────────────
 
+  // ── Free Play hub networking (shared village presence, local-first solo fallback) ──
+
+  function hubCurrentVehicle() {
+    if (hubTravelMode === 'snowmobile') return (hubTravel && hubTravel.vehicle) || 'old_snowmobile';
+    if (hubTravelMode === 'sled') return (hubSave && hubSave.sledId) || (hubTravel && hubTravel.vehicle) || null;
+    if (hubTravelMode === 'skis') return 'skis';
+    return null;
+  }
+
+  function hubProfile() {
+    return {
+      name: String(myName || 'Shoveler').slice(0, 20),
+      color: myColor,
+      skin: currentSkin,
+      look: myLook(),
+      x: Math.round(shovel.x),
+      y: Math.round(shovel.y),
+      mode: hubTravelMode,
+      vehicle: hubCurrentVehicle(),
+      down: !!pointerDown,
+    };
+  }
+
+  function hubSendLook() {
+    if (hub_running && hubNet && hubNet.connected) hubNet.sendLook(currentSkin, myLook());
+  }
+
+  function hubUpsertRemote(p, isJoin) {
+    if (!p || typeof p !== 'object' || typeof p.id !== 'string') return null;
+    if (hubNet && p.id === hubNet.id) return null;
+    let r = hubRemotes.get(p.id);
+    const px = clamp(Number(p.x) || 0, 0, Village.HUB_W);
+    const py = clamp(Number(p.y) || 0, 0, Village.HUB_H);
+    if (!r) {
+      r = {
+        id: p.id, x: px, y: py, tx: px, ty: py,
+        name: 'Shoveler', color: '#ffd75e', skin: 'classic', look: null,
+        mode: 'boots', vehicle: null, down: false,
+        emote: null, emoteUntil: 0,
+      };
+      hubRemotes.set(p.id, r);
+    }
+    if (isJoin) {
+      r.name = String(p.name || 'Shoveler').slice(0, 20);
+      r.color = typeof p.color === 'string' ? p.color : '#ffd75e';
+      r.skin = typeof p.skin === 'string' ? p.skin : 'classic';
+      r.look = p.look && typeof p.look === 'object' ? { ...p.look } : null;
+      r.x = px; r.y = py;
+    }
+    r.tx = px; r.ty = py;
+    r.mode = p.mode === 'skis' || p.mode === 'sled' || p.mode === 'snowmobile' ? p.mode : 'boots';
+    r.vehicle = typeof p.vehicle === 'string' ? p.vehicle : null;
+    r.down = !!p.down;
+    return r;
+  }
+
+  function hubNetMessage(msg) {
+    if (!msg || !hub_running) return;
+    switch (msg.t) {
+      case 'welcome':
+        hubRemotes.clear();
+        if (Array.isArray(msg.players)) for (const p of msg.players) hubUpsertRemote(p, true);
+        updateHubOnlineLabel();
+        break;
+      case 'join':
+        hubUpsertRemote(msg.player, true);
+        updateHubOnlineLabel();
+        break;
+      case 'leave':
+        hubRemotes.delete(msg.id);
+        updateHubOnlineLabel();
+        break;
+      case 'moves':
+        if (Array.isArray(msg.players)) for (const p of msg.players) if (p && hubRemotes.has(p.id)) hubUpsertRemote(p, false);
+        break;
+      case 'look': {
+        const r = hubRemotes.get(msg.id);
+        if (r) {
+          r.skin = typeof msg.skin === 'string' ? msg.skin : r.skin;
+          r.look = msg.look && typeof msg.look === 'object' ? { ...msg.look } : r.look;
+        }
+        break;
+      }
+      case 'emote': {
+        const r = hubRemotes.get(msg.id);
+        if (r) {
+          r.emote = String(msg.text || '');
+          r.emoteUntil = time + 3.2;
+        }
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  function updateHubOnlineLabel() {
+    const el = hubEls && hubEls.online;
+    if (!el) return;
+    el.classList.toggle('online', hubNetStatus === 'online');
+    if (hubNetStatus === 'online' && hubNet && hubNet.id) {
+      const n = Math.max(1, Number(hubNet.online) || 1);
+      el.textContent = 'village ' + n + ' online' + (hubNet.room > 1 ? ' · room ' + hubNet.room : '');
+      el.title = 'Shared village room (up to ' + (hubNet.cap || HUB_ROOM_CAP) + ' players; overflow rooms open automatically)';
+    } else if (hubNetStatus === 'connecting' || hubNetStatus === 'reconnecting') {
+      el.textContent = hubNetStatus === 'connecting' ? 'connecting…' : 'reconnecting…';
+      el.title = 'Looking for the village server';
+    } else {
+      el.textContent = 'solo';
+      el.title = 'Local-first solo village — no village server reachable';
+    }
+  }
+
+  function hubStartNet() {
+    hubStopNet();
+    hubRemotes.clear();
+    const url = resolveHubUrl();
+    hubStateTick = 0;
+    hubNet = new HubNet({
+      url,
+      profile: hubProfile,
+      onMessage: hubNetMessage,
+      onStatus: (status) => {
+        hubNetStatus = status;
+        if (status === 'local' || status === 'closed' || status === 'reconnecting') hubRemotes.clear();
+        updateHubOnlineLabel();
+      },
+    });
+    hubNetStatus = url ? 'connecting' : 'local';
+    hubNet.start();
+    updateHubOnlineLabel();
+  }
+
+  function hubStopNet() {
+    const old = hubNet;
+    hubNet = null;
+    hubRemotes.clear();
+    if (old) { try { old.close(); } catch (_) {} }
+    hubNetStatus = 'local';
+    updateHubOnlineLabel();
+  }
+
+  function hubUpdateRemotes(dt) {
+    if (!hubRemotes.size) return;
+    const k = dt > 0 ? 1 - Math.exp(-dt * 14) : 1;
+    for (const r of hubRemotes.values()) {
+      const dx = r.tx - r.x, dy = r.ty - r.y;
+      if (Math.abs(dx) + Math.abs(dy) > 700) { r.x = r.tx; r.y = r.ty; }
+      else if (dt > 0) { r.x += dx * k; r.y += dy * k; }
+      if (r.emote && r.emoteUntil <= time) r.emote = null;
+    }
+  }
+
   function enterHub() {
     snowAudio.unlock();
     if (net) { const old = net; net = null; try { old.close(); } catch (_) {} }
@@ -4625,6 +4777,10 @@ import { snowAudio } from './js/audio.js';
     hideLobby(); hideResults();
     setShop(false); setSkins(false); setSettings(false);
     closeLedger(); closeHubMap(); closeFred(); closeCrateSpin();
+    try {
+      const storedName = localStorage.getItem('snowgame.name');
+      if (storedName && myName === 'Shoveler') myName = storedName.slice(0, 20);
+    } catch (_) {}
     gameMode = 'freeplay'; hub_running = true;
     document.body.classList.add('hub-mode');
     hubEls.ledgerEl.hidden = true;
@@ -4672,6 +4828,13 @@ import { snowAudio } from './js/audio.js';
     hubShowBanner('Bienvenue à Shovel Snow', 'dig euros & flags · restore the village · E interact · J ledger · M map', 5);
     hubHudTick = 0; hubSlowTick = 0;
     updateHubHud(0, true);
+    // prime travel so the hello packet announces the right mode/vehicle
+    hubTravel = Hub.travelInfo(hubSave, shovel.x, shovel.y, Date.now());
+    hubTravelMode = hubTravel.mode;
+    hubOnTrail = hubTravel.onTrail;
+    hubPerksCache = Hub.hubPerks(hubSave, Date.now());
+    hubSpeedMult = hubTravel.mult * fxDerived.speedMult;
+    hubStartNet();
     saveHub();
   }
 
@@ -4681,6 +4844,7 @@ import { snowAudio } from './js/audio.js';
     if (!hub_running) return;
     saveHub();
     saveQuests();
+    hubStopNet();
     snowAudio.setLoop('dig-loop', false);
     snowAudio.stopLoops();
     closeLedger(); closeHubMap(); closeFred(); closeCrateSpin();
@@ -5297,6 +5461,18 @@ import { snowAudio } from './js/audio.js';
         g.fillText('F', Village.FRED.x * sx, Village.FRED.y * sy + 0.5);
       }
     }
+    // other players in the shared village room
+    for (const rp of hubRemotes.values()) {
+      g.fillStyle = rp.color || '#ffd75e';
+      g.beginPath();
+      g.arc(rp.x * sx, rp.y * sy, mini ? 2.4 : 4.5, 0, TAU);
+      g.fill();
+      if (!mini) {
+        g.strokeStyle = 'rgba(8, 12, 28, 0.75)';
+        g.lineWidth = 1.2;
+        g.stroke();
+      }
+    }
     // player
     const px = shovel.x * sx, py = shovel.y * sy;
     g.fillStyle = '#ffffff';
@@ -5687,6 +5863,15 @@ import { snowAudio } from './js/audio.js';
       Hub.revealFog(hubFog, shovel.x, shovel.y, 460);
     }
 
+    hubUpdateRemotes(dt);
+    hubStateTick -= dt;
+    if (hubStateTick <= 0) {
+      hubStateTick = 0.1;
+      if (hubNet && hubNet.connected) {
+        hubNet.sendState({ x: shovel.x, y: shovel.y, mode: hubTravelMode, vehicle: hubCurrentVehicle(), down: !!pointerDown && !lock });
+      }
+    }
+
     hubSaveTick -= dt;
     if (hubSaveTick <= 0) {
       hubSaveTick = 1.6;
@@ -5713,6 +5898,7 @@ import { snowAudio } from './js/audio.js';
     hubEls.sub.textContent = hubCycle.name + ' · ' + modeLabel + ' ×' + hubSpeedMult.toFixed(2) +
       (hubOnTrail ? ' · on trail' : '') + (hubPlowCd > 0 ? ' · plow ' + Math.ceil(hubPlowCd) + 's' : '');
     hubEls.phase.classList.toggle('phase-night', hubCycle.id === 'night');
+    updateHubOnlineLabel();
     hubEls.banner.hidden = time > hubBannerUntil;
     const near = hubNearbyInfo();
     hubNearby = near;
@@ -5797,6 +5983,7 @@ import { snowAudio } from './js/audio.js';
     }
     ctx.globalAlpha = 1;
 
+    drawHubRemotes(ctx);
     drawHubSelf(ctx);
     drawFloaters(ctx);
 
@@ -6398,6 +6585,224 @@ import { snowAudio } from './js/audio.js';
     }
   }
 
+  function hubVehicleStyle(vehicle) {
+    if (vehicle === 'racer_sled') return { deck: '#d64034', trim: '#ffd75e', runner: '#d8e2f2' };
+    if (vehicle === 'golden_sled') return { deck: '#f0c14a', trim: '#fff3b8', runner: '#ffe27a' };
+    return { deck: '#a86a3a', trim: '#e0a86a', runner: '#cfd9e8' };
+  }
+
+  // skis / sled / snowmobile drawn on the ground under a player's shovel (local + remote)
+  function drawHubVehicle(g, mode, vehicle, s) {
+    if (mode === 'skis') {
+      g.save();
+      g.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const x = side * 86 * s;
+        g.strokeStyle = '#5e3a22';
+        g.lineWidth = 46 * s;
+        g.beginPath();
+        g.moveTo(x, 108 * s);
+        g.lineTo(x, -470 * s);
+        g.quadraticCurveTo(x, -560 * s, x + side * 30 * s, -594 * s);
+        g.stroke();
+        g.strokeStyle = '#d88a48';
+        g.lineWidth = 30 * s;
+        g.beginPath();
+        g.moveTo(x, 104 * s);
+        g.lineTo(x, -468 * s);
+        g.quadraticCurveTo(x, -552 * s, x + side * 30 * s, -586 * s);
+        g.stroke();
+        g.strokeStyle = '#ffd75e';
+        g.lineWidth = 8 * s;
+        g.beginPath();
+        g.moveTo(x, -40 * s);
+        g.lineTo(x, -400 * s);
+        g.stroke();
+      }
+      g.restore();
+      return;
+    }
+    if (mode === 'sled') {
+      const st = hubVehicleStyle(vehicle);
+      g.save();
+      g.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const x = side * 178 * s;
+        g.strokeStyle = '#20263c';
+        g.lineWidth = 34 * s;
+        g.beginPath();
+        g.moveTo(x, 104 * s);
+        g.lineTo(x, -220 * s);
+        g.quadraticCurveTo(x, -320 * s, x + side * 22 * s, -360 * s);
+        g.stroke();
+        g.strokeStyle = st.runner;
+        g.lineWidth = 16 * s;
+        g.beginPath();
+        g.moveTo(x, 100 * s);
+        g.lineTo(x, -220 * s);
+        g.quadraticCurveTo(x, -314 * s, x + side * 22 * s, -354 * s);
+        g.stroke();
+        g.strokeStyle = '#20263c';
+        g.lineWidth = 14 * s;
+        g.beginPath();
+        g.moveTo(x, -70 * s); g.lineTo(x * 0.6, -84 * s);
+        g.moveTo(x, 44 * s); g.lineTo(x * 0.6, 24 * s);
+        g.stroke();
+      }
+      for (let i = 0; i < 4; i++) {
+        g.fillStyle = i === 0 || i === 3 ? st.trim : st.deck;
+        roundRect(g, -214 * s, (-214 + i * 86) * s, 428 * s, 78 * s, 24 * s);
+        g.fill();
+      }
+      g.restore();
+      return;
+    }
+    if (mode === 'snowmobile') {
+      g.save();
+      // rear track
+      g.fillStyle = '#20263a';
+      roundRect(g, -190 * s, -12 * s, 380 * s, 146 * s, 44 * s);
+      g.fill();
+      g.strokeStyle = '#11162a';
+      g.lineWidth = 10 * s;
+      g.stroke();
+      g.strokeStyle = '#566080';
+      g.lineWidth = 9 * s;
+      for (let i = 0; i < 5; i++) {
+        const tx = (-128 + i * 64) * s;
+        g.beginPath();
+        g.moveTo(tx, 12 * s);
+        g.lineTo(tx, 108 * s);
+        g.stroke();
+      }
+      // front skis
+      g.lineCap = 'round';
+      for (const side of [-1, 1]) {
+        const x = side * 172 * s;
+        g.strokeStyle = '#20263c';
+        g.lineWidth = 22 * s;
+        g.beginPath();
+        g.moveTo(x, -240 * s);
+        g.lineTo(x, -388 * s);
+        g.quadraticCurveTo(x, -446 * s, x - side * 18 * s, -470 * s);
+        g.stroke();
+        g.strokeStyle = '#aab6d0';
+        g.lineWidth = 11 * s;
+        g.beginPath();
+        g.moveTo(x, -246 * s);
+        g.lineTo(x, -388 * s);
+        g.quadraticCurveTo(x, -440 * s, x - side * 18 * s, -464 * s);
+        g.stroke();
+      }
+      // hull
+      const grd = g.createLinearGradient(0, -400 * s, 0, 80 * s);
+      grd.addColorStop(0, '#e25a44');
+      grd.addColorStop(1, '#8f2422');
+      g.fillStyle = grd;
+      g.strokeStyle = '#3a1418';
+      g.lineWidth = 12 * s;
+      g.beginPath();
+      g.moveTo(-198 * s, 66 * s);
+      g.quadraticCurveTo(-240 * s, -80 * s, -190 * s, -250 * s);
+      g.quadraticCurveTo(-150 * s, -378 * s, 0, -400 * s);
+      g.quadraticCurveTo(150 * s, -378 * s, 190 * s, -250 * s);
+      g.quadraticCurveTo(240 * s, -80 * s, 198 * s, 66 * s);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      // windshield
+      g.fillStyle = 'rgba(170, 224, 255, 0.5)';
+      g.strokeStyle = 'rgba(236, 248, 255, 0.85)';
+      g.lineWidth = 10 * s;
+      g.beginPath();
+      g.moveTo(-122 * s, -356 * s);
+      g.quadraticCurveTo(0, -486 * s, 122 * s, -356 * s);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      // seat
+      g.fillStyle = '#262b44';
+      g.strokeStyle = '#11162a';
+      g.lineWidth = 8 * s;
+      roundRect(g, -120 * s, -182 * s, 240 * s, 160 * s, 34 * s);
+      g.fill();
+      g.stroke();
+      // headlight
+      g.fillStyle = '#ffe27a';
+      g.strokeStyle = '#3a1418';
+      g.lineWidth = 8 * s;
+      g.beginPath();
+      g.arc(0, -300 * s, 28 * s, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  // other players in the shared village room, with their vehicles, looks & emotes
+  function drawHubRemotes(g) {
+    if (!hubRemotes.size) return;
+    const vw = W / zoom, vh = H / zoom;
+    const s = R / 300;
+    for (const rp of hubRemotes.values()) {
+      const sx = rp.x - viewCamX, sy = rp.y - viewCamY;
+      if (sx < -180 || sx > vw + 180 || sy < -240 || sy > vh + 160) continue;
+      const look = rp.look || null;
+      const skinId = (look && look.skin) || rp.skin || 'classic';
+      const sprite = shovelSprites[skinId] || shovelSprites.classic;
+      const col = rp.color || '#ffd75e';
+      const ncol = lookNameColor(look, col);
+      g.save();
+      g.translate(sx, sy);
+      g.strokeStyle = col;
+      g.globalAlpha = 0.78;
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
+      g.stroke();
+      g.globalAlpha = 1;
+      if (look && look.bladeGlow) {
+        const glow = Cosmetics.itemByRef('bladeGlow', look.bladeGlow);
+        if (glow) {
+          const gr = g.createRadialGradient(0, 12 * s, 2, 0, 12 * s, 150 * s);
+          gr.addColorStop(0, glow.color + '88');
+          gr.addColorStop(1, glow.color + '00');
+          g.fillStyle = gr;
+          g.beginPath();
+          g.arc(0, 12 * s, 150 * s, 0, TAU);
+          g.fill();
+        }
+      }
+      drawHubVehicle(g, rp.mode, rp.vehicle, s);
+      g.save();
+      if (rp.down) g.rotate(Math.sin(time * 15 + rp.x * 0.02) * 0.1);
+      g.drawImage(sprite, -190 * s, -360 * s, 380 * s, 430 * s);
+      g.restore();
+      if (look && look.topper) drawTopper(g, look.topper, 0, -360 * s - 46, 24);
+      g.font = '600 12px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      const label = rp.name || '…';
+      const tw = g.measureText(label).width;
+      const ty = -360 * s - 12;
+      g.fillStyle = 'rgba(8, 12, 28, 0.62)';
+      roundRect(g, -tw / 2 - 6, ty - 15, tw + 12, 17, 7);
+      g.fill();
+      g.fillStyle = ncol;
+      g.fillText(label, 0, ty);
+      const title = lookTitle(look);
+      if (title) {
+        g.font = '600 9px ui-monospace, Consolas, monospace';
+        g.fillStyle = 'rgba(255, 240, 190, 0.75)';
+        g.fillText(title, 0, ty + 12);
+      }
+      if (rp.emote && rp.emoteUntil > time) {
+        drawEmoteBubble(g, rp.emote, 0, -360 * s - (title ? 78 : 66), Math.min(1, (rp.emoteUntil - time) * 2));
+      }
+      g.restore();
+    }
+  }
+
   function drawHubSelf(g) {
     const s = R / 300;
     g.save();
@@ -6439,6 +6844,7 @@ import { snowAudio } from './js/audio.js';
         g.fill();
       }
     }
+    drawHubVehicle(g, hubTravelMode, hubCurrentVehicle(), s);
     g.rotate(shovel.angle);
     g.drawImage(shovelSprites[currentSkin] || shovelSprites.classic, -190 * s, -360 * s, 380 * s, 430 * s);
     g.rotate(-shovel.angle);
@@ -7272,6 +7678,7 @@ import { snowAudio } from './js/audio.js';
           if (em) {
             emoteCooldownUntil = time + 1.2;
             ownEmote = { text: em.text, until: time + 3.2 };
+            if (hubNet) hubNet.sendEmote(key);
             snowAudio.play('bell', { volume: 0.35, rate: 1.35, throttleMs: 200 });
           }
           e.preventDefault();
@@ -7616,7 +8023,18 @@ import { snowAudio } from './js/audio.js';
           buildingsDone: Village.BUILDINGS.filter((b) => { const st = hubSave.buildings[b.id]; return st && Date.now() >= st.doneAt; }).map((b) => b.id),
           buildingsActive: Village.BUILDINGS.filter((b) => { const st = hubSave.buildings[b.id]; return st && Date.now() < st.doneAt; }).map((b) => b.id),
           monumentsSeen: Object.keys(hubSave.monumentsSeen || {}), hiddenFound: (hubSave.hiddenFound || []).slice(),
-          metFred: !!hubSave.metFred, notes: hubSave.notesFound, coins: hubSave.coinsFound, flagsDug: hubSave.flagsDug, cratesOpened: hubSave.cratesOpened,
+          metFred: !!hubSave.metFred, fredRevealed: !!hubSave.fredRevealed, notes: hubSave.notesFound, coins: hubSave.coinsFound, flagsDug: hubSave.flagsDug, cratesOpened: hubSave.cratesOpened,
+          net: {
+            status: hubNetStatus, id: hubNet ? hubNet.id : null, room: hubNet ? hubNet.room : null,
+            online: hubNet ? hubNet.online : 0, cap: hubNet ? hubNet.cap : HUB_ROOM_CAP,
+            error: hubNet ? hubNet.lastError : '',
+            remotes: [...hubRemotes.values()].map((r) => ({
+              id: r.id, name: r.name, x: Math.round(r.x), y: Math.round(r.y), tx: Math.round(r.tx), ty: Math.round(r.ty),
+              mode: r.mode, vehicle: r.vehicle, down: !!r.down, skin: r.skin, color: r.color,
+              emote: r.emote && r.emoteUntil > time ? r.emote : null,
+              look: r.look ? { ...r.look } : null,
+            })),
+          },
           items: { coins: hubItems.coins.length, flags: hubItems.flags.length,
             coinPts: hubItems.coins.slice(0, 5).map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), v: c.value, big: c.big })),
             flagPts: hubItems.flags.slice(0, 5).map((f) => ({ x: Math.round(f.x), y: Math.round(f.y), bonus: f.bonus })) },
@@ -7687,6 +8105,16 @@ import { snowAudio } from './js/audio.js';
       hubSave = null; enterHub();
     },
     hubFillSnow(x, y, r) { if (hubSnow) { Hub.clearCapsule(hubSnow, x, y, x, y, r || 300); hubHudTick = 0; } },
+    hubEquip(kind, id) { clickWardrobeItem(kind, id); return ownsItem(kind, id); },
+    hubEmote(key) {
+      if (!hub_running) return false;
+      const em = Cosmetics.EMOTES.find((x) => x.key === String(key));
+      if (!em) return false;
+      ownEmote = { text: em.text, until: time + 3.2 };
+      if (hubNet) hubNet.sendEmote(em.key);
+      snowAudio.play('bell', { volume: 0.3, rate: 1.35, throttleMs: 200 });
+      return true;
+    },
     hubSim(sec) {
       if (!hub_running) return false;
       const n = Math.max(1, Math.min(3600, Math.round((Number(sec) || 0) * 60)));

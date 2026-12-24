@@ -270,3 +270,75 @@ plow stroke, flag replacement/respawn, phase transition + last-call flags, typed
 phase scaling / results scaling, `duration` / `vote` / `settings` / `lobby` controls,
 late-join gate and catch-up grant, results persistence without auto-rollover, disconnect of
 host, serialize/restore, and scoring calibration bounds.
+
+## Free Play hub protocol (`/hub-ws`)
+
+Free Play's shared village is a separate, ephemeral presence channel from the
+Standard round rooms. It lives at `/hub-ws` (no query string) and is implemented
+by `HubCluster` in `js/hubnet.js` (shared by the Worker's `HubDO` and the node
+tests). Nothing in the hub is persisted server-side; the client keeps its own
+Free Play save in `localStorage`.
+
+### Rooms & capacity
+
+- `HUB_ROOM_CAP = 20` players per village room.
+- A single Durable Object (`HUBS` binding, class `HubDO`, name `'village'`)
+  holds the cluster. It fills room 1 to 20, then opens overflow rooms (up to
+  `HUB_MAX_ROOMS = 32`) as players join, and deletes a room when it empties.
+- There is no host, no round timer, no phase changes and no late-join gate.
+- Players may join and leave at any time; the village day/night cycle
+  (`HUB_DAY_SECONDS = 600`) is simulated by each client, not the server.
+
+### Client -> server
+
+| type | fields | notes |
+|---|---|---|
+| `hello` | `name, color, skin, look?, x, y, mode, vehicle, down?` | must be first message. `name` sanitized (max 20 chars, default `Shoveler`); `color` must be in `PLAYER_COLORS`; `x`/`y` clamped to `HUB_W x HUB_H` (`16000 x 10000`); `mode` one of `boots` / `skis` / `sled` / `snowmobile`; `sled` requires a real sled id, `snowmobile` reports `old_snowmobile`, `skis` reports `skis`. Reply `welcome`, unless the cluster is at `HUB_MAX_ROOMS` (`error` `full`, then close). |
+| `state` | `x, y, mode, vehicle, down` | shovel position + current travel mode, sent ~10 Hz. Server ignores bursts inside 25 ms, clamps coords and marks the player dirty only when something changed. |
+| `look` | `skin, look` | wardrobe / cosmetic change. Sanitized same as Standard `look`; broadcasts `look` to sender and room peers. |
+| `emote` | `key` | key `'1'`..`'8'` (number coerced to string); resolved against `Cosmetics.EMOTES`. At most one accepted emote per 1000 ms per player; invalid keys and excess emotes are ignored silently. Broadcasts `emote` (with the emote text) to the whole room including the sender. |
+| `ping` | `ts` | replied directly with `pong`. |
+
+Unknown / malformed messages are ignored silently. Sockets that fail to send
+`hello` never appear to other players.
+
+### Server -> client
+
+| type | fields | when |
+|---|---|---|
+| `welcome` | `id, room, cap, online, players, now` | reply to `hello`. `id` is stable for the socket (`h1`, `h2`, ...); `room` is the room number (1, 2, ...); `players` lists the other players already in that room. |
+| `join` | `player, online, now` | another player entered the room. Sent to everyone already in the room. |
+| `leave` | `id, online, now` | a player disconnected or dropped. |
+| `moves` | `players:[{id, x, y, mode, vehicle, down}], now` | 10 Hz batched broadcast per room, containing only players whose state changed during the tick. Clients interpolate remote positions ~14 Hz. |
+| `look` | `id, skin, look, now` | a player's cosmetic look changed. |
+| `emote` | `id, key, text, now` | accepted emote from a player (including the sender). |
+| `pong` | `ts, now` | reply to `ping`; clients may use `now` for clock offset. |
+| `error` | `code` | e.g. `full`, then socket closes. |
+
+Public player record: `{ id, name, color, skin, look, x, y, mode, vehicle, down }`
+(`look` is the same sanitized shape as Standard rounds).
+
+### Client behaviour (`HubNet` in `js/hubnet.js`)
+
+- `resolveHubUrl()` mirrors `resolveServerUrl()`: `?solo=1` disables networking
+  (`status: 'local'`, local-first solo village); GitHub Pages hosts
+  (`*.github.io`) also return `''`; otherwise the client connects to
+  `ws(s)://<current host>/hub-ws`. `?hubserver=` or `?server=` overrides the
+  URL (a trailing `/ws` is rewritten to `/hub-ws`).
+- `HubNet` parses messages, remembers `id`, `room`, `cap`, `online`, clock
+  offset and `lastError`; `sendState` is throttled client-side to ~12 Hz;
+  `sendLook` dedupes identical payloads; `sendEmote` enforces the 1 s cooldown.
+- On disconnect it retries with backoff (up to 6 attempts) and re-sends
+  `hello`; the server issues a fresh `id` and the client resets its remote map
+  from the new `welcome`.
+
+### HubDO (Worker)
+
+- `/hub-ws` upgrades and forwards to `env.HUBS.idFromName('village')`.
+- `HubDO` accepts sockets via `WebSocketPair`, stores `cid -> WebSocket`, and
+  runs `setInterval(100 ms)` calling `cluster.tick()` while any socket is
+  open, then clears the timer when the last socket leaves.
+- State is in-memory only (no Durable Object storage), because the village
+  replaces connectivity semantics with ephemeral presence. `wrangler.toml`
+  adds the `HUBS` binding and a `v2` migration declaring `HubDO` as a
+  SQLite-backed class (required for new Durable Object classes on the free plan).

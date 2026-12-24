@@ -3,10 +3,13 @@
 
 import { Room } from '../../js/room.js';
 import { sanitizeRoom, MAX_PLAYERS } from '../../js/rules.js';
+import { HubCluster, HUB_ROOM_CAP, HUB_MAX_ROOMS } from '../../js/hubnet.js';
 
 const TICK_MS = 100;
 const PERSIST_EVERY_MS = 5000;
 const WS_OPEN = 1;
+const HUB_TICK_MS = 100;
+const HUB_MSG_MAX_CHARS = 2048;
 
 export default {
   async fetch(request, env, ctx) {
@@ -17,7 +20,7 @@ export default {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return new Response('method not allowed', { status: 405 });
       }
-      return Response.json({ ok: true, rooms: 'durable-object' });
+      return Response.json({ ok: true, rooms: 'durable-object', hub: 'durable-object' });
     }
 
     if (url.pathname === '/ws') {
@@ -32,6 +35,18 @@ export default {
       headers.set('x-room-code', code);
       const forwarded = new Request('https://room.internal/ws', { method: 'GET', headers });
       return stub.fetch(forwarded);
+    }
+
+    // Free Play hub: one HubDO holds the village cluster and fills rooms of 20,
+    // opening overflow rooms as needed. Ephemeral presence — nothing persisted.
+    if (url.pathname === '/hub-ws') {
+      const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
+      if (upgrade !== 'websocket') {
+        return new Response('expected websocket upgrade', { status: 426 });
+      }
+      if (!env.HUBS) return new Response('hub rooms not configured', { status: 503 });
+      const stub = env.HUBS.get(env.HUBS.idFromName('village'));
+      return stub.fetch(new Request('https://hub.internal/hub-ws', { method: 'GET', headers: new Headers(request.headers) }));
     }
 
     return env.ASSETS.fetch(request);
@@ -179,6 +194,93 @@ export class RoomDO {
       try { this.room.receive(cid, msg); } catch { /* ignore */ }
     });
     const drop = () => this._cleanup(cid);
+    server.addEventListener('close', drop);
+    server.addEventListener('error', drop);
+
+    return new Response(null, { status: 101, webSocket: client });
+  }
+}
+
+// Free Play village hub: accepts sockets, waits for each client's `hello`,
+// relays presence through HubCluster (rooms of 20 + overflow rooms) and
+// flushes batched `moves` at 10 Hz while anyone is connected.
+export class HubDO {
+  constructor(ctx, env) {
+    this.ctx = ctx;
+    this.env = env;
+    this.cluster = new HubCluster({ cap: HUB_ROOM_CAP, maxRooms: HUB_MAX_ROOMS });
+    this.sockets = new Map(); // cid -> WebSocket
+    this.seq = 1;
+    this.timer = null;
+  }
+
+  _deliver(deliveries) {
+    for (const d of deliveries || []) {
+      const ws = this.sockets.get(d.cid);
+      if (!ws) continue;
+      try {
+        if (ws.readyState === WS_OPEN) ws.send(JSON.stringify(d.msg));
+      } catch { /* socket died mid-send; close handler cleans up */ }
+      if (d.msg && d.msg.t === 'error') {
+        try { ws.close(1008, d.msg.code || 'hub'); } catch { /* already closing */ }
+      }
+    }
+  }
+
+  _tick() {
+    try {
+      this._deliver(this.cluster.tick());
+    } catch { /* relay guards itself */ }
+    if (this.sockets.size === 0) this._stopTimer();
+  }
+
+  _startTimer() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this._tick(), HUB_TICK_MS);
+  }
+
+  _stopTimer() {
+    if (this.timer) {
+      clearInterval(this.timer);
+      this.timer = null;
+    }
+  }
+
+  _drop(cid) {
+    if (!this.sockets.has(cid)) return;
+    this.sockets.delete(cid);
+    this._deliver(this.cluster.removeClient(cid));
+    if (this.sockets.size === 0) this._stopTimer();
+  }
+
+  async fetch() {
+    const pair = new WebSocketPair();
+    const [client, server] = Object.values(pair);
+    server.accept();
+    const cid = 'c' + (this.seq++);
+    this.sockets.set(cid, server);
+
+    server.addEventListener('message', (ev) => {
+      if (!ev || typeof ev.data !== 'string' || ev.data.length > HUB_MSG_MAX_CHARS) return;
+      let msg;
+      try { msg = JSON.parse(ev.data); } catch { return; }
+      if (!msg || typeof msg !== 'object' || typeof msg.t !== 'string') return;
+      try {
+        if (msg.t === 'hello') {
+          if (this.cluster.hasClient(cid)) return;
+          const res = this.cluster.addClient(cid, msg);
+          if (!res.ok) {
+            this._deliver([{ cid, msg: { t: 'error', code: res.error || 'full' } }]);
+            return;
+          }
+          this._deliver(res.deliveries);
+          this._startTimer();
+          return;
+        }
+        this._deliver(this.cluster.receive(cid, msg));
+      } catch { /* ignore malformed message side effects */ }
+    });
+    const drop = () => this._drop(cid);
     server.addEventListener('close', drop);
     server.addEventListener('error', drop);
 
