@@ -12,6 +12,10 @@ export const CELL_COUNT = COLS * ROWS;
 export const MAX_PLAYERS = 30;
 export const SESSION_SECONDS = 3600;
 export const RESULTS_SECONDS = 45;
+export const DURATION_DEFAULT_SEC = 1200;
+export const DURATION_MIN_SEC = 60;
+export const DURATION_MAX_SEC = 7200;
+export const DURATION_STEP_SEC = 6;
 
 export const MAX_D = 1.6;
 export const REFILL_HOLD = 2;
@@ -44,14 +48,18 @@ export const CRATE_SPAWN_DELAY_MIN = 22;
 export const CRATE_SPAWN_DELAY_MAX = 48;
 export const CRATE_LIFETIME = 90;
 
-export const CHEAT_CODE = 'merry christmas';
-export const CHEAT_REWARD = 100;
-
 export const TRAILING_BONUS = 1.25;
 export const STREAK_WINDOW_MS = 25000;
 export const STREAK_STEP = 0.15;
 export const STREAK_CAP = 5;
-export const CATCHUP_SHARE = 0.4;
+export const CATCHUP_SHARE = 0.2;
+
+export const BASE_POINTS = 3000;
+export const EFF_STEP = 0.25;
+export const EFF_MAX_LEVEL = 10;
+export const MULT_SOFT_CAP = 2;
+export const MULT_HARD_CAP = 8;
+export const SOFT_DR_FACTOR = 0.5;
 
 // In-place phases of the hour. start/end are seconds from the session start.
 export const PHASES = [
@@ -76,18 +84,96 @@ export function clamp(v, lo, hi) {
   return v < lo ? lo : v > hi ? hi : v;
 }
 
-export function phaseForElapsed(elapsedSec) {
-  const t = clamp(elapsedSec, 0, SESSION_SECONDS);
-  for (const p of PHASES) {
-    if (t < p.end || p.id === PHASES[PHASES.length - 1].id) {
+export function clampDurationSec(v) {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return DURATION_DEFAULT_SEC;
+  const clamped = clamp(v, DURATION_MIN_SEC, DURATION_MAX_SEC);
+  const stepped = Math.round(clamped / DURATION_STEP_SEC) * DURATION_STEP_SEC;
+  return clamp(stepped, DURATION_MIN_SEC, DURATION_MAX_SEC);
+}
+
+// Base phase shares of 60: day 10, dusk 12, night 13, whiteout 15, lastcall 10.
+const PHASE_SHARES = [10, 12, 13, 15, 10];
+const LASTCALL_MIN_SEC = 120;
+
+function splitWholeSeconds(total, shares) {
+  const n = shares.length;
+  const sum = shares.reduce((a, b) => a + b, 0);
+  const exact = shares.map((s) => (total * s) / sum);
+  const out = exact.map((x) => Math.floor(x));
+  const rem = total - out.reduce((a, b) => a + b, 0);
+  const order = exact
+    .map((x, i) => ({ i, frac: x - Math.floor(x) }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i);
+  for (let k = 0; k < rem; k++) out[order[k % n].i] += 1;
+  // Every phase keeps at least one second (never needed for clamped durations,
+  // but keeps the invariant unconditional).
+  for (let i = 0; i < n; i++) {
+    if (out[i] < 1) {
+      let need = 1 - out[i];
+      out[i] = 1;
+      for (let j = 0; j < n && need > 0; j++) {
+        if (j === i) continue;
+        const take = Math.min(need, out[j] - 1);
+        if (take > 0) { out[j] -= take; need -= take; }
+      }
+    }
+  }
+  return out;
+}
+
+// Phase table scaled to the room's typed duration. Durations >= 12 min keep
+// Last Call at >= 120 s; shorter rounds split purely proportionally.
+export function phasesForDuration(durationSec) {
+  const dur = clampDurationSec(durationSec);
+  let lengths;
+  if (dur >= 720) {
+    const prop = Math.round((dur * PHASE_SHARES[4]) / 60);
+    const lastcall = Math.max(prop, LASTCALL_MIN_SEC);
+    const rest = dur - lastcall;
+    lengths = [...splitWholeSeconds(rest, PHASE_SHARES.slice(0, 4)), lastcall];
+  } else {
+    lengths = splitWholeSeconds(dur, PHASE_SHARES);
+  }
+  let cursor = 0;
+  return PHASES.map((p, i) => {
+    const start = cursor;
+    const end = cursor + lengths[i];
+    cursor = end;
+    return {
+      id: p.id,
+      name: p.name,
+      start,
+      end,
+      mult: p.mult,
+      lantern: p.lantern,
+      desc: p.desc,
+    };
+  });
+}
+
+export function phaseForElapsed(elapsedSec, durationSec = SESSION_SECONDS) {
+  const dur = clampDurationSec(durationSec);
+  const e = typeof elapsedSec === 'number' && Number.isFinite(elapsedSec) ? elapsedSec : 0;
+  const t = clamp(e, 0, dur);
+  const phases = phasesForDuration(dur);
+  for (const p of phases) {
+    if (t < p.end) {
       return { ...p, elapsed: t, remaining: Math.max(0, p.end - t) };
     }
   }
-  return { ...PHASES[PHASES.length - 1], elapsed: t, remaining: 0 };
+  const last = phases[phases.length - 1];
+  return { ...last, elapsed: t, remaining: 0 };
 }
 
-export function phaseForRemaining(remainingSec) {
-  return phaseForElapsed(SESSION_SECONDS - remainingSec);
+export function phaseForRemaining(remainingSec, durationSec = SESSION_SECONDS) {
+  const dur = clampDurationSec(durationSec);
+  return phaseForElapsed(dur - remainingSec, dur);
+}
+
+// Results screen length: linear 15 -> 30 s over 1..60 minutes, then clamped.
+export function resultsSecondsFor(durationSec) {
+  const durSec = clampDurationSec(durationSec);
+  return Math.round(clamp(15 + ((durSec - DURATION_MIN_SEC) / (SESSION_SECONDS - DURATION_MIN_SEC)) * 15, 15, 30));
 }
 
 // how many flags should be live for a given player count (+ phase tweaks)
@@ -362,11 +448,24 @@ export function median(values) {
 
 // Points for one find. `streak` is the count of consecutive quick finds
 // *including* this one. trailing=true when the finder is below the lobby
-// median before this award.
+// median before this award. Effort levels are additive (+0.25 each, max 3.5x);
+// combined multipliers past 2x get soft diminishing returns (half slope) and
+// are hard-capped at 8x.
 export function findPoints({ value, phaseMult, effLevel, streak, trailing }) {
-  const eff = Math.pow(2, Math.max(0, Math.min(10, effLevel | 0)));
-  const pts = value * phaseMult * eff * streakMultiplier(streak) * (trailing ? TRAILING_BONUS : 1);
-  return Math.max(1, Math.round(pts));
+  const v = clamp(Math.round(value) || 1, 1, 3);
+  const base = v * BASE_POINTS;
+  const effMult = 1 + EFF_STEP * clamp(effLevel | 0, 0, EFF_MAX_LEVEL);
+  const raw = phaseMult * effMult * streakMultiplier(streak) * (trailing ? TRAILING_BONUS : 1);
+  const dr = raw > MULT_SOFT_CAP
+    ? MULT_SOFT_CAP + (raw - MULT_SOFT_CAP) * SOFT_DR_FACTOR
+    : raw;
+  const finalMult = Math.min(dr, MULT_HARD_CAP);
+  return Math.max(1, Math.round(base * finalMult));
+}
+
+// Round budget (◆) granted per find for a point award.
+export function findBudget(points) {
+  return Math.max(1, Math.round(points / 1000));
 }
 
 // ---------- names & rooms ----------

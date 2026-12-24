@@ -4,9 +4,9 @@
 // Contract: docs/PROTOCOL.md
 
 import {
-  WORLD_W, WORLD_H, SESSION_SECONDS, RESULTS_SECONDS, PLAYER_COLORS,
+  WORLD_W, WORLD_H, DURATION_DEFAULT_SEC, PLAYER_COLORS,
   MAX_PLAYERS, STREAK_WINDOW_MS, CATCHUP_SHARE,
-  clamp, phaseForElapsed, flagTarget, createSnowGrid, clearCapsule,
+  clamp, clampDurationSec, phaseForElapsed, resultsSecondsFor, flagTarget, createSnowGrid, clearCapsule,
   advanceSnow, resetSnow, flagUncovered, pickFlagSpot, median, findPoints,
   sanitizeName, sanitizeSkin, sanitizeRoom,
 } from './rules.js';
@@ -18,6 +18,9 @@ const MOVES_EVERY_MS = 100;
 const MAX_DT = 0.5;
 
 const STROKE_KINDS = { dig: true, sweep: true, plow: true };
+const EMOTE_COOLDOWN_MS = 1000;
+const LOOK_KEYS = ['skin', 'trail', 'topper', 'bladeGlow', 'lanternGlow', 'nameColor', 'title'];
+const LOOK_VALUE_RE = /^[a-z0-9_]{1,24}$/;
 
 function fin(v) {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -49,10 +52,46 @@ function cloneFlag(f) {
   return { id: f.id, x: f.x, y: f.y, rot: f.rot, v: f.v, bonus: !!f.bonus };
 }
 
+function emptyLook() {
+  return {
+    skin: null, trail: null, topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  };
+}
+
+function sanitizeLookValue(v) {
+  return typeof v === 'string' && LOOK_VALUE_RE.test(v) ? v : null;
+}
+
+function sanitizeLook(raw) {
+  const look = emptyLook();
+  if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+    for (const key of LOOK_KEYS) look[key] = sanitizeLookValue(raw[key]);
+  }
+  return look;
+}
+
+function cloneLook(look) {
+  const out = emptyLook();
+  if (look && typeof look === 'object') {
+    for (const key of LOOK_KEYS) out[key] = sanitizeLookValue(look[key]);
+  }
+  return out;
+}
+
+function normalizeEmoteKey(key) {
+  if (typeof key === 'number') {
+    return Number.isInteger(key) && key >= 1 && key <= 8 ? String(key) : null;
+  }
+  if (typeof key === 'string' && /^[1-8]$/.test(key)) return key;
+  return null;
+}
+
 function publicPlayer(p) {
   return {
     id: p.id, name: p.name, color: p.color, skin: p.skin, score: p.score, streak: p.streak,
-    finds: p.finds, golden: p.golden, bestStreak: p.bestStreak,
+    finds: p.finds, golden: p.golden, bestStreak: p.bestStreak, plowed: p.plowed,
+    look: cloneLook(p.look),
   };
 }
 
@@ -73,6 +112,9 @@ export class Room {
     // Persistent room state.
     this.sessionId = 0;
     this.status = 'lobby'; // 'lobby' | 'running' | 'results'
+    this.durationSec = DURATION_DEFAULT_SEC;
+    this.lateJoin = true;
+    this.catchup = false;
     this.startedAt = 0;
     this.endsAt = 0;
     this.resultsUntil = 0;
@@ -85,10 +127,12 @@ export class Room {
     this.clients = new Map(); // clientId -> playerId | null (pending hello)
 
     // Ephemeral runtime state.
+    this._votes = new Map(); // playerId -> durationSec
     this._lastTickAt = null;
     this._lastClockAt = 0;
     this._lastMovesAt = 0;
     this._movesDirty = false;
+    this._emoteAt = new Map(); // playerId -> last emote now
 
     if (o.snapshot && typeof o.snapshot === 'object') {
       try { this._restore(o.snapshot); } catch { this._freshLobby(false); }
@@ -192,6 +236,8 @@ export class Room {
       if (!p) return;
       p.connected = false;
       this.players.delete(pid);
+      this._votes.delete(pid);
+      this._emoteAt.delete(pid);
 
       if (this.players.size === 0) {
         // Last player gone: fresh lobby, bump sessionId so the next joiner
@@ -235,11 +281,17 @@ export class Room {
 
       switch (t) {
         case 'stroke': this._handleStroke(player, msgObj, now); break;
+        case 'plow': this._handlePlow(player); break;
+        case 'emote': this._handleEmote(player, msgObj, now); break;
         case 'move': this._handleMove(player, msgObj); break;
         case 'upgrade': this._handleUpgrade(player, msgObj); break;
         case 'bonus': this._handleBonus(player, msgObj); break;
         case 'start': this._handleStart(player, now); break;
         case 'end': this._handleEnd(player, now); break;
+        case 'duration': this._handleDuration(player, msgObj); break;
+        case 'vote': this._handleVote(player, msgObj); break;
+        case 'settings': this._handleSettings(player, msgObj); break;
+        case 'lobby': this._handleLobby(player, now); break;
         default: break; // unknown types ignored silently
       }
     } catch { /* malformed input is ignored silently */ }
@@ -265,7 +317,7 @@ export class Room {
           return;
         }
         const elapsedSec = Math.max(0, (now - this.startedAt) / 1000);
-        const ph = phaseForElapsed(elapsedSec);
+        const ph = phaseForElapsed(elapsedSec, this.durationSec);
         const prevId = this.phase ? this.phase.id : null;
         this.phase = ph;
         if (ph.id !== prevId) {
@@ -279,11 +331,8 @@ export class Room {
           this._lastClockAt = now;
           this._broadcastClock(now);
         }
-      } else if (this.status === 'results') {
-        if (now >= this.resultsUntil) {
-          this._startSession(now);
-        }
       }
+      // Results persist until the host sends `lobby` or `start`.
     } catch { /* tick must never throw */ }
   }
 
@@ -291,9 +340,9 @@ export class Room {
     const players = [];
     for (const p of this.players.values()) {
       players.push({
-        id: p.id, name: p.name, color: p.color, skin: p.skin, score: p.score,
+        id: p.id, name: p.name, color: p.color, skin: p.skin, look: cloneLook(p.look), score: p.score,
         eff: p.eff, shovel: p.shovel, streak: p.streak, lastFindAt: p.lastFindAt,
-        finds: p.finds, golden: p.golden, bestStreak: p.bestStreak,
+        finds: p.finds, golden: p.golden, bestStreak: p.bestStreak, plowed: p.plowed,
         joins: p.joins, x: p.x, y: p.y, down: p.down, connected: !!p.connected,
       });
     }
@@ -306,6 +355,9 @@ export class Room {
       endsAt: this.endsAt,
       resultsUntil: this.resultsUntil,
       phaseId: this.phase ? this.phase.id : null,
+      durationSec: this.durationSec,
+      lateJoin: this.lateJoin,
+      catchup: this.catchup,
       flags: this._copyFlags(),
       players,
       nextFlagId: this.nextFlagId,
@@ -332,6 +384,8 @@ export class Room {
     this.flags = [];
     this.players.clear();
     this.clients.clear();
+    this._votes.clear();
+    this._emoteAt.clear();
     if (this.grid) resetSnow(this.grid);
     this._lastTickAt = null;
     this._lastClockAt = 0;
@@ -343,6 +397,11 @@ export class Room {
   _handleHello(cid, msg, now) {
     if (this.players.size >= MAX_PLAYERS) {
       this._send(cid, { t: 'error', code: 'full' });
+      this.clients.delete(cid);
+      return;
+    }
+    if (this.status === 'running' && !this.lateJoin) {
+      this._send(cid, { t: 'error', code: 'late' });
       this.clients.delete(cid);
       return;
     }
@@ -376,11 +435,15 @@ export class Room {
     this.nextPlayerNum = num + 1;
 
     const id = 'p' + num;
+    const skin = sanitizeSkin(msg.skin);
+    const look = sanitizeLook(msg.look);
+    if (!look.skin) look.skin = skin;
     const player = {
       id,
       name: sanitizeName(msg.name),
       color,
-      skin: sanitizeSkin(msg.skin),
+      skin,
+      look,
       score: 0,
       eff: 0,
       shovel: 0,
@@ -389,6 +452,7 @@ export class Room {
       finds: 0,
       golden: 0,
       bestStreak: 0,
+      plowed: 0,
       joins: 1,
       x: Math.round(WORLD_W / 2),
       y: Math.round(WORLD_H / 2),
@@ -397,7 +461,7 @@ export class Room {
     };
 
     let grant = 0;
-    if (this.status === 'running') {
+    if (this.status === 'running' && this.catchup) {
       const elapsedSec = (now - this.startedAt) / 1000;
       let leader = 0;
       for (const p of this.players.values()) if (p.score > leader) leader = p.score;
@@ -411,7 +475,9 @@ export class Room {
     this.players.set(id, player);
     this.clients.set(cid, id);
 
-    const phaseNow = this.status === 'running' ? phaseForElapsed((now - this.startedAt) / 1000) : null;
+    const phaseNow = this.status === 'running'
+      ? phaseForElapsed((now - this.startedAt) / 1000, this.durationSec)
+      : null;
     if (phaseNow) this.phase = phaseNow;
 
     // Reconcile flag count for the new player count before greeting, so the
@@ -429,6 +495,9 @@ export class Room {
       status: this.status,
       now,
       sessionId: this.sessionId,
+      durationSec: this.durationSec,
+      lateJoin: this.lateJoin,
+      catchup: this.catchup,
       startedAt: this.startedAt,
       endsAt: this.endsAt,
       resultsUntil: this.resultsUntil,
@@ -447,14 +516,41 @@ export class Room {
     this._broadcast({ t: 'roster', players, hostId: this.hostId, count: this.players.size });
   }
 
+  _voteTallies() {
+    const tally = new Map();
+    for (const p of this.players.values()) {
+      if (!p.connected) continue;
+      const sec = this._votes.get(p.id);
+      if (sec === undefined) continue;
+      tally.set(sec, (tally.get(sec) || 0) + 1);
+    }
+    return [...tally.entries()]
+      .sort((a, b) => a[0] - b[0])
+      .map(([seconds, count]) => ({ seconds, count }));
+  }
+
+  _broadcastRoom() {
+    this._broadcast({
+      t: 'room',
+      hostId: this.hostId,
+      durationSec: this.durationSec,
+      lateJoin: this.lateJoin,
+      catchup: this.catchup,
+      votes: this._voteTallies(),
+    });
+  }
+
   _broadcastClock(now) {
     const elapsed = this._elapsedMs(now) / 1000;
     const remaining = this._remainingMs(now) / 1000;
-    const phase = this.status === 'running' ? phaseForElapsed(elapsed) : null;
+    const phase = this.status === 'running' ? phaseForElapsed(elapsed, this.durationSec) : null;
     this._broadcast({
       t: 'clock',
       now,
       status: this.status,
+      durationSec: this.durationSec,
+      lateJoin: this.lateJoin,
+      catchup: this.catchup,
       elapsed,
       remaining,
       phase: phase ? { ...phase } : null,
@@ -468,6 +564,9 @@ export class Room {
       t: 'session',
       status: this.status,
       sessionId: this.sessionId,
+      durationSec: this.durationSec,
+      lateJoin: this.lateJoin,
+      catchup: this.catchup,
       startedAt: this.startedAt,
       endsAt: this.endsAt,
       resultsUntil: this.resultsUntil,
@@ -518,9 +617,10 @@ export class Room {
     this.sessionId += 1;
     this.status = 'running';
     this.startedAt = now;
-    this.endsAt = now + SESSION_SECONDS * 1000;
+    this.endsAt = now + this.durationSec * 1000;
     this.resultsUntil = 0;
-    this.phase = phaseForElapsed(0);
+    this.phase = phaseForElapsed(0, this.durationSec);
+    this._votes.clear();
     for (const p of this.players.values()) {
       p.score = 0;
       p.streak = 0;
@@ -528,6 +628,7 @@ export class Room {
       p.finds = 0;
       p.golden = 0;
       p.bestStreak = 0;
+      p.plowed = 0;
       p.eff = 0;
       p.shovel = 0;
     }
@@ -545,7 +646,7 @@ export class Room {
 
   _endSession(now) {
     this.status = 'results';
-    this.resultsUntil = now + RESULTS_SECONDS * 1000;
+    this.resultsUntil = now + resultsSecondsFor(this.durationSec) * 1000;
     this.flags = [];
     this.phase = null;
     this._broadcastSession(now);
@@ -563,6 +664,88 @@ export class Room {
     if (player.id !== this.hostId) return;
     if (this.status !== 'running') return;
     this._endSession(now);
+  }
+
+  _handleDuration(player, msg) {
+    if (player.id !== this.hostId) return;
+    if (this.status !== 'lobby') return;
+    this.durationSec = clampDurationSec(msg.seconds);
+    this._votes.clear();
+    this._broadcastRoom();
+    this._dirty();
+  }
+
+  _handleVote(player, msg) {
+    if (this.status !== 'lobby') return;
+    this._votes.set(player.id, clampDurationSec(msg.seconds));
+    const connected = this._connectedPlayers();
+    const tally = new Map();
+    for (const p of connected) {
+      const sec = this._votes.get(p.id);
+      if (sec === undefined) continue;
+      tally.set(sec, (tally.get(sec) || 0) + 1);
+    }
+    let majority = null;
+    for (const [sec, count] of tally) {
+      if (count > connected.length / 2) { majority = sec; break; }
+    }
+    if (majority !== null && majority !== this.durationSec) {
+      this.durationSec = majority;
+      this._votes.clear();
+      this._dirty();
+    }
+    this._broadcastRoom();
+  }
+
+  _handleSettings(player, msg) {
+    if (player.id !== this.hostId) return;
+    if (this.status !== 'lobby') return;
+    let changed = false;
+    let valid = false;
+    if (typeof msg.lateJoin === 'boolean') {
+      valid = true;
+      if (this.lateJoin !== msg.lateJoin) {
+        this.lateJoin = msg.lateJoin;
+        changed = true;
+      }
+    }
+    if (typeof msg.catchup === 'boolean') {
+      valid = true;
+      if (this.catchup !== msg.catchup) {
+        this.catchup = msg.catchup;
+        changed = true;
+      }
+    }
+    if (!valid) return;
+    if (changed) this._dirty();
+    this._broadcastRoom();
+  }
+
+  _handleLobby(player, now) {
+    if (player.id !== this.hostId) return;
+    if (this.status !== 'results') return;
+    this.status = 'lobby';
+    this.startedAt = 0;
+    this.endsAt = 0;
+    this.resultsUntil = 0;
+    this.phase = null;
+    this.flags = [];
+    resetSnow(this.grid);
+    for (const p of this.players.values()) {
+      p.score = 0;
+      p.streak = 0;
+      p.lastFindAt = 0;
+      p.finds = 0;
+      p.golden = 0;
+      p.bestStreak = 0;
+      p.plowed = 0;
+      p.eff = 0;
+      p.shovel = 0;
+    }
+    this._votes.clear();
+    this._broadcastSession(now);
+    this._broadcastClock(now);
+    this._dirty();
   }
 
   _handleStroke(player, msg, now) {
@@ -608,7 +791,7 @@ export class Room {
 
   _scoreFlag(player, flag, index, now) {
     const elapsedSec = (now - this.startedAt) / 1000;
-    const phase = phaseForElapsed(elapsedSec);
+    const phase = phaseForElapsed(elapsedSec, this.durationSec);
     const streak = (player.streak > 0 && player.lastFindAt > 0 && now - player.lastFindAt <= STREAK_WINDOW_MS)
       ? player.streak + 1 : 1;
     const scores = [];
@@ -657,8 +840,32 @@ export class Room {
     if (x !== null) player.x = clamp(x, 0, WORLD_W);
     if (y !== null) player.y = clamp(y, 0, WORLD_H);
     if (msg.down !== undefined) player.down = !!msg.down;
+    const prevSkin = player.skin;
     if (typeof msg.skin === 'string') player.skin = sanitizeSkin(msg.skin);
+    if (msg.look !== undefined) {
+      const look = sanitizeLook(msg.look);
+      if (!look.skin) look.skin = player.skin;
+      player.look = look;
+    } else if (player.skin !== prevSkin && player.look && player.look.skin === prevSkin) {
+      // Keep the default mirrored look.skin in step when only legacy `skin` moves.
+      player.look = { ...player.look, skin: player.skin };
+    }
     this._movesDirty = true;
+  }
+
+  _handlePlow(player) {
+    if (this.status !== 'running') return;
+    if (player.plowed < 1e9) player.plowed += 1;
+    this._dirty();
+  }
+
+  _handleEmote(player, msg, now) {
+    const key = normalizeEmoteKey(msg.key);
+    if (!key) return;
+    const last = this._emoteAt.get(player.id);
+    if (last !== undefined && now - last < EMOTE_COOLDOWN_MS) return;
+    this._emoteAt.set(player.id, now);
+    this._broadcast({ t: 'emote', from: player.id, key });
   }
 
   _flushMoves(now) {
@@ -667,7 +874,7 @@ export class Room {
     const list = [];
     for (const p of this.players.values()) {
       if (!p.connected) continue;
-      list.push({ id: p.id, x: p.x, y: p.y, down: p.down, skin: p.skin });
+      list.push({ id: p.id, x: p.x, y: p.y, down: p.down, skin: p.skin, look: cloneLook(p.look) });
     }
     if (!list.length) return;
     const msg = { t: 'moves', players: list };
@@ -701,9 +908,13 @@ export class Room {
     const now = this._now();
     this.code = sanitizeRoom(snap.code || this.code);
     this.sessionId = intOr(snap.sessionId, 0, 0, 1e9);
+    this.durationSec = clampDurationSec(snap.durationSec);
+    this.lateJoin = typeof snap.lateJoin === 'boolean' ? snap.lateJoin : true;
+    this.catchup = typeof snap.catchup === 'boolean' ? snap.catchup : false;
     this.nextFlagId = intOr(snap.nextFlagId, 1, 1, 1e12);
     this.nextPlayerNum = intOr(snap.nextPlayerNum, 1, 1, 1e12);
     this.joinCounter = intOr(snap.joinCounter, 0, 0, 1e12);
+    this._votes.clear();
 
     // Restore players as disconnected ghosts (sockets are gone).
     this.players.clear();
@@ -718,6 +929,7 @@ export class Room {
           name: sanitizeName(raw.name),
           color,
           skin: sanitizeSkin(raw.skin),
+          look: sanitizeLook(raw.look),
           score: Math.max(0, Math.round(fin(raw.score) ?? 0)),
           eff: intOr(raw.eff, 0, 0, 10),
           shovel: intOr(raw.shovel, 0, 0, 50),
@@ -726,6 +938,7 @@ export class Room {
           finds: intOr(raw.finds, 0, 0, 1e9),
           golden: intOr(raw.golden, 0, 0, 1e9),
           bestStreak: intOr(raw.bestStreak, 0, 0, 1e9),
+          plowed: intOr(raw.plowed, 0, 0, 1e9),
           joins: intOr(raw.joins, 1, 0, 1e6),
           x: clamp(fin(raw.x) ?? WORLD_W / 2, 0, WORLD_W),
           y: clamp(fin(raw.y) ?? WORLD_H / 2, 0, WORLD_H),
@@ -774,31 +987,46 @@ export class Room {
     const status = snap.status;
 
     if (status === 'running' && endedAt > 0 && startedAt > 0 && now < endedAt) {
-      // Resume the hour with saved players/flags/scores; snow starts fresh.
+      // Resume the session with saved players/flags/scores; snow starts fresh.
       this.status = 'running';
       this.startedAt = startedAt;
       this.endsAt = endedAt;
-      this.phase = phaseForElapsed((now - startedAt) / 1000);
+      this.phase = phaseForElapsed((now - startedAt) / 1000, this.durationSec);
       this._lastTickAt = now;
       this._lastClockAt = now;
       this._reconcileFlagsSilent(this.phase.id);
       return;
     }
 
-    if (status === 'running' || status === 'results') {
-      let until = status === 'results' && wasResultsUntil > 0
-        ? wasResultsUntil
-        : (endedAt > 0 ? endedAt + RESULTS_SECONDS * 1000 : 0);
-      if (now < until && this.players.size > 0) {
+    if (status === 'results') {
+      // Results snapshots never expire; keep them while players remain.
+      if (this.players.size > 0) {
         this.status = 'results';
         this.startedAt = startedAt;
         this.endsAt = endedAt;
-        this.resultsUntil = until;
+        this.resultsUntil = wasResultsUntil > 0
+          ? wasResultsUntil
+          : (endedAt > 0 ? endedAt + resultsSecondsFor(this.durationSec) * 1000 : 0);
         this.flags = [];
         this.phase = null;
         return;
       }
-      // Expired: fresh lobby, bumped session id.
+      this._freshLobby(true);
+      return;
+    }
+
+    if (status === 'running') {
+      // Snapshot ended while the room was gone: show results with players,
+      // otherwise fall back to a fresh lobby.
+      if (endedAt > 0 && this.players.size > 0) {
+        this.status = 'results';
+        this.startedAt = startedAt;
+        this.endsAt = endedAt;
+        this.resultsUntil = endedAt + resultsSecondsFor(this.durationSec) * 1000;
+        this.flags = [];
+        this.phase = null;
+        return;
+      }
       this._freshLobby(true);
       return;
     }

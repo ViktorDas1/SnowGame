@@ -91,7 +91,11 @@ test('hello/welcome: player record, name/skin sanitization, color assignment', (
   assert.equal(welcome.players.length, 1);
   assert.deepEqual(welcome.players[0], {
     id: 'p1', name: 'bAlice/b', color: '#ff6b6b', skin: 'classic', score: 0, streak: 0,
-    finds: 0, golden: 0, bestStreak: 0,
+    finds: 0, golden: 0, bestStreak: 0, plowed: 0,
+    look: {
+      skin: 'classic', trail: null, topper: null, bladeGlow: null,
+      lanternGlow: null, nameColor: null, title: null,
+    },
   });
   assert.equal(h.last('c1', 'roster').count, 1);
 
@@ -172,7 +176,10 @@ test('host start: only host, only lobby/results, starts fresh session with flags
   assert.equal(s.status, 'running');
   assert.equal(s.sessionId, 1);
   assert.equal(s.startedAt, T0);
-  assert.equal(s.endsAt, T0 + R.SESSION_SECONDS * 1000);
+  assert.equal(s.endsAt, T0 + R.DURATION_DEFAULT_SEC * 1000);
+  assert.equal(s.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(s.lateJoin, true);
+  assert.equal(s.catchup, false);
   assert.equal(s.resultsUntil, 0);
   assert.equal(s.phase.id, 'day');
   assert.equal(s.now, T0);
@@ -217,11 +224,14 @@ test('clock cadence and fields while running', () => {
   assert.equal(clock.status, 'running');
   assert.equal(clock.now, T0 + 1000);
   assert.equal(clock.elapsed, 1);
-  assert.equal(clock.remaining, R.SESSION_SECONDS - 1);
+  assert.equal(clock.remaining, R.DURATION_DEFAULT_SEC - 1);
+  assert.equal(clock.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(clock.lateJoin, true);
+  assert.equal(clock.catchup, false);
   assert.equal(clock.phase.id, 'day');
   assert.equal(clock.flagsActive, 4);
   assert.deepEqual(Object.keys(clock.players[0]).sort(), [
-    'bestStreak', 'color', 'finds', 'golden', 'id', 'name', 'score', 'skin', 'streak',
+    'bestStreak', 'color', 'finds', 'golden', 'id', 'look', 'name', 'plowed', 'score', 'skin', 'streak',
   ]);
 
   h.take();
@@ -236,6 +246,7 @@ test('flag find scoring matches rules.findPoints (value, phase mult, eff, streak
   const h = harness();
   h.join('c1', 'A');
   h.join('c2', 'B');
+  h.send('c1', { t: 'duration', seconds: 3600 });
   startGame(h, 'c1');
   h.take();
 
@@ -257,7 +268,7 @@ test('flag find scoring matches rules.findPoints (value, phase mult, eff, streak
   assert.equal(d1.trailing, false);
   const exp1 = R.findPoints({ value: f1.v, phaseMult: 1, effLevel: 0, streak: 1, trailing: false });
   assert.equal(d1.points, exp1);
-  assert.equal(d1.points, f1.v);
+  assert.equal(d1.points, Math.round(f1.v * R.BASE_POINTS * R.streakMultiplier(1)));
 
   // --- second find inside streak window by the leader: streak 2, no trailing ---
   const f2 = h.room.flags[0]; // replacement in place
@@ -468,8 +479,20 @@ test('move batching: moves broadcast every 100 ms with clamped positions and san
   assert.equal(h.to('c2').filter((m) => m.t === 'moves').length, 1);
   const p1 = m1.players.find((p) => p.id === 'p1');
   const p2 = m1.players.find((p) => p.id === 'p2');
-  assert.deepEqual(p1, { id: 'p1', x: 0, y: 1234.5, down: true, skin: 'golden' });
-  assert.deepEqual(p2, { id: 'p2', x: R.WORLD_W / 2, y: R.WORLD_H / 2, down: false, skin: 'classic' });
+  assert.deepEqual(p1, {
+    id: 'p1', x: 0, y: 1234.5, down: true, skin: 'golden',
+    look: {
+      skin: 'golden', trail: null, topper: null, bladeGlow: null,
+      lanternGlow: null, nameColor: null, title: null,
+    },
+  });
+  assert.deepEqual(p2, {
+    id: 'p2', x: R.WORLD_W / 2, y: R.WORLD_H / 2, down: false, skin: 'classic',
+    look: {
+      skin: 'classic', trail: null, topper: null, bladeGlow: null,
+      lanternGlow: null, nameColor: null, title: null,
+    },
+  });
 
   // No new moves -> no broadcast.
   h.take();
@@ -492,6 +515,7 @@ test('phase transitions: dusk, night, whiteout, lastcall + last-call bonus flags
   const h = harness({ random: () => 0.1 }); // golden last-call flags, all stacked
   h.join('c1', 'A');
   h.join('c2', 'B');
+  h.send('c1', { t: 'duration', seconds: 3600 });
   startGame(h, 'c1');
 
   assert.equal(h.room.phase.id, 'day');
@@ -597,10 +621,12 @@ test('flag count scales with joins/leaves while running (flagSpawn / flags)', ()
   assert.equal(hl.room.flags.length, 0);
 });
 
-test('results transition at endsAt, host start from results, auto-rollover at resultsUntil', () => {
+test('results transition at endsAt, results persist without auto-rollover, host start from results', () => {
   const h = harness();
   h.join('c1', 'A');
   h.join('c2', 'B');
+  h.send('c1', { t: 'duration', seconds: 900 });
+  const dur = 900;
   startGame(h, 'c1');
   h.send('c1', { t: 'bonus', amount: 77, reason: 'crate' });
   h.take();
@@ -611,18 +637,19 @@ test('results transition at endsAt, host start from results, auto-rollover at re
   assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').score, 77);
   h.take();
 
-  h.room.tick(T0 + R.SESSION_SECONDS * 1000 - 1);
+  h.room.tick(T0 + dur * 1000 - 1);
   assert.equal(h.room.status, 'running');
   assert.equal(h.last('c1', 'session'), null);
 
-  const endsAt = T0 + R.SESSION_SECONDS * 1000;
+  const endsAt = T0 + dur * 1000;
   h.room.tick(endsAt);
   assert.equal(h.room.status, 'results');
   const s = h.last('c1', 'session');
   assert.ok(s);
   assert.equal(s.status, 'results');
   assert.equal(s.sessionId, 1);
-  assert.equal(s.resultsUntil, endsAt + R.RESULTS_SECONDS * 1000);
+  assert.equal(s.durationSec, dur);
+  assert.equal(s.resultsUntil, endsAt + R.resultsSecondsFor(dur) * 1000);
   assert.deepEqual(s.flags, []);
   assert.equal(s.phase, null);
   assert.equal(s.now, endsAt);
@@ -640,7 +667,19 @@ test('results transition at endsAt, host start from results, auto-rollover at re
   h.send('c1', { t: 'bonus', amount: 50, reason: 'cheat' });
   assert.equal(h.take().length, 0);
 
-  // Host start from results: fresh session immediately, scores reset.
+  // Results persist past resultsUntil: no auto-rollover, no session broadcast.
+  const resUntil = endsAt + R.resultsSecondsFor(dur) * 1000;
+  h.take();
+  h.room.tick(resUntil - 1);
+  assert.equal(h.room.status, 'results');
+  h.room.tick(resUntil);
+  assert.equal(h.room.status, 'results');
+  h.room.tick(resUntil + 60_000);
+  assert.equal(h.room.status, 'results');
+  assert.equal(h.room.sessionId, 1);
+  assert.equal(h.take().length, 0);
+
+  // Host start from results: fresh session immediately, same duration, scores reset.
   h.add(5000);
   const tStart = h.now();
   h.send('c2', { t: 'start' }); // non-host
@@ -649,39 +688,31 @@ test('results transition at endsAt, host start from results, auto-rollover at re
   const s2 = h.last('c2', 'session');
   assert.equal(s2.status, 'running');
   assert.equal(s2.sessionId, 2);
+  assert.equal(s2.durationSec, dur);
   assert.equal(s2.startedAt, tStart);
-  assert.equal(s2.endsAt, tStart + R.SESSION_SECONDS * 1000);
+  assert.equal(s2.endsAt, tStart + dur * 1000);
   assert.equal(s2.resultsUntil, 0);
   assert.equal(s2.phase.id, 'day');
   assert.equal(s2.flags.length, 4);
   assert.ok(s2.players.every((p) => p.score === 0 && p.streak === 0));
 
-  // Run to results again, then auto-rollover at resultsUntil.
-  const ends2 = tStart + R.SESSION_SECONDS * 1000;
+  // Run to results again; it still waits for the host instead of auto-starting.
+  const ends2 = tStart + dur * 1000;
   h.room.tick(ends2);
   assert.equal(h.room.status, 'results');
-  const resUntil = ends2 + R.RESULTS_SECONDS * 1000;
-  assert.equal(h.last('c1', 'session').resultsUntil, resUntil);
+  const resUntil2 = ends2 + R.resultsSecondsFor(dur) * 1000;
+  assert.equal(h.last('c1', 'session').resultsUntil, resUntil2);
   h.take();
-  h.room.tick(resUntil - 1);
+  h.room.tick(resUntil2 + 10_000);
   assert.equal(h.room.status, 'results');
+  assert.equal(h.room.sessionId, 2);
   assert.equal(h.take().length, 0);
-
-  h.room.tick(resUntil);
-  assert.equal(h.room.status, 'running');
-  const s3 = h.last('c1', 'session');
-  assert.equal(s3.status, 'running');
-  assert.equal(s3.sessionId, 3);
-  assert.equal(s3.startedAt, resUntil);
-  assert.equal(s3.endsAt, resUntil + R.SESSION_SECONDS * 1000);
-  assert.equal(s3.resultsUntil, 0);
-  assert.equal(s3.flags.length, 4);
-  assert.equal(h.room.sessionId, 3);
 });
 
-test('late-join catch-up grant during running', () => {
+test('late-join catch-up grant during running (enabled via settings, 20%)', () => {
   const h = harness();
   h.join('c1', 'A');
+  h.send('c1', { t: 'settings', catchup: true });
   startGame(h, 'c1');
   h.send('c1', { t: 'bonus', amount: 100, reason: 'crate' });
   h.take();
@@ -693,6 +724,7 @@ test('late-join catch-up grant during running', () => {
   assert.equal(w2.you.score, 0);
   assert.equal(w2.status, 'running');
   assert.equal(w2.sessionId, 1);
+  assert.equal(w2.catchup, true);
   assert.equal(w2.phase.id, 'day');
   assert.equal(w2.now, T0 + 2000);
 
@@ -700,10 +732,10 @@ test('late-join catch-up grant during running', () => {
   h.set(T0 + 3000);
   const w3 = h.join('c3', 'C');
   assert.equal(w3.grant, Math.floor(100 * R.CATCHUP_SHARE));
-  assert.equal(w3.grant, 40);
-  assert.equal(w3.you.score, 40);
+  assert.equal(w3.grant, 20);
+  assert.equal(w3.you.score, 20);
   const pub = w3.players.find((p) => p.id === w3.youId);
-  assert.equal(pub.score, 40);
+  assert.equal(pub.score, 20);
   assert.equal(w3.players.length, 3);
   assert.equal(w3.flags.length, 6); // reconciled for 3 players
   assert.equal(w3.hostId, 'p1');
@@ -714,11 +746,12 @@ test('late-join catch-up grant during running', () => {
   h.take();
   h.room.tick(T0 + 4000);
   const clk = h.last('c3', 'clock');
-  assert.equal(clk.players.find((p) => p.id === 'p3').score, 40);
+  assert.equal(clk.players.find((p) => p.id === 'p3').score, 20);
 
-  // Leader score 0 -> no grant even after 3 s.
+  // Leader score 0 -> no grant even after 3 s with catch-up on.
   const h2 = harness();
   h2.join('c1', 'A');
+  h2.send('c1', { t: 'settings', catchup: true });
   startGame(h2, 'c1');
   h2.set(T0 + 10000);
   const wz = h2.join('c2', 'B');
@@ -800,7 +833,7 @@ test('host disconnect reassigns host; last player leaving resets to a fresh lobb
   const h3 = harness();
   h3.join('c1', 'Solo');
   startGame(h3, 'c1');
-  h3.room.tick(T0 + R.SESSION_SECONDS * 1000);
+  h3.room.tick(T0 + R.DURATION_DEFAULT_SEC * 1000);
   assert.equal(h3.room.status, 'results');
   h3.room.removeClient('c1');
   assert.equal(h3.room.status, 'lobby');
@@ -911,6 +944,7 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   const h = harness({ random: R.mulberry32(99) });
   h.join('c1', 'A');
   h.join('c2', 'B');
+  h.send('c1', { t: 'settings', catchup: true });
   startGame(h, 'c1');
   h.send('c1', { t: 'upgrade', eff: 1, shovel: 4 });
   const f = h.room.flags[0];
@@ -941,7 +975,10 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   assert.equal(room2.status, 'running');
   assert.equal(room2.sessionId, 1);
   assert.equal(room2.startedAt, T0);
-  assert.equal(room2.endsAt, T0 + R.SESSION_SECONDS * 1000);
+  assert.equal(room2.endsAt, T0 + R.DURATION_DEFAULT_SEC * 1000);
+  assert.equal(room2.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(room2.lateJoin, true);
+  assert.equal(room2.catchup, true);
   assert.equal(room2.flags.length, 4);
   assert.deepEqual(room2.flags.map((x) => x.id), snapshot.flags.map((x) => x.id));
   assert.equal(room2.phase.id, 'day');
@@ -953,6 +990,9 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   assert.equal(restored.players.find((p) => p.id === 'p1').shovel, 4);
   assert.equal(restored.nextFlagId, snapshot.nextFlagId);
   assert.equal(restored.nextPlayerNum, 3);
+  assert.equal(restored.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(restored.lateJoin, true);
+  assert.equal(restored.catchup, true);
   assert.equal(room2.playerCount, 2);
   assert.equal(room2.hostId, null, 'restored ghosts are disconnected; no host until someone connects');
 
@@ -964,6 +1004,9 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   assert.equal(welcome.youId, 'p3');
   assert.equal(welcome.status, 'running');
   assert.equal(welcome.sessionId, 1);
+  assert.equal(welcome.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(welcome.lateJoin, true);
+  assert.equal(welcome.catchup, true);
   assert.equal(welcome.phase.id, 'day');
   assert.equal(welcome.grant, Math.floor(score1 * R.CATCHUP_SHARE));
   assert.equal(welcome.you.score, welcome.grant);
@@ -989,17 +1032,17 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   assert.ok(nd.next.id > maxBefore + 2);
 });
 
-test('serialize/restore: expired running snapshot, results snapshot, lobby snapshot, garbage', () => {
+test('serialize/restore: results persist, running snapshot past end becomes results, lobby snapshot, garbage', () => {
   const h = harness();
   h.join('c1', 'A');
   h.join('c2', 'B');
   startGame(h, 'c1');
   h.send('c1', { t: 'bonus', amount: 30, reason: 'crate' });
   const snap = JSON.parse(JSON.stringify(h.room.serialize()));
-  const endsAt = T0 + R.SESSION_SECONDS * 1000;
-  const resUntil = endsAt + R.RESULTS_SECONDS * 1000;
+  const endsAt = T0 + R.DURATION_DEFAULT_SEC * 1000;
+  const resUntil = endsAt + R.resultsSecondsFor(R.DURATION_DEFAULT_SEC) * 1000;
 
-  // Running snapshot restored after endsAt but before resultsUntil -> results.
+  // Running snapshot restored after endsAt -> results with computed resultsUntil.
   let now = endsAt + 5000;
   const r1 = new Room({ now: () => now, random: R.mulberry32(1), snapshot: snap });
   assert.equal(r1.status, 'results');
@@ -1010,10 +1053,11 @@ test('serialize/restore: expired running snapshot, results snapshot, lobby snaps
   assert.equal(r1.playerCount, 2);
   assert.equal(r1.serialize().players.find((p) => p.id === 'p1').score, 30);
 
-  // Restoring results snapshot before resultsUntil keeps results, then auto-rolls over.
+  // Results snapshot with players stays results regardless of resultsUntil;
+  // ticking never auto-starts a new session.
   const snapResults = JSON.parse(JSON.stringify(r1.serialize()));
   assert.equal(snapResults.status, 'results');
-  now = resUntil - 1000;
+  now = resUntil + 1_000_000;
   const sent = [];
   const r2 = new Room({
     now: () => now, random: R.mulberry32(2), snapshot: snapResults,
@@ -1022,37 +1066,69 @@ test('serialize/restore: expired running snapshot, results snapshot, lobby snaps
   assert.equal(r2.status, 'results');
   assert.equal(r2.resultsUntil, resUntil);
   assert.equal(r2.playerCount, 2);
-  now = resUntil;
-  r2.tick(now);
-  assert.equal(r2.status, 'running');
-  assert.equal(r2.sessionId, 2);
-  assert.equal(r2.startedAt, resUntil);
-  assert.equal(r2.flags.length, 4);
+  assert.equal(r2.sessionId, 1);
+  assert.deepEqual(r2.flags, []);
+  assert.equal(r2.phase, null);
+  sent.length = 0;
+  r2.tick(now + 60_000);
+  assert.equal(r2.status, 'results');
+  assert.equal(r2.sessionId, 1);
+  assert.equal(sent.length, 0);
 
-  // Running snapshot restored after resultsUntil -> fresh lobby, session bumped.
-  now = resUntil + 1;
+  // Restoring before resultsUntil behaves the same: results, no rollover.
+  now = resUntil - 1000;
+  const r2b = new Room({ now: () => now, random: R.mulberry32(2), snapshot: snapResults });
+  assert.equal(r2b.status, 'results');
+  assert.equal(r2b.resultsUntil, resUntil);
+  r2b.tick(resUntil);
+  assert.equal(r2b.status, 'results');
+  assert.equal(r2b.sessionId, 1);
+
+  // Running snapshot with players restored far past resultsUntil -> still results, not lobby.
+  now = endsAt + 10_000_000;
   const r3 = new Room({ now: () => now, random: R.mulberry32(3), snapshot: snap });
-  assert.equal(r3.status, 'lobby');
-  assert.equal(r3.playerCount, 0);
+  assert.equal(r3.status, 'results');
+  assert.equal(r3.playerCount, 2);
+  assert.equal(r3.sessionId, 1);
+  assert.equal(r3.resultsUntil, resUntil);
   assert.deepEqual(r3.flags, []);
-  assert.equal(r3.sessionId, 2);
-  assert.equal(r3.hostId, null);
+  assert.equal(r3.phase, null);
+  r3.tick(now + 1000);
+  assert.equal(r3.status, 'results');
+
+  // A joiner during restored results is allowed and becomes host; start works.
   const sent3 = [];
   r3._sendFn = (cid, msg) => sent3.push({ cid, msg });
   r3.addClient('x');
   r3.receive('x', { t: 'hello', name: 'Fresh', skin: 'classic' });
   const w3 = sent3.map((s) => s.msg).find((m) => m.t === 'welcome');
   assert.ok(w3);
-  assert.equal(w3.sessionId, 2);
+  assert.equal(w3.sessionId, 1);
   assert.equal(w3.youId, 'p3');
-  assert.equal(w3.status, 'lobby');
-  assert.equal(r3.playerCount, 1);
-  assert.equal([...r3.players.keys()][0], 'p3', 'player counter continues after restore');
+  assert.equal(w3.status, 'results');
+  assert.equal(w3.resultsUntil, resUntil);
+  assert.equal(r3.playerCount, 3);
+  r3.receive('x', { t: 'start' });
+  assert.equal(r3.status, 'running');
+  assert.equal(r3.sessionId, 2);
+  assert.equal(r3.endsAt, now + R.DURATION_DEFAULT_SEC * 1000);
+  assert.equal(r3.flags.length, R.flagTarget(3, 'day'));
 
-  // Lobby snapshot restores empty lobby and keeps sessionId.
+  // Running/results snapshots with no players keep previous fallback: fresh lobby, bumped session.
+  const rNoPlayersRun = new Room({ now: () => now, snapshot: { ...snap, players: [] } });
+  assert.equal(rNoPlayersRun.status, 'lobby');
+  assert.equal(rNoPlayersRun.playerCount, 0);
+  assert.equal(rNoPlayersRun.sessionId, 2);
+  const rNoPlayersRes = new Room({ now: () => now, snapshot: { ...snapResults, players: [] } });
+  assert.equal(rNoPlayersRes.status, 'lobby');
+  assert.equal(rNoPlayersRes.sessionId, 2);
+
+  // Lobby snapshot restores empty lobby, keeps sessionId and room settings.
   const hl = harness();
   hl.join('c1', 'A');
   hl.join('c2', 'B');
+  hl.send('c1', { t: 'duration', seconds: 900 });
+  hl.send('c1', { t: 'settings', lateJoin: false, catchup: true });
   const lobbySnap = JSON.parse(JSON.stringify(hl.room.serialize()));
   assert.equal(lobbySnap.sessionId, 0);
   const rl = new Room({ now: () => T0, snapshot: lobbySnap });
@@ -1060,6 +1136,9 @@ test('serialize/restore: expired running snapshot, results snapshot, lobby snaps
   assert.equal(rl.playerCount, 0);
   assert.deepEqual(rl.flags, []);
   assert.equal(rl.sessionId, 0);
+  assert.equal(rl.durationSec, 900);
+  assert.equal(rl.lateJoin, false);
+  assert.equal(rl.catchup, true);
   assert.equal(rl.serialize().nextPlayerNum, 3, 'restored counters avoid id collisions');
 
   // Garbage snapshots never throw.
@@ -1121,8 +1200,9 @@ test('host end: ends a running hour early into results; non-host and non-running
   const tEnd = h.now();
   h.send('c1', { t: 'end' });
   assert.equal(h.room.status, 'results');
-  assert.equal(R.RESULTS_SECONDS, 45);
-  assert.equal(h.room.resultsUntil, tEnd + R.RESULTS_SECONDS * 1000);
+  assert.equal(R.resultsSecondsFor(R.DURATION_DEFAULT_SEC), 20);
+  const resSec = R.resultsSecondsFor(R.DURATION_DEFAULT_SEC);
+  assert.equal(h.room.resultsUntil, tEnd + resSec * 1000);
   assert.equal(h.room.flags.length, 0);
   assert.equal(h.room.phase, null);
 
@@ -1131,7 +1211,7 @@ test('host end: ends a running hour early into results; non-host and non-running
   assert.equal(s.status, 'results');
   assert.equal(s.sessionId, 1);
   assert.equal(s.now, tEnd);
-  assert.equal(s.resultsUntil, tEnd + R.RESULTS_SECONDS * 1000);
+  assert.equal(s.resultsUntil, tEnd + resSec * 1000);
   assert.deepEqual(s.flags, []);
   assert.equal(s.phase, null);
   assert.equal(s.players.length, 2);
@@ -1151,13 +1231,16 @@ test('host end: ends a running hour early into results; non-host and non-running
   assert.equal(h.room.status, 'results');
   assert.equal(h.take().length, 0);
 
-  // Results window auto-rolls into the next session at resultsUntil.
+  // Results persist past resultsUntil; tick does not auto-start a new session.
+  h.take();
   h.room.tick(h.room.resultsUntil - 1);
   assert.equal(h.room.status, 'results');
   h.room.tick(h.room.resultsUntil);
-  assert.equal(h.room.status, 'running');
-  assert.equal(h.room.sessionId, 2);
-  assert.equal(h.last('c1', 'session').status, 'running');
+  assert.equal(h.room.status, 'results');
+  h.room.tick(h.room.resultsUntil + 60_000);
+  assert.equal(h.room.status, 'results');
+  assert.equal(h.room.sessionId, 1);
+  assert.equal(h.take().length, 0);
 
   // End in lobby is ignored.
   const hl = harness();
@@ -1408,4 +1491,1018 @@ test('stats survive serialize/restore as ghosts and show in reconnect welcome/cl
   assert.equal(dp2.finds, 0);
   assert.equal(dp2.golden, 0);
   assert.equal(dp2.bestStreak, 0);
+});
+
+// ---------------------------------------------------------------- typed duration / phase scaling
+
+test('duration helpers: clamp, 6 s rounding, bounds, defaults', () => {
+  assert.equal(R.SESSION_SECONDS, 3600);
+  assert.equal(R.DURATION_DEFAULT_SEC, 1200);
+  assert.equal(R.DURATION_MIN_SEC, 60);
+  assert.equal(R.DURATION_MAX_SEC, 7200);
+  assert.equal(R.DURATION_STEP_SEC, 6);
+
+  assert.equal(R.clampDurationSec(1200), 1200);
+  assert.equal(R.clampDurationSec(60), 60);
+  assert.equal(R.clampDurationSec(7200), 7200);
+  assert.equal(R.clampDurationSec(0), 60);
+  assert.equal(R.clampDurationSec(-500), 60);
+  assert.equal(R.clampDurationSec(59), 60);
+  assert.equal(R.clampDurationSec(62), 60);
+  assert.equal(R.clampDurationSec(63), 66);
+  assert.equal(R.clampDurationSec(64), 66);
+  assert.equal(R.clampDurationSec(301), 300);
+  assert.equal(R.clampDurationSec(7199), 7200);
+  assert.equal(R.clampDurationSec(7201), 7200);
+  assert.equal(R.clampDurationSec(99999), 7200);
+
+  assert.equal(R.clampDurationSec(NaN), 1200);
+  assert.equal(R.clampDurationSec(Infinity), 1200);
+  assert.equal(R.clampDurationSec(-Infinity), 1200);
+  assert.equal(R.clampDurationSec(undefined), 1200);
+  assert.equal(R.clampDurationSec(null), 1200);
+  assert.equal(R.clampDurationSec('300'), 1200);
+});
+
+test('phasesForDuration: contiguous scaled phases, Last Call floor, pure proportional short rounds', () => {
+  const ids = R.PHASES.map((p) => p.id);
+  for (const dur of [60, 120, 300, 600, 714, 720, 726, 900, 1200, 3600, 7200]) {
+    const phases = R.phasesForDuration(dur);
+    assert.equal(phases.length, 5);
+    assert.deepEqual(phases.map((p) => p.id), ids);
+    assert.equal(phases[0].start, 0);
+    for (let i = 0; i < phases.length; i++) {
+      const p = phases[i];
+      const src = R.PHASES[i];
+      assert.equal(p.name, src.name);
+      assert.equal(p.mult, src.mult);
+      assert.equal(p.lantern, src.lantern);
+      assert.equal(p.desc, src.desc);
+      assert.ok(p.end - p.start >= 1, `${dur}: ${p.id} length >= 1`);
+      if (i > 0) assert.equal(p.start, phases[i - 1].end, `${dur}: contiguous at ${p.id}`);
+    }
+    assert.equal(phases[4].end, dur);
+    if (dur >= 720) assert.ok(phases[4].end - phases[4].start >= 120, `${dur}: lastcall >= 120 s`);
+  }
+
+  // Exact scaled boundaries: 20-min default and the 60-min legacy table.
+  const p20 = R.phasesForDuration(1200);
+  assert.deepEqual(p20.map((p) => p.start), [0, 200, 440, 700, 1000]);
+  assert.deepEqual(p20.map((p) => p.end), [200, 440, 700, 1000, 1200]);
+  assert.deepEqual(p20.map((p) => p.end - p.start), [200, 240, 260, 300, 200]);
+
+  const p60 = R.phasesForDuration(3600);
+  assert.deepEqual(p60.map((p) => [p.start, p.end]), R.PHASES.map((p) => [p.start, p.end]));
+  assert.deepEqual(p60.map((p) => p.id), ids);
+
+  // Last Call floor kicks in at short rounds >= 720 s.
+  const p720 = R.phasesForDuration(720);
+  assert.deepEqual(p720.map((p) => p.end - p.start), [120, 144, 156, 180, 120]);
+  const p726 = R.phasesForDuration(726);
+  assert.equal(p726[4].end - p726[4].start >= 120, true);
+  assert.equal(p726[4].end, 726);
+  assert.equal(p726.reduce((sum, p) => sum + (p.end - p.start), 0), 726);
+
+  // Pure proportional shares below 720 s (lastcall not floored).
+  const p60s = R.phasesForDuration(60);
+  assert.deepEqual(p60s.map((p) => p.end - p.start), [10, 12, 13, 15, 10]);
+  assert.deepEqual(p60s.map((p) => p.end), [10, 22, 35, 50, 60]);
+  const p5m = R.phasesForDuration(300);
+  assert.deepEqual(p5m.map((p) => p.end - p.start), [50, 60, 65, 75, 50]);
+  assert.deepEqual(R.phasesForDuration(600).map((p) => p.end - p.start), [100, 120, 130, 150, 100]);
+
+  // Inputs are clamped/rounded first; missing duration uses the default 20 min.
+  assert.equal(R.phasesForDuration(undefined)[4].end, 1200);
+  assert.equal(R.phasesForDuration(1000)[4].end, 1002);
+  assert.equal(R.phasesForDuration(1)[4].end, 60);
+  assert.equal(R.phasesForDuration(99999)[4].end, 7200);
+});
+
+test('phaseForElapsed / phaseForRemaining honor custom durations and boundaries', () => {
+  const dur = 1200;
+  const at = (t) => R.phaseForElapsed(t, dur);
+
+  let p = at(0);
+  assert.equal(p.id, 'day');
+  assert.equal(p.elapsed, 0);
+  assert.equal(p.remaining, 200);
+  assert.equal(at(199.999).id, 'day');
+  p = at(200);
+  assert.equal(p.id, 'dusk');
+  assert.equal(p.start, 200);
+  assert.equal(p.end, 440);
+  assert.equal(p.elapsed, 200);
+  assert.equal(p.remaining, 240);
+  assert.equal(at(439.5).id, 'dusk');
+  p = at(440);
+  assert.equal(p.id, 'night');
+  assert.equal(p.remaining, 260);
+  p = at(700);
+  assert.equal(p.id, 'whiteout');
+  assert.equal(p.remaining, 300);
+  assert.equal(at(999.9).id, 'whiteout');
+  p = at(1000);
+  assert.equal(p.id, 'lastcall');
+  assert.equal(p.end, 1200);
+  assert.equal(p.remaining, 200);
+  p = at(1200);
+  assert.equal(p.id, 'lastcall');
+  assert.equal(p.elapsed, 1200);
+  assert.equal(p.remaining, 0);
+  p = at(99999);
+  assert.equal(p.id, 'lastcall');
+  assert.equal(p.elapsed, 1200);
+  assert.equal(p.remaining, 0);
+  p = at(-50);
+  assert.equal(p.id, 'day');
+  assert.equal(p.elapsed, 0);
+  assert.equal(p.remaining, 200);
+
+  // Legacy default stays the 60-minute PHASES table.
+  assert.equal(R.phaseForElapsed(0).id, 'day');
+  assert.equal(R.phaseForElapsed(600).id, 'dusk');
+  assert.equal(R.phaseForElapsed(600).remaining, 720);
+  assert.equal(R.phaseForElapsed(3600).id, 'lastcall');
+  assert.equal(R.phaseForElapsed(3600).elapsed, 3600);
+  assert.equal(R.phaseForElapsed(3600).remaining, 0);
+  assert.equal(R.phaseForElapsed(99999).remaining, 0);
+
+  // Custom short table boundaries (726 s: 121 / 145 / 157 / 182 / 121).
+  const ph726 = R.phasesForDuration(726);
+  assert.equal(R.phaseForElapsed(ph726[0].end - 0.001, 726).id, 'day');
+  assert.equal(R.phaseForElapsed(ph726[0].end, 726).id, 'dusk');
+  assert.equal(R.phaseForElapsed(ph726[4].end, 726).id, 'lastcall');
+  assert.equal(R.phaseForElapsed(ph726[4].end, 726).remaining, 0);
+
+  // phaseForRemaining maps remaining seconds back onto elapsed.
+  assert.equal(R.phaseForRemaining(1200, 1200).id, 'day');
+  assert.equal(R.phaseForRemaining(1000, 1200).id, 'dusk');
+  assert.equal(R.phaseForRemaining(200, 1200).id, 'lastcall');
+  const end = R.phaseForRemaining(0, 1200);
+  assert.equal(end.id, 'lastcall');
+  assert.equal(end.elapsed, 1200);
+  assert.equal(end.remaining, 0);
+
+  // Invalid duration falls back to default; non-finite elapsed stays safe.
+  assert.equal(R.phaseForElapsed(600, 'bad').id, 'night');
+  assert.equal(R.phaseForElapsed(600, null).id, 'night');
+  p = R.phaseForElapsed(NaN, 1200);
+  assert.equal(p.id, 'day');
+  assert.equal(p.elapsed, 0);
+  assert.equal(p.remaining, 200);
+});
+
+test('resultsSecondsFor scales linearly 15..30 s; findBudget rounds points/1000', () => {
+  assert.equal(R.resultsSecondsFor(60), 15);
+  assert.equal(R.resultsSecondsFor(720), 18);
+  assert.equal(R.resultsSecondsFor(1200), 20);
+  assert.equal(R.resultsSecondsFor(3600), 30);
+  assert.equal(R.resultsSecondsFor(7200), 30);
+  assert.equal(R.resultsSecondsFor(0), 15);
+  assert.equal(R.resultsSecondsFor(NaN), 20);
+  let prev = 0;
+  for (let d = 60; d <= 7200; d += 6) {
+    const r = R.resultsSecondsFor(d);
+    assert.ok(Number.isInteger(r));
+    assert.ok(r >= 15 && r <= 30);
+    assert.ok(r >= prev);
+    prev = r;
+  }
+
+  assert.equal(R.findBudget(3000), 3);
+  assert.equal(R.findBudget(72000), 72);
+  assert.equal(R.findBudget(1), 1);
+  assert.equal(R.findBudget(0), 1);
+  assert.equal(R.findBudget(-100), 1);
+  assert.equal(R.findBudget(1499), 1);
+  assert.equal(R.findBudget(1500), 2);
+  assert.equal(R.findBudget(11400), 11);
+});
+
+// ---------------------------------------------------------------- scoring rebalance
+
+test('findPoints: additive eff, soft DR past x2, hard cap x8, value bounds, constants', () => {
+  assert.equal(R.CATCHUP_SHARE, 0.2);
+  assert.equal(R.BASE_POINTS, 3000);
+  assert.equal(R.EFF_STEP, 0.25);
+  assert.equal(R.EFF_MAX_LEVEL, 10);
+  assert.equal(R.MULT_SOFT_CAP, 2);
+  assert.equal(R.MULT_HARD_CAP, 8);
+  assert.equal(R.SOFT_DR_FACTOR, 0.5);
+  assert.equal('CHEAT_CODE' in R, false);
+  assert.equal('CHEAT_REWARD' in R, false);
+
+  const fp = (over) => R.findPoints({
+    value: 1, phaseMult: 1, effLevel: 0, streak: 0, trailing: false, ...over,
+  });
+
+  // Effort is additive (+0.25 raw per level, max +2.5 -> 3.5x raw),
+  // then the soft cap applies above 2x.
+  const base = fp({});
+  assert.equal(base, 3000);
+  assert.equal(fp({ effLevel: 0 }), 3000);
+  assert.equal(fp({ effLevel: 1 }), 3750);
+  assert.equal(fp({ effLevel: 2 }), 4500);
+  assert.equal(fp({ effLevel: 3 }), 5250);
+  assert.equal(fp({ effLevel: 4 }), 6000);
+  assert.equal(fp({ effLevel: 5 }), 6375); // raw 2.25 -> 2.125
+  assert.equal(fp({ effLevel: 10 }), 8250); // raw 3.5 -> 2.75, not 2^10
+  assert.equal(fp({ effLevel: 11 }), 8250);
+  assert.equal(fp({ effLevel: 99 }), 8250);
+  assert.equal(fp({ effLevel: -3 }), 3000);
+  assert.ok(fp({ effLevel: 1 }) < fp({ effLevel: 0 }) * 2, 'eff 1 is additive, not doubling');
+  assert.ok(fp({ effLevel: 10 }) < fp({ effLevel: 0 }) * 4, 'eff 10 is additive, max 3.5x raw');
+  assert.equal(fp({ effLevel: 10 }), Math.round(3000 * (2 + (1 + R.EFF_STEP * R.EFF_MAX_LEVEL - 2) * 0.5)));
+
+  for (const value of [1, 2, 3]) {
+    for (const phaseMult of [1, 2, 3]) {
+      for (const trailing of [false, true]) {
+        let prev = 0;
+        for (let eff = 0; eff <= 10; eff++) {
+          const pts = fp({ value, phaseMult, effLevel: eff, streak: 2, trailing });
+          assert.ok(pts >= prev, 'monotonic in effLevel');
+          prev = pts;
+        }
+      }
+    }
+  }
+
+  // Soft DR applies only past 2x combined multiplier, at half slope.
+  assert.equal(fp({ value: 2, effLevel: 4 }), 12000);              // raw 2x -> 2x
+  assert.equal(fp({ value: 2, effLevel: 5 }), Math.round(6000 * 2.125)); // raw 2.25 -> 2.125
+  assert.equal(fp({ value: 2, phaseMult: 2, effLevel: 4 }), 18000); // raw 4 -> 3x
+  assert.ok(fp({ value: 2, phaseMult: 2, effLevel: 4 }) < fp({ value: 2, effLevel: 4 }) * 2,
+    'doubling raw past the soft cap grows less than 2x');
+  assert.equal(fp({ value: 2, effLevel: 4, trailing: true }), Math.round(6000 * 2.25)); // raw 2.5 -> 2.25
+
+  // Hard cap x8 even for the best possible find.
+  const maxFind = fp({ value: 3, phaseMult: 3, effLevel: 10, streak: 5, trailing: true });
+  assert.equal(maxFind, 3 * R.BASE_POINTS * R.MULT_HARD_CAP);
+  assert.equal(maxFind, 72000);
+  for (const opts of [
+    { value: 3, phaseMult: 3, effLevel: 10, streak: 99, trailing: true },
+    { value: 99, phaseMult: 99, effLevel: 99, streak: 99, trailing: true },
+    { value: 2, phaseMult: 3, effLevel: 10, streak: 5, trailing: true },
+  ]) {
+    assert.ok(fp(opts) <= 3 * R.BASE_POINTS * R.MULT_HARD_CAP);
+  }
+
+  // Value is clamped/rounded to 1..3 (with 0/NaN defaulting to 1).
+  assert.equal(fp({ value: 0 }), 3000);
+  assert.equal(fp({ value: -5 }), 3000);
+  assert.equal(fp({ value: 0.2 }), 3000);
+  assert.equal(fp({ value: undefined }), 3000);
+  assert.equal(fp({ value: NaN }), 3000);
+  assert.equal(fp({ value: 1 }), 3000);
+  assert.equal(fp({ value: 2 }), 6000);
+  assert.equal(fp({ value: 2.4 }), 6000);
+  assert.equal(fp({ value: 2.5 }), 9000);
+  assert.equal(fp({ value: 4 }), 9000);
+  assert.equal(fp({ value: 99 }), 9000);
+});
+
+test('scoring calibration simulation: typical 20-min round and high-end bounds', () => {
+  const dur = R.DURATION_DEFAULT_SEC;
+  // Typical active round: 72 finds spread across 20 min, eff climbs 0..6,
+  // mixed values/streaks/trailing.
+  let typical = 0;
+  let maxFind = 0;
+  const finds = 72;
+  for (let i = 0; i < finds; i++) {
+    const t = ((i + 0.5) * dur) / finds;
+    const ph = R.phaseForElapsed(t, dur);
+    const value = [1, 2, 1, 2, 3, 1][i % 6];
+    const streak = [1, 2, 3, 2, 3, 4, 1, 2][i % 8];
+    const eff = Math.min(6, Math.floor((i * 6.5) / finds));
+    const trailing = i % 6 === 5;
+    const pts = R.findPoints({ value, phaseMult: ph.mult, effLevel: eff, streak, trailing });
+    typical += pts;
+    if (pts > maxFind) maxFind = pts;
+  }
+  assert.ok(typical >= 500_000 && typical <= 2_000_000, `typical 20-min total ${typical}`);
+  assert.ok(maxFind <= 3 * R.BASE_POINTS * R.MULT_HARD_CAP);
+  assert.ok(R.findBudget(typical) > 0);
+
+  // Outstanding round: 100 near-perfect finds, still bounded by the x8 cap.
+  let high = 0;
+  for (let i = 0; i < 100; i++) {
+    const t = ((i + 0.5) * dur) / 100;
+    const ph = R.phaseForElapsed(t, dur);
+    const value = i % 3 === 0 ? 3 : 2;
+    const eff = Math.min(10, Math.floor((i * 11) / 100));
+    const pts = R.findPoints({
+      value, phaseMult: ph.mult, effLevel: eff, streak: 5, trailing: i % 4 === 0,
+    });
+    assert.ok(pts <= 3 * R.BASE_POINTS * R.MULT_HARD_CAP);
+    high += pts;
+  }
+  assert.ok(high >= 2_000_000 && high <= 4_500_000, `high-end total ${high}`);
+  assert.ok(high > typical);
+});
+
+// ---------------------------------------------------------------- room controls
+
+test('room defaults and host duration control in lobby', () => {
+  const h = harness();
+  const w1 = h.join('c1', 'Host');
+  const w2 = h.join('c2', 'Guest');
+  assert.equal(w1.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(w1.lateJoin, true);
+  assert.equal(w1.catchup, false);
+  assert.equal(w2.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(w2.lateJoin, true);
+  assert.equal(w2.catchup, false);
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(h.room.lateJoin, true);
+  assert.equal(h.room.catchup, false);
+  h.take();
+
+  // Non-host duration ignored.
+  h.send('c2', { t: 'duration', seconds: 600 });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.equal(h.take().length, 0);
+
+  // Host sets duration: clamped/rounded and broadcast as `room`.
+  h.send('c1', { t: 'duration', seconds: 63 });
+  assert.equal(h.room.durationSec, 66);
+  const roomMsg = h.last('c2', 'room');
+  assert.ok(roomMsg);
+  assert.deepEqual(roomMsg, {
+    t: 'room', hostId: 'p1', durationSec: 66, lateJoin: true, catchup: false, votes: [],
+  });
+  assert.deepEqual(h.last('c1', 'room'), roomMsg);
+  assert.equal(h.room.serialize().durationSec, 66);
+
+  h.take();
+  h.send('c1', { t: 'duration', seconds: 600 });
+  assert.equal(h.room.durationSec, 600);
+  assert.equal(h.last('c2', 'room').durationSec, 600);
+
+  // Start uses the typed duration for endsAt and scaled phase boundaries.
+  h.send('c1', { t: 'start' });
+  const s = h.last('c2', 'session');
+  assert.equal(s.durationSec, 600);
+  assert.equal(s.endsAt, T0 + 600 * 1000);
+  assert.equal(s.phase.end, 100);
+  assert.equal(s.phase.remaining, 100);
+  h.take();
+
+  // Duration ignored while running.
+  h.send('c1', { t: 'duration', seconds: 1200 });
+  assert.equal(h.room.durationSec, 600);
+  assert.equal(h.take().length, 0);
+
+  // Duration ignored in results too.
+  h.add(600 * 1000);
+  h.room.tick(h.now());
+  assert.equal(h.room.status, 'results');
+  h.take();
+  h.send('c1', { t: 'duration', seconds: 1200 });
+  assert.equal(h.room.durationSec, 600);
+  assert.equal(h.take().length, 0);
+
+  // Back in lobby: garbage falls back to default, huge clamps to max.
+  h.send('c1', { t: 'lobby' });
+  h.take();
+  h.send('c1', { t: 'duration', seconds: 'bogus' });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  h.send('c1', { t: 'duration', seconds: 99999 });
+  assert.equal(h.room.durationSec, R.DURATION_MAX_SEC);
+  assert.equal(h.last('c2', 'room').durationSec, R.DURATION_MAX_SEC);
+});
+
+test('room vote: strict majority of connected players changes duration; host vote counts; tallies sorted', () => {
+  const h = harness();
+  h.join('c1', 'H');
+  h.join('c2', 'A');
+  h.join('c3', 'B');
+  h.join('c4', 'C');
+  h.take();
+
+  // One vote of four: no strict majority (> 2), broadcast carries tally.
+  h.send('c2', { t: 'vote', seconds: 900 });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  let r = h.last('c1', 'room');
+  assert.ok(r);
+  assert.deepEqual(r.votes, [{ seconds: 900, count: 1 }]);
+  assert.equal(h.last('c4', 'room').durationSec, R.DURATION_DEFAULT_SEC);
+
+  // Two votes of four: still not a strict majority.
+  h.send('c3', { t: 'vote', seconds: 900 });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 900, count: 2 }]);
+
+  // Replacing a vote updates tallies; sorted by seconds.
+  h.send('c4', { t: 'vote', seconds: 720 });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.deepEqual(h.last('c1', 'room').votes, [
+    { seconds: 720, count: 1 }, { seconds: 900, count: 2 },
+  ]);
+
+  // Replacing back to 900 makes it 3/4: applies 900 and clears all votes.
+  h.send('c4', { t: 'vote', seconds: 900 });
+  assert.equal(h.room.durationSec, 900);
+  r = h.last('c1', 'room');
+  assert.equal(r.durationSec, 900);
+  assert.deepEqual(r.votes, []);
+  assert.equal(h.room._votes.size, 0);
+
+  // A single vote for another value does not override the applied duration.
+  h.send('c2', { t: 'vote', seconds: 600 });
+  assert.equal(h.room.durationSec, 900);
+  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 600, count: 1 }]);
+
+  // Host vote counts: host + c2 = 2/4 (no majority), c3 makes 3/4 -> applies 600.
+  h.send('c1', { t: 'vote', seconds: 600 });
+  assert.equal(h.room.durationSec, 900);
+  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 600, count: 2 }]);
+  h.send('c3', { t: 'vote', seconds: 600 });
+  assert.equal(h.room.durationSec, 600);
+  assert.deepEqual(h.last('c1', 'room').votes, []);
+  assert.equal(h.last('c2', 'room').durationSec, 600);
+
+  // Votes ignored while running and in results.
+  h.take();
+  h.send('c1', { t: 'start' });
+  h.take();
+  h.send('c2', { t: 'vote', seconds: 300 });
+  assert.equal(h.room.durationSec, 600);
+  assert.equal(h.take().length, 0);
+  h.send('c1', { t: 'end' });
+  h.take();
+  h.send('c2', { t: 'vote', seconds: 300 });
+  assert.equal(h.room.durationSec, 600);
+  assert.equal(h.take().length, 0);
+
+  // Two-player tie: 1 of 2 is not a strict majority.
+  const h2 = harness();
+  h2.join('c1', 'H');
+  h2.join('c2', 'G');
+  h2.take();
+  h2.send('c2', { t: 'vote', seconds: 300 });
+  assert.equal(h2.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.deepEqual(h2.last('c1', 'room').votes, [{ seconds: 300, count: 1 }]);
+});
+
+test('room vote tallies exclude a player who leaves', () => {
+  const h = harness();
+  h.join('c1', 'A');
+  h.join('c2', 'B');
+  h.join('c3', 'C');
+  h.join('c4', 'D');
+  h.take();
+  h.send('c2', { t: 'vote', seconds: 300 });
+  h.send('c3', { t: 'vote', seconds: 300 }); // 2 of 4 -> no majority yet
+  h.send('c4', { t: 'vote', seconds: 900 });
+  assert.equal(h.room.durationSec, R.DURATION_DEFAULT_SEC);
+  assert.deepEqual(h.last('c1', 'room').votes, [
+    { seconds: 300, count: 2 }, { seconds: 900, count: 1 },
+  ]);
+
+  h.room.removeClient('c4');
+  assert.equal(h.room._votes.has('p4'), false);
+  h.take();
+
+  // Now 3 connected: the two 300 votes are a strict majority (> 1.5) on the next vote.
+  h.send('c2', { t: 'vote', seconds: 300 });
+  assert.equal(h.room.durationSec, 300);
+  assert.deepEqual(h.last('c1', 'room').votes, []);
+});
+
+test('room settings: host toggles lateJoin/catchup in lobby; non-host and invalid ignored', () => {
+  const h = harness();
+  h.join('c1', 'Host');
+  h.join('c2', 'Guest');
+  h.take();
+
+  // Non-host ignored.
+  h.send('c2', { t: 'settings', lateJoin: false, catchup: true });
+  assert.equal(h.room.lateJoin, true);
+  assert.equal(h.room.catchup, false);
+  assert.equal(h.take().length, 0);
+
+  // Host toggles both; `room` broadcast reflects settings.
+  h.send('c1', { t: 'settings', lateJoin: false, catchup: true });
+  assert.equal(h.room.lateJoin, false);
+  assert.equal(h.room.catchup, true);
+  const roomMsg = h.last('c2', 'room');
+  assert.ok(roomMsg);
+  assert.deepEqual(roomMsg, {
+    t: 'room', hostId: 'p1', durationSec: R.DURATION_DEFAULT_SEC, lateJoin: false, catchup: true, votes: [],
+  });
+  assert.deepEqual(h.last('c1', 'room'), roomMsg);
+  assert.equal(h.room.serialize().lateJoin, false);
+  assert.equal(h.room.serialize().catchup, true);
+
+  // Partial update touches only the provided valid boolean.
+  h.take();
+  h.send('c1', { t: 'settings', catchup: false });
+  assert.equal(h.room.lateJoin, false);
+  assert.equal(h.room.catchup, false);
+  assert.equal(h.last('c2', 'room').lateJoin, false);
+  assert.equal(h.last('c2', 'room').catchup, false);
+
+  // Invalid types are ignored; no valid booleans -> no broadcast.
+  h.take();
+  h.send('c1', { t: 'settings', lateJoin: 'no', catchup: 1 });
+  assert.equal(h.room.lateJoin, false);
+  assert.equal(h.room.catchup, false);
+  assert.equal(h.take().length, 0);
+
+  // Mixed valid + invalid applies only the valid one.
+  h.send('c1', { t: 'settings', lateJoin: true, catchup: 'yes' });
+  assert.equal(h.room.lateJoin, true);
+  assert.equal(h.room.catchup, false);
+  assert.equal(h.last('c2', 'room').lateJoin, true);
+
+  // Settings ignored while running and in results.
+  h.send('c1', { t: 'settings', lateJoin: false, catchup: true });
+  h.send('c1', { t: 'start' });
+  h.take();
+  h.send('c1', { t: 'settings', lateJoin: true, catchup: true });
+  assert.equal(h.room.lateJoin, false);
+  assert.equal(h.room.catchup, true);
+  assert.equal(h.take().length, 0);
+  h.send('c1', { t: 'end' });
+  h.take();
+  h.send('c1', { t: 'settings', lateJoin: true, catchup: false });
+  assert.equal(h.room.lateJoin, false);
+  assert.equal(h.room.catchup, true);
+  assert.equal(h.take().length, 0);
+});
+
+test('lateJoin=false rejects a new hello while running with error late and no player added', () => {
+  const h = harness();
+  h.join('c1', 'Host');
+  h.send('c1', { t: 'settings', lateJoin: false });
+  startGame(h, 'c1');
+  h.take();
+
+  const before = h.room.serialize();
+  h.room.addClient('c2');
+  h.room.receive('c2', { t: 'hello', name: 'Late', skin: 'classic' });
+  assert.deepEqual(h.to('c2'), [{ t: 'error', code: 'late' }]);
+  assert.equal(h.last('c2', 'welcome'), null);
+  assert.equal(h.room.playerCount, before.players.length);
+  assert.equal(h.room.clients.has('c2'), false, 'pending socket deleted');
+  assert.equal(h.room.serialize().joinCounter, before.joinCounter);
+  assert.equal(h.room.serialize().nextPlayerNum, before.nextPlayerNum);
+  assert.equal(h.to('c1').length, 0);
+
+  // Retrying while still running is rejected again.
+  h.room.addClient('c2');
+  h.room.receive('c2', { t: 'hello', name: 'Late', skin: 'classic' });
+  assert.equal(h.room.playerCount, before.players.length);
+  assert.equal(h.last('c2', 'welcome'), null);
+
+  // Gate only applies while running: after results the same join succeeds.
+  h.send('c1', { t: 'end' });
+  h.take();
+  const w = h.join('c2', 'Late');
+  assert.equal(w.youId, 'p2');
+  assert.equal(w.status, 'results');
+  assert.equal(h.room.playerCount, 2);
+});
+
+test('lateJoin default true allows join while running; catch-up off by default grants nothing', () => {
+  const h = harness();
+  h.join('c1', 'A');
+  startGame(h, 'c1');
+  h.send('c1', { t: 'bonus', amount: 100, reason: 'crate' });
+  h.add(5000);
+  h.take();
+
+  const w = h.join('c2', 'B');
+  assert.equal(w.status, 'running');
+  assert.equal(w.lateJoin, true);
+  assert.equal(w.catchup, false);
+  assert.equal(w.grant, 0);
+  assert.equal(w.you.score, 0);
+  assert.equal(h.room.playerCount, 2);
+  // Bonus score is still visible to the joiner in players list.
+  assert.equal(w.players.find((p) => p.id === 'p1').score, 100);
+});
+
+test('host lobby from results resets everyone to lobby; non-host and non-results ignored', () => {
+  const h = harness({ random: R.mulberry32(12) });
+  h.join('c1', 'Host');
+  h.join('c2', 'Guest');
+  h.send('c1', { t: 'duration', seconds: 600 });
+  h.send('c1', { t: 'settings', catchup: true });
+  startGame(h, 'c1');
+  h.send('c1', { t: 'upgrade', eff: 2, shovel: 5 });
+  h.send('c2', { t: 'upgrade', eff: 1, shovel: 3 });
+  strokeAt(h, 'c1', h.room.flags[0]);
+  h.send('c2', { t: 'bonus', amount: 42, reason: 'crate' });
+  h.send('c1', { t: 'stroke', x0: 2400, y0: 1600, x1: 2400, y1: 1600, r: 60, hold: 5, kind: 'dig' });
+  const idx = cellIdx(2400, 1600);
+  assert.equal(h.room.grid.snow[idx], 0);
+  let snap = h.room.serialize();
+  assert.ok(snap.players.find((p) => p.id === 'p1').score > 0);
+  assert.ok(snap.players.find((p) => p.id === 'p1').finds > 0);
+  assert.equal(snap.players.find((p) => p.id === 'p2').score, 42);
+  assert.equal(snap.players.find((p) => p.id === 'p2').eff, 1);
+
+  // Lobby ignored while running (host or not).
+  h.take();
+  h.send('c2', { t: 'lobby' });
+  assert.equal(h.room.status, 'running');
+  assert.equal(h.take().length, 0);
+  h.send('c1', { t: 'lobby' });
+  assert.equal(h.room.status, 'running');
+  assert.equal(h.take().length, 0);
+
+  // End into results, then non-host lobby ignored.
+  h.add(5000);
+  h.send('c1', { t: 'end' });
+  assert.equal(h.room.status, 'results');
+  h.take();
+  h.send('c2', { t: 'lobby' });
+  assert.equal(h.room.status, 'results');
+  assert.equal(h.take().length, 0);
+
+  // Host lobby: back to lobby, players kept, per-round fields reset.
+  h.add(1000);
+  h.send('c1', { t: 'lobby' });
+  assert.equal(h.room.status, 'lobby');
+  assert.equal(h.room.playerCount, 2);
+  assert.equal(h.room.startedAt, 0);
+  assert.equal(h.room.endsAt, 0);
+  assert.equal(h.room.resultsUntil, 0);
+  assert.equal(h.room.phase, null);
+  assert.deepEqual(h.room.flags, []);
+  assert.equal(h.room._votes.size, 0);
+  assert.equal(h.room.grid.snow[idx], R.baseField()[idx]);
+
+  snap = h.room.serialize();
+  assert.equal(snap.players.length, 2);
+  assert.equal(snap.durationSec, 600);
+  assert.equal(snap.lateJoin, true);
+  assert.equal(snap.catchup, true);
+  for (const p of snap.players) {
+    assert.equal(p.score, 0);
+    assert.equal(p.streak, 0);
+    assert.equal(p.lastFindAt, 0);
+    assert.equal(p.finds, 0);
+    assert.equal(p.golden, 0);
+    assert.equal(p.bestStreak, 0);
+    assert.equal(p.eff, 0);
+    assert.equal(p.shovel, 0);
+  }
+
+  // session and clock broadcast to everyone with status lobby.
+  for (const cid of ['c1', 'c2']) {
+    const s = h.last(cid, 'session');
+    assert.ok(s);
+    assert.equal(s.status, 'lobby');
+    assert.equal(s.sessionId, 1);
+    assert.equal(s.durationSec, 600);
+    assert.equal(s.catchup, true);
+    assert.equal(s.startedAt, 0);
+    assert.equal(s.endsAt, 0);
+    assert.equal(s.resultsUntil, 0);
+    assert.equal(s.phase, null);
+    assert.deepEqual(s.flags, []);
+    assert.ok(s.players.every((p) => p.score === 0 && p.streak === 0 && p.finds === 0));
+
+    const c = h.last(cid, 'clock');
+    assert.ok(c);
+    assert.equal(c.status, 'lobby');
+    assert.equal(c.durationSec, 600);
+    assert.equal(c.lateJoin, true);
+    assert.equal(c.catchup, true);
+    assert.equal(c.elapsed, 0);
+    assert.equal(c.remaining, 0);
+    assert.equal(c.phase, null);
+    assert.equal(c.flagsActive, 0);
+    assert.ok(c.players.every((p) => p.score === 0 && p.streak === 0 && p.finds === 0));
+  }
+
+  // Host can start again from lobby with same duration/settings.
+  h.take();
+  const tNext = h.now();
+  h.send('c1', { t: 'start' });
+  const s2 = h.last('c2', 'session');
+  assert.equal(s2.status, 'running');
+  assert.equal(s2.sessionId, 2);
+  assert.equal(s2.startedAt, tNext);
+  assert.equal(s2.endsAt, tNext + 600 * 1000);
+  assert.equal(s2.durationSec, 600);
+  assert.equal(s2.catchup, true);
+  assert.equal(s2.phase.end, 100);
+  assert.equal(h.room.flags.length, 4);
+});
+
+test('serialize/restore round-trips duration/lateJoin/catchup and clamps garbage', () => {
+  const h = harness();
+  h.join('c1', 'Host');
+  h.join('c2', 'Guest');
+  h.send('c1', { t: 'duration', seconds: 900 });
+  h.send('c1', { t: 'settings', lateJoin: false, catchup: true });
+  startGame(h, 'c1');
+
+  const tSnap = T0 + 300_000; // 300 s into 900 s: dusk spans 150..330
+  h.set(tSnap);
+  const snap = JSON.parse(JSON.stringify(h.room.serialize()));
+  assert.equal(snap.durationSec, 900);
+  assert.equal(snap.lateJoin, false);
+  assert.equal(snap.catchup, true);
+
+  let now = tSnap;
+  const r = new Room({ now: () => now, random: R.mulberry32(5), snapshot: snap });
+  assert.equal(r.status, 'running');
+  assert.equal(r.durationSec, 900);
+  assert.equal(r.lateJoin, false);
+  assert.equal(r.catchup, true);
+  assert.equal(r.endsAt, T0 + 900 * 1000);
+  assert.equal(r.phase.id, 'dusk');
+  assert.equal(r.phase.elapsed, 300);
+  assert.equal(r.phase.start, 150);
+  assert.equal(r.phase.end, 330);
+  const rs = r.serialize();
+  assert.equal(rs.durationSec, 900);
+  assert.equal(rs.lateJoin, false);
+  assert.equal(rs.catchup, true);
+
+  // Garbage fields clamp/default individually.
+  const rMax = new Room({
+    now: () => T0, random: R.mulberry32(6),
+    snapshot: { ...snap, durationSec: 999999, lateJoin: 'no', catchup: 1 },
+  });
+  assert.equal(rMax.durationSec, R.DURATION_MAX_SEC);
+  assert.equal(rMax.lateJoin, true);
+  assert.equal(rMax.catchup, false);
+  const rDefault = new Room({ now: () => T0, snapshot: { ...snap, durationSec: 'soon' } });
+  assert.equal(rDefault.durationSec, R.DURATION_DEFAULT_SEC);
+  const rMin = new Room({ now: () => T0, snapshot: { ...snap, durationSec: 1 } });
+  assert.equal(rMin.durationSec, R.DURATION_MIN_SEC);
+
+  // A restored running room enforces the restored lateJoin gate.
+  const rLate = new Room({
+    now: () => T0 + 1000, random: R.mulberry32(7),
+    snapshot: { ...snap, lateJoin: false },
+    send: () => {},
+  });
+  rLate.addClient('x');
+  const lateMsgs = [];
+  rLate._sendFn = (cid, msg) => lateMsgs.push(msg);
+  rLate.receive('x', { t: 'hello', name: 'Late', skin: 'classic' });
+  assert.deepEqual(lateMsgs, [{ t: 'error', code: 'late' }]);
+  assert.equal(rLate.playerCount, 2);
+});
+
+// ---------------------------------------------------------------- plow / look / emote
+
+test('plow stat: counts running plows, shows in public players, resets per round, serializes', () => {
+  const h = harness();
+  h.room.addClient('pre');
+  h.take();
+  h.send('pre', { t: 'plow' });
+  assert.equal(h.take().length, 0);
+  assert.equal(h.room.playerCount, 0);
+
+  const w1 = h.join('c1', 'A');
+  h.join('c2', 'B');
+  assert.equal(w1.you.plowed, 0);
+  h.send('c1', { t: 'plow' }); // ignored in lobby
+  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').plowed, 0);
+  h.take();
+
+  startGame(h, 'c1');
+  const dirty0 = h.dirty();
+  h.send('c1', { t: 'plow' });
+  h.send('c1', { t: 'plow' });
+  h.send('c2', { t: 'plow' });
+  assert.ok(h.dirty() > dirty0);
+  let snap = h.room.serialize();
+  assert.equal(snap.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(snap.players.find((p) => p.id === 'p2').plowed, 1);
+  assert.equal(snap.players.find((p) => p.id === 'p1').look.skin, 'classic');
+
+  // Clock, welcome and roster public players carry plowed.
+  h.add(1000);
+  h.room.tick(h.now());
+  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').plowed, 2);
+  const w3 = h.join('c3', 'C');
+  assert.equal(w3.you.plowed, 0);
+  assert.equal(w3.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(w3.players.find((p) => p.id === 'p2').plowed, 1);
+  assert.equal(h.last('c1', 'roster').players.find((p) => p.id === 'p1').plowed, 2);
+
+  // Persisted snapshot round-trips plowed; garbage fields clamp/default.
+  const tSnap = T0 + 30_000;
+  h.set(tSnap);
+  const saved = JSON.parse(JSON.stringify(h.room.serialize()));
+  assert.equal(saved.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(saved.players.find((p) => p.id === 'p2').plowed, 1);
+  let now = tSnap;
+  const room2 = new Room({ code: 'TEST', now: () => now, random: R.mulberry32(21), snapshot: saved });
+  assert.equal(room2.serialize().players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(room2.serialize().players.find((p) => p.id === 'p3').plowed, 0);
+  const dirty = JSON.parse(JSON.stringify(saved));
+  dirty.players[0].plowed = -5;
+  dirty.players[1].plowed = 'nope';
+  dirty.players[2].plowed = 1e12;
+  const room3 = new Room({ code: 'TEST', now: () => tSnap, random: R.mulberry32(22), snapshot: dirty });
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p1').plowed, 0);
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p2').plowed, 0);
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p3').plowed, 1e9);
+  const dirty2 = JSON.parse(JSON.stringify(saved));
+  delete dirty2.players[0].plowed;
+  dirty2.players[1].plowed = null;
+  const room4 = new Room({ code: 'TEST', now: () => tSnap, random: R.mulberry32(23), snapshot: dirty2 });
+  assert.equal(room4.serialize().players.find((p) => p.id === 'p1').plowed, 0);
+  assert.equal(room4.serialize().players.find((p) => p.id === 'p2').plowed, 0);
+
+  // Plow ignored in results; carried in the results session broadcast.
+  h.take();
+  h.send('c1', { t: 'end' });
+  h.send('c1', { t: 'plow' });
+  assert.equal(h.last('c1', 'session').players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').plowed, 2);
+
+  // A new session resets plowed for every player.
+  h.send('c1', { t: 'start' });
+  const s2 = h.last('c1', 'session');
+  assert.ok(s2.players.every((p) => p.plowed === 0));
+  assert.ok(h.room.serialize().players.every((p) => p.plowed === 0));
+
+  // Host lobby from results also resets plowed.
+  h.add(1000);
+  h.send('c1', { t: 'plow' });
+  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').plowed, 1);
+  h.send('c1', { t: 'end' });
+  h.send('c1', { t: 'lobby' });
+  assert.ok(h.room.serialize().players.every((p) => p.plowed === 0));
+});
+
+test('look cosmetics: hello/move sanitization, publicPlayer, moves batching, serialize/restore', () => {
+  const h = harness();
+  const fullLook = {
+    skin: 'arctic_fox', trail: 'snow_9', topper: 'crown', bladeGlow: 'cyan',
+    lanternGlow: 'warm', nameColor: 'red', title: 'mayor',
+  };
+  const w1 = h.join('c1', 'A', { look: { ...fullLook, bogus: 'x' } });
+  assert.deepEqual(w1.you.look, fullLook);
+  assert.equal('bogus' in w1.you.look, false);
+  assert.deepEqual(w1.players[0].look, fullLook);
+
+  // Invalid values -> null, unknown keys dropped; look.skin mirrors sanitized p.skin.
+  const w2 = h.join('c2', 'B', {
+    skin: 'Classic!',
+    look: { skin: 'BAD!', trail: 42, topper: 'ok_1', bladeGlow: 'has space', extra: 'nope' },
+  });
+  assert.equal(w2.you.skin, 'classic');
+  assert.deepEqual(w2.you.look, {
+    skin: 'classic', trail: null, topper: 'ok_1', bladeGlow: null,
+    lanternGlow: null, nameColor: null, title: null,
+  });
+  assert.equal('extra' in w2.you.look, false);
+  assert.equal(w2.players.find((p) => p.id === 'p2').look.topper, 'ok_1');
+
+  // No look -> all-null with mirrored skin; non-object look -> same.
+  const w3 = h.join('c3', 'C', { skin: 'Golden<!>' });
+  assert.deepEqual(w3.you.look, {
+    skin: 'golden', trail: null, topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  });
+  const w4 = h.join('c4', 'D', { skin: 'classic', look: 'not-an-object' });
+  assert.deepEqual(w4.you.look, {
+    skin: 'classic', trail: null, topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  });
+  const w5 = h.join('c5', 'E', {
+    skin: 'classic',
+    look: { trail: 'a'.repeat(25), topper: '', title: 'a'.repeat(24), nameColor: 'Bad-Color' },
+  });
+  assert.equal(w5.you.look.trail, null);
+  assert.equal(w5.you.look.topper, null);
+  assert.equal(w5.you.look.title, 'a'.repeat(24));
+  assert.equal(w5.you.look.nameColor, null);
+  assert.equal(h.last('c1', 'roster').players.length, 5);
+  assert.deepEqual(h.last('c1', 'roster').players.find((p) => p.id === 'p1').look, fullLook);
+
+  startGame(h, 'c1');
+  h.take();
+
+  // Move with look updates it; flushed moves entry includes sanitized look.
+  h.send('c1', { t: 'move', x: 100, y: 200, down: true, skin: 'Golden!', look: { trail: 'powder', topper: 'BAD!' } });
+  h.room.tick(T0 + 100);
+  const mp1 = h.last('c2', 'moves').players.find((p) => p.id === 'p1');
+  assert.equal(mp1.skin, 'golden');
+  assert.deepEqual(mp1.look, {
+    skin: 'golden', trail: 'powder', topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  });
+
+  // Move without look keeps previous look; default mirrored look.skin follows skin.
+  h.send('c1', { t: 'move', x: 150, y: 250, skin: 'Mint' });
+  h.room.tick(T0 + 200);
+  const mp1b = h.last('c2', 'moves').players.find((p) => p.id === 'p1');
+  assert.equal(mp1b.skin, 'mint');
+  assert.equal(mp1b.look.trail, 'powder');
+  assert.equal(mp1b.look.skin, 'mint');
+
+  // Move with look but no skin mirrors the player's current skin.
+  h.send('c2', { t: 'move', look: { title: 'legend' } });
+  h.room.tick(T0 + 300);
+  const mp2 = h.last('c1', 'moves').players.find((p) => p.id === 'p2');
+  assert.deepEqual(mp2.look, {
+    skin: 'classic', trail: null, topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: 'legend',
+  });
+
+  // An explicit valid look.skin is kept even when legacy skin changes later.
+  h.send('c1', { t: 'move', skin: 'Ice', look: { skin: 'frost', trail: 'powder' } });
+  h.room.tick(T0 + 400);
+  const mp1c = h.last('c2', 'moves').players.find((p) => p.id === 'p1');
+  assert.equal(mp1c.skin, 'ice');
+  assert.equal(mp1c.look.skin, 'frost');
+  assert.equal(mp1c.look.trail, 'powder');
+
+  // Clock public players carry look.
+  h.add(1000);
+  h.room.tick(h.now());
+  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p2').look.title, 'legend');
+
+  // Serialize/restore round-trips look defensively.
+  const tSnap = T0 + 30_000;
+  h.set(tSnap);
+  const snap = JSON.parse(JSON.stringify(h.room.serialize()));
+  const sp1 = snap.players.find((p) => p.id === 'p1');
+  assert.deepEqual(sp1.look, {
+    skin: 'frost', trail: 'powder', topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  });
+  const room2 = new Room({ code: 'TEST', now: () => tSnap, random: R.mulberry32(31), snapshot: snap });
+  assert.deepEqual(room2.serialize().players.find((p) => p.id === 'p1').look, sp1.look);
+
+  const dirty = JSON.parse(JSON.stringify(snap));
+  delete dirty.players[0].look;
+  dirty.players[1].look = 'garbage';
+  dirty.players[2].look = { trail: 'ok_trail', topper: 99, title: 'BAD!', extra: 'x' };
+  const room3 = new Room({ code: 'TEST', now: () => tSnap, random: R.mulberry32(32), snapshot: dirty });
+  const dp = (id) => room3.serialize().players.find((p) => p.id === id);
+  const allNull = {
+    skin: null, trail: null, topper: null, bladeGlow: null, lanternGlow: null,
+    nameColor: null, title: null,
+  };
+  assert.deepEqual(dp('p1').look, allNull);
+  assert.deepEqual(dp('p2').look, allNull);
+  assert.deepEqual(dp('p3').look, { ...allNull, trail: 'ok_trail' });
+});
+
+test('emote: validates keys, broadcasts to all hello\'d clients including sender, 1 per second per player', () => {
+  const h = harness();
+  h.join('c1', 'A');
+  h.join('c2', 'B');
+  h.room.addClient('pending'); // never said hello
+  h.take();
+
+  // Sender + other hello'd clients receive it; unauthenticated socket does not.
+  h.send('c1', { t: 'emote', key: '3' });
+  assert.deepEqual(h.to('c1'), [{ t: 'emote', from: 'p1', key: '3' }]);
+  assert.deepEqual(h.to('c2'), [{ t: 'emote', from: 'p1', key: '3' }]);
+  assert.deepEqual(h.to('pending'), []);
+
+  // Rate limit: same player within 1000 ms silently ignored, boundary accepted.
+  h.take();
+  h.add(999);
+  h.send('c1', { t: 'emote', key: '4' });
+  assert.equal(h.take().length, 0);
+  h.add(1); // +1000 ms since p1's last emote
+  h.send('c1', { t: 'emote', key: '4' });
+  assert.deepEqual(h.to('c1'), [{ t: 'emote', from: 'p1', key: '4' }]);
+  assert.deepEqual(h.to('c2'), [{ t: 'emote', from: 'p1', key: '4' }]);
+
+  // Rate limit is per player: c2 can emote immediately; numeric keys coerce to string.
+  h.take();
+  h.add(10);
+  h.send('c2', { t: 'emote', key: 7 });
+  assert.deepEqual(h.to('c1'), [{ t: 'emote', from: 'p2', key: '7' }]);
+  assert.deepEqual(h.to('c2'), [{ t: 'emote', from: 'p2', key: '7' }]);
+
+  // Invalid keys are ignored: no broadcast, no cooldown consumed.
+  h.take();
+  h.add(1000);
+  for (const key of ['0', '9', '01', '3 ', 'a', '', 0, 9, 1.5, -1, NaN, Infinity, null, undefined, {}, [], true]) {
+    h.send('c1', { t: 'emote', key });
+  }
+  h.send('c1', { t: 'emote' });
+  assert.equal(h.take().length, 0);
+  h.send('c1', { t: 'emote', key: 1 });
+  assert.deepEqual(h.to('c1'), [{ t: 'emote', from: 'p1', key: '1' }]);
+  assert.deepEqual(h.to('c2'), [{ t: 'emote', from: 'p1', key: '1' }]);
+
+  // Upper bound key 8 accepted as a string after the cooldown.
+  h.take();
+  h.add(1000);
+  h.send('c1', { t: 'emote', key: '8' });
+  assert.equal(h.last('c2', 'emote').key, '8');
+  assert.equal(h.last('c1', 'emote').key, '8');
+
+  // Unauthenticated socket cannot emote.
+  h.take();
+  h.send('pending', { t: 'emote', key: '1' });
+  assert.equal(h.take().length, 0);
 });

@@ -13,12 +13,19 @@ All game rules and constants come from `js/rules.js` (shared by client, room, wo
 
 ## Player record (server side)
 
-`{ id, name, color, skin, score, eff, shovel, streak, lastFindAt, finds, golden, bestStreak, joins, x, y, down, connected }`
+`{ id, name, color, skin, look, score, eff, shovel, streak, lastFindAt, finds, golden, bestStreak, plowed, joins, x, y, down, connected }`
 
-- `score` is the session's total earned points (leaderboard value). It resets every hour.
-- `finds` is how many flags this player found in the current hour; `golden` is how many of
+- `score` is the session's total earned points (leaderboard value). It resets every session.
+- `finds` is how many flags this player found in the current session; `golden` is how many of
   those were bonus (golden) flags; `bestStreak` is the player's highest streak reached this
-  hour. All three reset when a new hour starts and persist in snapshots.
+  session; `plowed` is how many `plow` messages this player sent while `running`. All four reset
+  when a new session starts (and on `lobby`) and persist in snapshots (`plowed` serialized as an
+  integer clamped 0..1e9, default 0).
+- `look` is the sanitized cosmetics object
+  `{ skin, trail, topper, bladeGlow, lanternGlow, nameColor, title }`. Each value is `null` or a
+  string matching `/^[a-z0-9_]{1,24}$/`; anything else becomes `null` and unknown keys are
+  dropped. When `look.skin` is absent/invalid it mirrors the player's sanitized `skin`; restore
+  treats a missing or non-object `look` as all-null.
 - Upgrades / spending are client-side; the client reports `eff` and `shovel` levels with `upgrade`.
 - `color` is one of `PLAYER_COLORS` (server assigns if missing/invalid).
 
@@ -26,13 +33,19 @@ All game rules and constants come from `js/rules.js` (shared by client, room, wo
 
 | type | fields | notes |
 |---|---|---|
-| `hello` | `name`, `color`, `skin` | must be first message after connect. Server creates the player and replies `welcome`. |
+| `hello` | `name`, `color`, `skin`, `look?` | must be first message after connect. Server creates the player and replies `welcome`, unless the player cap is reached (`error` `full`) or a session is running with `lateJoin=false` (`error` `late`). Optional `look` uses the cosmetics object shape above. |
 | `stroke` | `x0,y0,x1,y1,r,hold,kind` | capsule sweep by this player. `kind`: `'dig'` / `'sweep'` / `'plow'`. Server clamps coords to world, `r` to 8..180, `hold` to 0..60. |
-| `move` | `x,y,down,skin` | shovel world position (sent ~10 Hz). Batched into `moves` broadcasts. `skin` may change freely. |
+| `plow` | — | while `running`, increments this player's `plowed` counter by 1; ignored in `lobby`/`results`. |
+| `emote` | `key` | key `'1'`..`'8'` (number 1..8 is coerced to string). At most one accepted emote per 1000 ms per player (room `now` clock); invalid keys and excess emotes are ignored silently. |
+| `move` | `x,y,down,skin,look?` | shovel world position (sent ~10 Hz). Batched into `moves` broadcasts. `skin` may change freely; optional `look` replaces the sanitized cosmetics object (omitted leaves it unchanged). |
 | `upgrade` | `eff,shovel` | reported upgrade levels; `eff` clamped 0..10, `shovel` 0..50. |
-| `bonus` | `amount,reason` | local bonus (crate / cheat). `amount` integer clamped 0..500; adds to `score` (not broadcast individually; shows up in `clock`). |
-| `start` | — | only the host, only in `lobby` or `results`. Starts a fresh hour immediately. |
-| `end` | — | only the host, only while `running`. Ends the hour early; otherwise ignored. Same transition as reaching `endsAt`. |
+| `bonus` | `amount,reason` | local bonus (crate / other local bonus). `amount` integer clamped 0..500; adds to `score` (not broadcast individually; shows up in `clock`). |
+| `start` | — | only the host, only in `lobby` or `results`. Starts a fresh session immediately with the current `durationSec` and room settings. |
+| `end` | — | only the host, only while `running`. Ends the session early; otherwise ignored. Same transition as reaching `endsAt`. |
+| `duration` | `seconds` | only the host, only in `lobby`. Sets `durationSec = clampDurationSec(seconds)`, clears votes, broadcasts `room`. Ignored otherwise. |
+| `vote` | `seconds` | any connected player, only in `lobby`. Sets/replaces this player's vote for `clampDurationSec(seconds)`. Votes are tallied per value among connected players; if one value has a strict majority (`> connectedPlayers / 2`) and differs from `durationSec`, it is applied and all votes clear. Broadcasts `room` with the current tallies. |
+| `settings` | `lateJoin?`, `catchup?` | only the host, only in `lobby`. Boolean fields only; valid ones are applied and `room` is broadcast. Ignored otherwise. |
+| `lobby` | — | only the host, only in `results`. Returns everyone to `lobby` (players kept, per-round fields reset, flags/snow/votes cleared) and broadcasts `session` (status `lobby`) plus `clock`. |
 | `ping` | `ts` | replied directly with `pong`. |
 
 Invalid / malformed messages are ignored silently.
@@ -41,23 +54,51 @@ Invalid / malformed messages are ignored silently.
 
 | type | fields | when |
 |---|---|---|
-| `welcome` | `you` (player object incl. `id`, `score`), `youId`, `code`, `hostId`, `status`, `now`, `sessionId`, `startedAt`, `endsAt`, `resultsUntil`, `phase` (object or null), `players` (public list), `flags`, `grant` | reply to `hello`. `grant` = catch-up points added to `score` on this join (0 usually). |
+| `welcome` | `you` (player object incl. `id`, `score`), `youId`, `code`, `hostId`, `status`, `now`, `sessionId`, `durationSec`, `lateJoin`, `catchup`, `startedAt`, `endsAt`, `resultsUntil`, `phase` (object or null), `players` (public list), `flags`, `grant` | reply to `hello`. `grant` = catch-up points added to `score` on this join (0 unless catch-up is enabled and granted). |
 | `roster` | `players`, `hostId`, `count` | on any join / leave / host change. |
-| `session` | `status`, `sessionId`, `startedAt`, `endsAt`, `resultsUntil`, `phase`, `flags`, `now`, `hostId`, `players` (full public list) | on start, transitions to results, and auto-rollover. Clients reset per-hour state when `sessionId` changes. |
-| `phase` | `phase` (object from `phaseForElapsed`), `now` | when the in-place phase changes during a running session. |
-| `clock` | `now`, `status`, `elapsed`, `remaining`, `phase`, `players` (public list with `score`, `streak`, `finds`, `golden`, `bestStreak`), `flagsActive` | every 1 s while a session is running (and once on lobby/results transitions). |
+| `room` | `hostId`, `durationSec`, `lateJoin`, `catchup`, `votes` (`[{ seconds, count }]`, sorted by `seconds`) | on `duration`, `vote`, or `settings` in `lobby`. |
+| `session` | `status`, `sessionId`, `durationSec`, `lateJoin`, `catchup`, `startedAt`, `endsAt`, `resultsUntil`, `phase`, `flags`, `now`, `hostId`, `players` (full public list) | on start, transition to results, and host `lobby` return. Results never auto-start. Clients reset per-session state when `sessionId` changes (and when status is `lobby`). |
+| `phase` | `phase` (object from `phaseForElapsed(elapsedSec, durationSec)`), `now` | when the in-place phase changes during a running session. |
+| `clock` | `now`, `status`, `durationSec`, `lateJoin`, `catchup`, `elapsed`, `remaining`, `phase`, `players` (public list with `score`, `streak`, `finds`, `golden`, `bestStreak`), `flagsActive` | every 1 s while a session is running, plus once on `results` and `lobby` transitions/broadcasts. |
 | `flags` | `flags` | full flag list replacement (roster count change / phase tweak). |
 | `flagDown` | `id`, `by`, `name`, `points`, `value`, `bonus`, `x`, `y`, `streak`, `trailing`, `next` (new flag object) | a flag was uncovered. Remove `id`; after ~1.2 s add `next`. If `by === youId`, client adds `points` to its spendable balance. |
 | `flagSpawn` | `flag` | extra flag appearing (reconcile). |
 | `stroke` | `from`, `x0,y0,x1,y1,r,hold,kind` | another player's stroke, for local grid replay. Never echoed to its sender. |
-| `moves` | `players:[{id,x,y,down,skin}]` | every 100 ms, all connected players' latest shovel state. |
+| `emote` | `from`, `key` | accepted emote from a player, sent to every connected client that has said hello (including the sender). |
+| `moves` | `players:[{id,x,y,down,skin,look}]` | every 100 ms, all connected players' latest shovel state. |
 | `pong` | `ts`, `now` | reply to `ping`. Client uses `now` vs local clock for offset. |
-| `error` | `code` | e.g. `full` (30 players), then socket closes. |
+| `error` | `code` | e.g. `full` (30 players) or `late` (running with `lateJoin=false`), then socket closes. |
 
 Flag object: `{ id, x, y, rot, v, bonus }` (`v` = 1..3 points before multipliers, `bonus` = golden last-call flag).
 
 Public player list entries (`welcome`, `session`, `roster`, `clock`):
-`{ id, name, color, skin, score, streak, finds, golden, bestStreak }`.
+`{ id, name, color, skin, look, score, streak, finds, golden, bestStreak, plowed }`.
+
+## Typed duration, phases & results length
+
+- Durations are typed in minutes from 1 to 120 in 0.1-minute (6 s) steps:
+  `DURATION_MIN_SEC=60`, `DURATION_MAX_SEC=7200`, `DURATION_STEP_SEC=6`, default
+  `DURATION_DEFAULT_SEC=1200` (20 min). `clampDurationSec(v)` returns `1200` for non-finite or
+  non-number input, clamps `v` to 60..7200, rounds to the nearest 6 s
+  (`Math.round(v/6)*6`), and clamps again. `SESSION_SECONDS=3600` remains as the legacy
+  60-minute default for helpers called without a duration.
+- `phasesForDuration(durationSec)` scales the five phases (same `id`/`name`/`mult`/`lantern`/
+  `desc` as `PHASES`; flag layout unchanged) with base shares day 10, dusk 12, night 13,
+  whiteout 15, lastcall 10 of 60. For durations >= 720 s, Last Call is
+  `max(prop, 120)` seconds and the remainder is split by shares 10/12/13/15; durations
+  < 720 s split purely proportionally. Boundaries are whole seconds, contiguous, start at 0,
+  end at the duration, and every phase is >= 1 s. Example: 20 min ->
+  boundaries `0, 200, 440, 700, 1000, 1200` (lengths `200, 240, 260, 300, 200`).
+- `phaseForElapsed(elapsedSec, durationSec = SESSION_SECONDS)` clamps duration and elapsed and
+  returns `{ ...phase, elapsed, remaining }`; the last phase is returned at the very end.
+  `phaseForRemaining(remainingSec, durationSec = SESSION_SECONDS)` maps remaining seconds
+  through the same helper. `PHASES` stays the unchanged 60-minute table.
+- Results screen length: `resultsSecondsFor(durationSec)` is linear 15 -> 30 s over 1..60
+  minutes (clamped 15..30, rounded to whole seconds: 15 s at 1 min, 20 s at the 20-minute
+  default, 30 s at 60+ min). `RESULTS_SECONDS=45` remains as a legacy constant.
+- Room settings (`durationSec`, `lateJoin`, `catchup`; plus ephemeral `votes`) live in room
+  state; `serialize()` persists `durationSec`, `lateJoin`, `catchup`; `welcome`, `session`
+  and `clock` include them.
 
 ## Scoring (server-authoritative)
 
@@ -68,7 +109,7 @@ For each flag found by player `P`:
 
 1. `streak = (now - P.lastFindAt <= STREAK_WINDOW_MS) ? P.streak + 1 : 1`
 2. `trailing = players.length >= 2 && P.score < median(all scores)`
-3. `phase = phaseForElapsed((now - startedAt) / 1000)`
+3. `phase = phaseForElapsed((now - startedAt) / 1000, room.durationSec)`
 4. `points = findPoints({ value: flag.v, phaseMult: phase.mult, effLevel: P.eff, streak, trailing })`
 5. `P.score += points; P.streak = streak; P.lastFindAt = now; P.finds += 1;
    if (flag.bonus) P.golden += 1; if (streak > P.bestStreak) P.bestStreak = streak`
@@ -76,29 +117,60 @@ For each flag found by player `P`:
    (excluding the flag being replaced), new monotonically increasing `id`, and broadcast `flagDown`
    with `next` = the replacement.
 
+Scoring constants (`js/rules.js`): `BASE_POINTS=3000`, `EFF_STEP=0.25`, `EFF_MAX_LEVEL=10`,
+`MULT_SOFT_CAP=2`, `MULT_HARD_CAP=8`, `SOFT_DR_FACTOR=0.5`, `TRAILING_BONUS=1.25`,
+`STREAK_STEP=0.15`, `STREAK_CAP=5`, `CATCHUP_SHARE=0.2`. `CHEAT_CODE` and `CHEAT_REWARD`
+are removed from `rules.js` (the `bonus` message still accepts any local bonus 0..500).
+
+```js
+v = clamp(Math.round(value) || 1, 1, 3)
+base = v * BASE_POINTS                                   // 3000 per flag value point
+effMult = 1 + EFF_STEP * clamp(effLevel | 0, 0, EFF_MAX_LEVEL) // additive, max 3.5x
+raw = phaseMult * effMult * streakMultiplier(streak) * (trailing ? TRAILING_BONUS : 1)
+dr = raw > MULT_SOFT_CAP
+  ? MULT_SOFT_CAP + (raw - MULT_SOFT_CAP) * SOFT_DR_FACTOR // soft DR past 2x, half slope
+  : raw
+finalMult = Math.min(dr, MULT_HARD_CAP)                  // hard cap 8x
+points = Math.max(1, Math.round(base * finalMult))
+budget = findBudget(points) = Math.max(1, Math.round(points / 1000)) // spendable ◆ per find
+```
+
+`eff` is additive, not exponential. Calibration: a typical active 20-minute round lands around
+500k-2M points; an outstanding round lands near 4M; a single find is capped at
+`3 * BASE_POINTS * MULT_HARD_CAP = 72,000` points.
+
 Snow grid advancement: `advanceSnow(room.grid, dt)` in `tick(now)` (dt capped at 0.5 s).
 Flags never re-bury; cleared snow re-covers via `advanceSnow`.
 
 ## Session lifecycle
 
-- `lobby`: waiting. First connected player is host. Flags empty. Snow grid full.
-- `start` (host) or auto after results: `sessionId++`, `status='running'`,
-  `startedAt = now`, `endsAt = now + SESSION_SECONDS*1000`, reset every player's
-  `score/streak/lastFindAt/finds/golden/bestStreak/eff/shovel`, `resetSnow(grid)`, spawn
-  `flagTarget(players, 'day')` flags, broadcast `session`.
-- Running: every 1 s `clock`; on phase change broadcast `phase` + reconcile flag count to
-  `flagTarget(players, phase.id)` (adding/removing flags, broadcast `flags` when changed);
-  at `now >= endsAt` or on host `end`: `status='results'`,
-  `resultsUntil = now + RESULTS_SECONDS*1000` (45 s), broadcast `session` with status
-  `results` and full players (sorted copy is fine) plus a `clock`.
-- `results`: at `now >= resultsUntil`, auto-start the next hour (`startSession(now)`).
-  Host `start` also starts immediately.
-- Joining while `running`: if elapsed >= 3 s and leader score > 0,
-  `grant = floor(leaderScore * CATCHUP_SHARE)` added to the joiner's `score`, included in `welcome`.
-  `hello` during `running` also triggers flag count reconciliation.
+- `lobby`: waiting. First connected player is host. Flags empty. Snow grid full. Host can set
+  `duration`/`settings`; any connected player can `vote` for a duration.
+- `start` (host, from `lobby` or `results`; never automatic): `sessionId++`, `status='running'`,
+  `startedAt = now`, `endsAt = now + durationSec*1000`, reset every player's
+  `score/streak/lastFindAt/finds/golden/bestStreak/plowed/eff/shovel`, clear votes, `resetSnow(grid)`,
+  spawn `flagTarget(players, 'day')` flags, broadcast `session`.
+- Running: every 1 s `clock`; phases use `phaseForElapsed(elapsedSec, durationSec)`. On phase
+  change broadcast `phase` + reconcile flag count to `flagTarget(players, phase.id)`
+  (adding/removing flags, broadcast `flags` when changed). At `now >= endsAt` or on host
+  `end`: `status='results'`, `resultsUntil = now + resultsSecondsFor(durationSec)*1000`,
+  clear flags and phase, broadcast `session` with status `results` and full players plus a
+  `clock`.
+- `results`: persists until the host sends `start` (next session, same `durationSec` and
+  settings) or `lobby`. There is no auto-rollover; `resultsUntil` is informational and tick
+  never starts or resets anything while in results. Host `lobby`: `status='lobby'`,
+  `startedAt=endsAt=resultsUntil=0`, `phase=null`, `flags=[]`, `resetSnow(grid)`, reset every
+  player's per-round fields (`score/streak/lastFindAt/finds/golden/bestStreak/plowed/eff/shovel`)
+  keeping players, clear votes, broadcast `session` (status `lobby`) and `clock`.
+- Joining while `running`: if `lateJoin === false`, reply `{t:'error', code:'late'}`, delete
+  the pending client and do not add a player. Otherwise, if `catchup === true`, elapsed >= 3 s
+  and leader score > 0, `grant = floor(leaderScore * CATCHUP_SHARE)` (20%) is added to the
+  joiner's `score` and included in `welcome`; otherwise `grant = 0`. `lateJoin` defaults to
+  `true`; `catchup` defaults to `false`. `hello` during `running` also triggers flag count
+  reconciliation.
 - When the last player disconnects while `lobby`/`results`/`running`: reset room to a fresh
-  `lobby` (empty flags, grid reset, sessionId stays or bumps — bump it so the next joiner
-  never inherits stale state).
+  `lobby` (empty flags, grid reset, votes cleared, `sessionId` bumped so the next joiner never
+  inherits stale state). Room `durationSec`/`lateJoin`/`catchup` persist across fresh lobbies.
 
 ## Room engine API (`js/room.js`)
 
@@ -122,16 +194,23 @@ export class Room {
 - `onDirty()` is called whenever persisted state changes (session transitions, roster changes,
   periodically if desired). DO can persist on a throttle.
 - `now` is injected for deterministic tests; `tick()` and message handling use it.
-- On `snapshot` restore: if `snapshot.status === 'running'` and `now < endsAt`, resume the
-  session with the saved players/flags/scores (snow grid starts fresh). If the saved session
-  already expired, move to `results` (or fresh lobby if `now > resultsUntil`). If
-  `status === 'lobby'`, restore an empty lobby (no players — sockets are gone).
+- On `snapshot` restore: `durationSec` is restored with `clampDurationSec`; `lateJoin`/`catchup`
+  must be booleans (defaults `true`/`false`). If `snapshot.status === 'running'` and
+  `now < endsAt`, resume the session with the saved players/flags/scores and the
+  duration-scaled phase (snow grid starts fresh). If a running snapshot is already past
+  `endsAt` and players remain, restore it as `results` with
+  `resultsUntil = endedAt + resultsSecondsFor(durationSec)*1000`. A `results` snapshot with
+  players > 0 is always restored as `results` regardless of `resultsUntil` (no expiry
+  fallback). Otherwise (no players / invalid times), fall back to a fresh lobby with bumped
+  `sessionId`. If `status === 'lobby'`, restore an empty lobby (no players — sockets are gone),
+  keeping `sessionId` and room settings.
 - The engine must never throw on bad client input; wrap risky parsing in guards.
 - Nobody reconnects to an existing player record; each WebSocket gets a fresh player id
   (`p1`, `p2`, ... monotonic from snapshot or random-suffixed). Player ids only need to be
   unique within the room lifetime.
-- Player cap: `MAX_PLAYERS` (30). A `hello` beyond the cap gets `{t:'error', code:'full'}`
-  and `removeClient` cleans it up.
+- Player cap: `MAX_PLAYERS` (30). A `hello` beyond the cap gets `{t:'error', code:'full'}`.
+  While `running` with `lateJoin === false`, a `hello` gets `{t:'error', code:'late'}`. Either
+  way the pending client is deleted and no player is added.
 - Colors: assign `PLAYER_COLORS[(index) % PLAYER_COLORS.length]` from the join order,
   preferring the requested color from `hello` if it is in the palette and not already taken
   by a connected player.
@@ -185,7 +264,9 @@ new_sqlite_classes = ["RoomDO"]
 `.assetsignore` excludes `worker/`, `.git/`, `test/`, `node_modules/`, `wrangler.toml`,
 `package*.json`, `README*.md`, `docs/`, `mcp-fix/`, `.assetsignore`.
 
-Tests (`test/room.test.mjs`, run with `node --test test/`) must cover: hello/welcome, player cap,
-host start, flag find scoring with streak/phase/trailing, plow stroke, flag replacement/respawn,
-phase transition + last-call flags, results and auto-rollover, late-join catch-up grant,
-disconnect of host, serialize/restore.
+Tests (`test/room.test.mjs`, run with `node --test "test/*.test.mjs"`) must cover:
+hello/welcome, player cap, host start, flag find scoring with streak/phase/trailing,
+plow stroke, flag replacement/respawn, phase transition + last-call flags, typed duration /
+phase scaling / results scaling, `duration` / `vote` / `settings` / `lobby` controls,
+late-join gate and catch-up grant, results persistence without auto-rollover, disconnect of
+host, serialize/restore, and scoring calibration bounds.
