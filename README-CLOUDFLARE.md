@@ -38,7 +38,7 @@ npx wrangler deploy
 
 `npx` fetches wrangler on demand, so this works straight from a fresh clone
 without `npm install`. Wrangler bundles `worker/src/index.js` together with
-`../../js/room.js`, `../../js/rules.js` and `../../js/hubnet.js`. First deploy
+`../../js/room.js`, `../../js/rules.js`, `../../js/tech.js` and `../../js/hubnet.js`. First deploy
 creates the `RoomDO` (`v1`) and `HubDO` (`v2`) Durable Object classes
 (SQLite-backed).
 
@@ -117,9 +117,5 @@ restoration and Frost cosmetics all still work). Online Standard rooms and the
 shared village only exist on the Cloudflare URL (or a local `wrangler dev`
 server). From a static host, `?hubserver=wss://<your-worker>/hub-ws` points the
 hub at a deployed Worker if you want shared presence without moving the site.
-
----
-
-Done by CorbinPlayz — github.com/ViktorDas1/SnowGame
 
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->

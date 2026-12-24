@@ -1,7 +1,7 @@
 # Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
-# Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 worker/
 .git/
+.wrangler/
 test/
 node_modules/
 wrangler.toml

@@ -28,8 +28,4 @@ no attribution required), trimmed and re-encoded to mono 24 kHz / 80 kbps MP3:
 | `plow-loop.mp3` | "Truck engine idle loops" (Pixabay), trimmed and loop-crossfaded |
 | `found.mp3`, `crate.mp3`, `coin.mp3`, `bell.mp3`, `whoosh.mp3`, `swoosh.mp3`, `fanfare.mp3` | Pixabay sound effects |
 
----
-
-Snow Shovel game code and design — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame). Audio remains credited to its original creators above.
-
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->

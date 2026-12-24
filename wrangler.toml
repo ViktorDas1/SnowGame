@@ -1,5 +1,4 @@
 # Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
-# Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 name = "snowgame"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
