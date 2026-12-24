@@ -556,20 +556,25 @@ export function duplicateFrost(rarity) {
   return Object.prototype.hasOwnProperty.call(table, rarity) ? table[rarity] : table.common;
 }
 
+// Effective drop odds: weights normalised across rarities that actually have
+// crate items (legendary/mythic weights never silently inflate epic).
+export function crateOdds() {
+  const total = RARITY_KEYS.reduce((sum, key) => sum + (CRATE_POOLS.has(key) ? RARITIES[key].weight : 0), 0);
+  const out = {};
+  for (const key of RARITY_KEYS) if (CRATE_POOLS.has(key) && total > 0) out[key] = RARITIES[key].weight / total;
+  return out;
+}
+
 export function rollCrate(rand = Math.random) {
-  let pick = rand() * 100;
-  let rarity = RARITY_KEYS[RARITY_KEYS.length - 1];
-  for (const key of RARITY_KEYS) {
+  const keys = RARITY_KEYS.filter((key) => CRATE_POOLS.has(key));
+  const total = keys.reduce((sum, key) => sum + RARITIES[key].weight, 0);
+  let pick = rand() * total;
+  let rarity = keys[keys.length - 1];
+  for (const key of keys) {
     pick -= RARITIES[key].weight;
     if (pick < 0) { rarity = key; break; }
   }
-  // Fall back to the nearest lower rarity that actually has crate drops.
-  let level = RARITY_KEYS.indexOf(rarity);
-  let pool = CRATE_POOLS.get(rarity);
-  while (!pool && level > 0) {
-    level -= 1;
-    pool = CRATE_POOLS.get(RARITY_KEYS[level]);
-  }
+  const pool = CRATE_POOLS.get(rarity) || CRATE_POOLS.get('common');
   const index = Math.min(pool.length - 1, Math.max(0, Math.floor(rand() * pool.length)));
   const entry = pool[index];
   return { kind: entry.kind, id: entry.id, rarity: entry.rarity };

@@ -343,6 +343,20 @@ test('rollCrate is deterministic with a seeded PRNG and always returns a valid d
   }
 });
 
+test('crateOdds normalises only rarities that have crate drops', async () => {
+  const C = await import('../js/cosmetics.js');
+  const odds = C.crateOdds();
+  assert.deepEqual(Object.keys(odds).sort(), ['common', 'epic', 'rare']);
+  const sum = Object.values(odds).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-12);
+  assert.ok(odds.common > 0.6 && odds.rare > 0.25 && odds.epic > 0.09 && odds.epic < 0.12);
+  // 400 seeded drops land in the expected proportions (epic ~10%, not inflated)
+  let epic = 0;
+  const rand = (() => { let seed = 99; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; })();
+  for (let i = 0; i < 2000; i++) if (C.rollCrate(rand).rarity === 'epic') epic++;
+  assert.ok(epic > 140 && epic < 280, `epic ${epic}`);
+});
+
 test('rollCrate falls back to a lower rarity when the rolled one has no crate drops', () => {
   // 0.9999 lands in the mythic slice; crate drops top out at epic.
   const top = rollCrate(() => 0.9999);

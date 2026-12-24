@@ -463,9 +463,9 @@ export const HIDDEN_QUESTS = [
   },
   {
     id: 'h_cartel_change', title: 'Cartel Pocket Change',
-    hint: 'Thirty odd coins and the Maple Cartel will notice you noticed.',
+    hint: 'Twenty odd coins and the Maple Cartel will notice you noticed.',
     discover: { on: 'odd_coin' },
-    goal: { type: 'counter', stat: 'coinsFound', target: 30, label: 'Find 30 odd coins' },
+    goal: { type: 'counter', stat: 'coinsFound', target: 20, label: 'Find 20 odd coins' },
     rewards: { frost: 55, xp: 130 },
   },
   {
@@ -737,7 +737,7 @@ export const MILESTONES = [
   { id: 'm_warm_hands', title: 'Warm Hands', desc: 'Reach a ×2 multiplier in one round.', stat: 'bestMultiplier', target: 2, reward: { frost: 10, xp: 30 } },
   { id: 'm_hot_streak', title: 'Hot Streak', desc: 'Reach a ×4 multiplier in one round.', stat: 'bestMultiplier', target: 4, reward: { frost: 25, xp: 75 } },
   { id: 'm_maximum_maple', title: 'Maximum Maple', desc: 'Reach a ×6 multiplier in one round.', stat: 'bestMultiplier', target: 6, reward: { frost: 50, xp: 150, title: 'blizzard_whisperer' } },
-  { id: 'm_part_time_archivist', title: 'Part-Time Archivist', desc: 'Find 50 Caretaker notes.', stat: 'notesFound', target: 50, reward: { frost: 35, xp: 100 } },
+  { id: 'm_part_time_archivist', title: 'Part-Time Archivist', desc: 'Find 40 Caretaker notes.', stat: 'notesFound', target: 40, reward: { frost: 35, xp: 100 } },
   { id: 'm_monumental', title: 'Monumental Effort', desc: 'See 8 different monuments.', stat: 'monumentsSeen', target: 8, reward: { frost: 30, xp: 100 } },
   { id: 'm_ledger_regular', title: 'Ledger Regular', desc: 'Complete 50 quests.', stat: 'questsDone', target: 50, reward: { frost: 35, xp: 110 } },
   { id: 'm_caretakers_understudy', title: "Caretaker's Understudy", desc: 'Complete 200 quests.', stat: 'questsDone', target: 200, reward: { frost: 70, xp: 220, title: 'frette_certified' } },
@@ -836,6 +836,12 @@ export const EVENTS = {
   vehicleOwned: (id) => ({ type: 'stat', stat: 'vehiclesOwned', distinct: id }),
   bestMultiplier: (value) => ({ type: 'stat', stat: 'bestMultiplier', value }),
   bestStreak: (value) => ({ type: 'stat', stat: 'bestStreak', value }),
+  poutineEaten: (n = 1) => ({ type: 'stat', stat: 'poutineEaten', add: n }),
+  taffyRolled: (n = 1) => ({ type: 'stat', stat: 'taffyRolled', add: n }),
+  tourtiereSlice: (n = 1) => ({ type: 'stat', stat: 'tourtiereSlices', add: n }),
+  selfieTaken: (n = 1) => ({ type: 'stat', stat: 'selfiesTaken', add: n }),
+  hydroOutage: (n = 1) => ({ type: 'stat', stat: 'hydroOutages', add: n }),
+  hockeyGoal: (n = 1) => ({ type: 'stat', stat: 'hockeyGoals', add: n }),
   noteFound: (id, biome) => ({
     type: 'note_found',
     ...(id ? { id } : {}),
@@ -873,6 +879,9 @@ const COMPANION_MAPS = {
   vehiclesOwned: 'vehicles',
 };
 
+// Map stats that can be counted "this cycle" for daily/weekly distinct goals.
+const CYCLE_MAP_STATS = new Set(['biomes', 'buildings', 'vehicles', 'monuments', 'npcs', 'questTags']);
+
 const DISCOVER_EVENTS = new Set(['note_found', 'odd_coin', 'monument', 'npc', 'biome']);
 
 function toDate(value) {
@@ -880,7 +889,9 @@ function toDate(value) {
   if (typeof value === 'number') return new Date(value);
   if (typeof value === 'string') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-    if (m) return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+    // Calendar dates are interpreted in local time so dateKey('2026-12-23')
+    // always round-trips to '2026-12-23' regardless of the machine's zone.
+    if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   }
   return new Date(value);
 }
@@ -949,47 +960,84 @@ function goalDone(stats, goal) {
   return goalProgress(stats, goal) >= goalTarget(goal);
 }
 
+function markCycleSeen(next, stat, key) {
+  if (!key || !CYCLE_MAP_STATS.has(stat)) return;
+  for (const cycle of [next.daily, next.weekly]) {
+    if (!cycle || !cycle.seen) continue;
+    if (!cycle.seen[stat] || typeof cycle.seen[stat] !== 'object') cycle.seen[stat] = {};
+    cycle.seen[stat][key] = 1;
+  }
+}
+
+// Progress of a daily/weekly goal measured only since the cycle began.
+function cycleGoalProgress(stats, cycle, goal) {
+  const counts = cycle && cycle.counts ? cycle.counts : {};
+  const seen = cycle && cycle.seen ? cycle.seen : {};
+  const seenCount = (k) => (seen[k] ? Object.keys(seen[k]).length : 0);
+  if (goal.type === 'counter') {
+    if (CYCLE_MAP_STATS.has(goal.stat)) return Math.min(goal.target, seenCount(goal.stat));
+    const base = Number(counts[goal.stat]) || 0;
+    return Math.min(goal.target, Math.max(0, statNumber(stats, goal.stat) - base));
+  }
+  if (goal.type === 'distinct') {
+    const mapKey = CYCLE_MAP_STATS.has(goal.stat) ? goal.stat : (COMPANION_MAPS[goal.stat] || null);
+    const n = mapKey ? seenCount(mapKey) : Math.max(0, statNumber(stats, goal.stat) - (Number(counts[goal.stat]) || 0));
+    return Math.min(goal.target, n);
+  }
+  if (goal.type === 'single') {
+    const base = Number(counts[goal.stat]) || 0;
+    return Math.min(goal.value, Math.max(0, statNumber(stats, goal.stat) - base));
+  }
+  return goalProgress(stats, goal);
+}
+
+// Returns the numeric amount actually added to the counter (0 when ignored/duplicate).
 function applyStatEvent(stats, event) {
   const stat = event.stat;
-  if (typeof stat !== 'string' || !(stat in STATS)) return;
+  if (typeof stat !== 'string' || !(stat in STATS)) return 0;
   const cur = stats[stat];
   const distinct = event.distinct;
   if (distinct != null && distinct !== '') {
     if (cur && typeof cur === 'object') {
+      if (cur[distinct]) return 0;
       cur[distinct] = 1;
-      return;
+      return 1;
     }
     const companion = COMPANION_MAPS[stat];
     if (companion && stats[companion] && typeof stats[companion] === 'object') {
-      if (stats[companion][distinct]) return; // same key already counted
+      if (stats[companion][distinct]) return 0; // same key already counted
       stats[companion][distinct] = 1;
     }
-    stats[stat] = (typeof cur === 'number' ? cur : 0) + (event.add ?? 1);
-    return;
+    const add = event.add ?? 1;
+    stats[stat] = (typeof cur === 'number' ? cur : 0) + add;
+    return add;
   }
   if (stat.startsWith('best') && typeof event.value === 'number') {
-    stats[stat] = Math.max(typeof cur === 'number' ? cur : 0, event.value);
-    return;
+    const prev = typeof cur === 'number' ? cur : 0;
+    stats[stat] = Math.max(prev, event.value);
+    return stats[stat] - prev;
   }
   const delta = event.add ?? event.value ?? 1;
-  stats[stat] = (typeof cur === 'number' ? cur : 0) + delta;
+  const prev = typeof cur === 'number' ? cur : 0;
+  stats[stat] = prev + delta;
+  return stats[stat] - prev;
 }
 
 // ── Date keys & deterministic rotation ──────────────────────────────────────
 
-/** 'YYYY-MM-DD' in UTC. Accepts a Date, timestamp, or date string. */
+/** 'YYYY-MM-DD' in local calendar time (matches the Today board / midnight reset). */
 export function dateKey(date = new Date()) {
   const d = toDate(date);
-  const y = d.getUTCFullYear();
-  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(d.getUTCDate()).padStart(2, '0');
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
   return `${y}-${m}-${day}`;
 }
 
-/** 'YYYY-Www' ISO week key in UTC. Accepts a Date, timestamp, or date string. */
+/** 'YYYY-Www' ISO week key for the local calendar date. */
 export function weekKey(date = new Date()) {
   const d = toDate(date);
-  const target = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const target = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
   const dayNum = target.getUTCDay() || 7; // Monday = 1 .. Sunday = 7
   target.setUTCDate(target.getUTCDate() + 4 - dayNum);
   const isoYear = target.getUTCFullYear();
@@ -1012,25 +1060,50 @@ export function weeklyFor(dateStr) {
 
 // ── State ───────────────────────────────────────────────────────────────────
 
+function dailyTemplatesForKey(key) {
+  return pickDistinct(DAILY_TEMPLATES, 3, hashString(`daily:${key}`));
+}
+
+function weeklyTemplatesForKey(key) {
+  return pickDistinct(WEEKLY_TEMPLATES, 5, hashString(`weekly:${key}`));
+}
+
+function numericBaselines(stats) {
+  const counts = {};
+  if (!stats || typeof stats !== 'object') return counts;
+  for (const k of Object.keys(STATS)) {
+    if (typeof STATS[k] === 'number') counts[k] = statNumber(stats, k);
+  }
+  return counts;
+}
+
+// counts = lifetime stat values at cycle start (progress = current - baseline)
+// seen   = map-stat keys first touched during this cycle.
+function freshCycle(kind, key, stats = null) {
+  const tpls = kind === 'daily' ? dailyTemplatesForKey(key) : weeklyTemplatesForKey(key);
+  return {
+    key,
+    entries: tpls.map((t) => ({ id: t.id, progress: 0, done: false })),
+    counts: numericBaselines(stats),
+    seen: {},
+    baselined: true,
+  };
+}
+
 export function makeState(now = new Date()) {
   const dk = dateKey(now);
   const wk = weekKey(now);
+  const stats = deepClone(STATS);
   return {
     storyDone: [],
     storyActive: null,
     side: {},
-    daily: {
-      key: dk,
-      entries: dailyFor(dk).map((t) => ({ id: t.id, progress: 0, done: false })),
-    },
-    weekly: {
-      key: wk,
-      entries: weeklyFor(dk).map((t) => ({ id: t.id, progress: 0, done: false })),
-    },
+    daily: freshCycle('daily', dk, stats),
+    weekly: freshCycle('weekly', wk, stats),
     hiddenFound: [],
     hiddenDone: [],
     hiddenProgress: {},
-    stats: deepClone(STATS),
+    stats,
     claimedMilestones: [],
     passXp: 0,
     passClaimed: [],
@@ -1038,24 +1111,146 @@ export function makeState(now = new Date()) {
   };
 }
 
+// ── State sanitising (corrupt / partial / legacy saves) ─────────────────────
+
+const HIDDEN_ID_SET = new Set(HIDDEN_QUESTS.map((h) => h.id));
+const MILESTONE_ID_SET = new Set(MILESTONES.map((m) => m.id));
+const PASS_TIER_SET = new Set(SNOW_PASS.map((t) => t.tier));
+const BAD_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
+function sanitizeStats(raw) {
+  const out = deepClone(STATS);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+  for (const k of Object.keys(STATS)) {
+    const def = STATS[k];
+    if (def && typeof def === 'object') {
+      const src = raw[k];
+      if (src && typeof src === 'object' && !Array.isArray(src)) {
+        for (const key of Object.keys(src)) {
+          if (BAD_KEYS.has(key)) continue;
+          if (src[key]) out[k][key] = 1;
+        }
+      }
+    } else {
+      const n = Number(raw[k]);
+      out[k] = Number.isFinite(n) && n > 0 ? n : 0;
+    }
+  }
+  // Keep the derived distinct counters consistent with their maps.
+  out.npcsMet = Object.keys(out.npcs).length;
+  out.monumentsSeen = Math.max(out.monumentsSeen, Object.keys(out.monuments).length);
+  out.buildingsRestored = Math.max(out.buildingsRestored, Object.keys(out.buildings).length);
+  out.vehiclesOwned = Math.max(out.vehiclesOwned, Object.keys(out.vehicles).length);
+  return out;
+}
+
+function sanitizeCycle(rawCycle, kind, fallbackKey) {
+  const validKey = rawCycle && typeof rawCycle === 'object' && typeof rawCycle.key === 'string' &&
+    (kind === 'daily' ? /^\d{4}-\d{2}-\d{2}$/.test(rawCycle.key) : /^\d{4}-W\d{2}$/.test(rawCycle.key));
+  const key = validKey ? rawCycle.key : fallbackKey;
+  const tpls = kind === 'daily' ? dailyTemplatesForKey(key) : weeklyTemplatesForKey(key);
+  const byId = new Map();
+  if (rawCycle && Array.isArray(rawCycle.entries)) {
+    for (const e of rawCycle.entries) if (e && typeof e.id === 'string') byId.set(e.id, e);
+  }
+  const entries = tpls.map((t) => {
+    const e = byId.get(t.id);
+    const target = t.goal.target || t.goal.value || 1;
+    const num = e ? Number(e.progress) : 0;
+    return {
+      id: t.id,
+      progress: Number.isFinite(num) ? Math.max(0, Math.min(target, Math.round(num))) : 0,
+      done: !!(e && e.done === true),
+    };
+  });
+  const counts = {};
+  if (rawCycle && rawCycle.counts && typeof rawCycle.counts === 'object' && !Array.isArray(rawCycle.counts)) {
+    for (const [stat, v] of Object.entries(rawCycle.counts)) {
+      if (!Object.hasOwn(STATS, stat) || typeof STATS[stat] !== 'number') continue;
+      const num = Number(v);
+      if (Number.isFinite(num) && num >= 0) counts[stat] = num;
+    }
+  }
+  const seen = {};
+  if (rawCycle && rawCycle.seen && typeof rawCycle.seen === 'object' && !Array.isArray(rawCycle.seen)) {
+    for (const [stat, m] of Object.entries(rawCycle.seen)) {
+      if (!CYCLE_MAP_STATS.has(stat) || !m || typeof m !== 'object' || Array.isArray(m)) continue;
+      const keep = {};
+      for (const k of Object.keys(m)) if (m[k] && !BAD_KEYS.has(k)) keep[k] = 1;
+      if (Object.keys(keep).length) seen[stat] = keep;
+    }
+  }
+  return { key, entries, counts, seen, baselined: !!(rawCycle && rawCycle.baselined === true) };
+}
+
+/** Pure: normalise any raw/partial/corrupt quest state into a valid state object. */
+export function sanitizeState(raw, now = new Date()) {
+  const base = makeState(now);
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+  const next = base;
+  if (Array.isArray(raw.storyDone)) {
+    next.storyDone = [...new Set(raw.storyDone.filter((id) => typeof id === 'string' && STORY_ID_SET.has(id)))];
+  }
+  if (typeof raw.storyActive === 'string' && STORY_ID_SET.has(raw.storyActive) && !next.storyDone.includes(raw.storyActive)) {
+    next.storyActive = raw.storyActive;
+  }
+  if (raw.side && typeof raw.side === 'object' && !Array.isArray(raw.side)) {
+    for (const [id, e] of Object.entries(raw.side)) {
+      if (!TEMPLATE_BY_ID[id] || !e || typeof e !== 'object') continue;
+      const target = TEMPLATE_BY_ID[id].goal.target || TEMPLATE_BY_ID[id].goal.value || 1;
+      const p = Number(e.progress);
+      next.side[id] = {
+        progress: Number.isFinite(p) ? Math.max(0, Math.min(target, p)) : 0,
+        done: e.done === true,
+        cycleKey: typeof e.cycleKey === 'string' ? e.cycleKey : null,
+      };
+    }
+  }
+  next.daily = sanitizeCycle(raw.daily, 'daily', base.daily.key);
+  next.weekly = sanitizeCycle(raw.weekly, 'weekly', base.weekly.key);
+  const found = Array.isArray(raw.hiddenFound) ? raw.hiddenFound.filter((id) => typeof id === 'string' && HIDDEN_ID_SET.has(id)) : [];
+  const done = Array.isArray(raw.hiddenDone) ? raw.hiddenDone.filter((id) => typeof id === 'string' && HIDDEN_ID_SET.has(id)) : [];
+  next.hiddenFound = [...new Set([...found, ...done])];
+  next.hiddenDone = [...new Set(done)];
+  if (raw.hiddenProgress && typeof raw.hiddenProgress === 'object' && !Array.isArray(raw.hiddenProgress)) {
+    for (const id of Object.keys(raw.hiddenProgress)) {
+      if (!HIDDEN_ID_SET.has(id)) continue;
+      const n = Number(raw.hiddenProgress[id]);
+      if (Number.isFinite(n) && n > 0) next.hiddenProgress[id] = n;
+    }
+  }
+  next.stats = sanitizeStats(raw.stats);
+  if (Array.isArray(raw.claimedMilestones)) {
+    next.claimedMilestones = [...new Set(raw.claimedMilestones.filter((id) => typeof id === 'string' && MILESTONE_ID_SET.has(id)))];
+  }
+  const xp = Number(raw.passXp);
+  next.passXp = Number.isFinite(xp) && xp > 0 ? Math.floor(xp) : 0;
+  if (Array.isArray(raw.passClaimed)) {
+    next.passClaimed = [...new Set(raw.passClaimed.map((t) => Number(t)).filter((t) => PASS_TIER_SET.has(t)))].sort((a, b) => a - b);
+  }
+  next.version = 1;
+  // Legacy or pre-baseline cycles start counting from the current totals so
+  // lifetime stats never auto-complete today's dailies/weeklies.
+  for (const kind of ['daily', 'weekly']) {
+    const cycle = next[kind];
+    if (!cycle.baselined) {
+      cycle.counts = numericBaselines(next.stats);
+      cycle.seen = {};
+      cycle.baselined = true;
+      cycle.entries = cycle.entries.map((e) => ({ ...e, progress: 0, done: false }));
+    }
+  }
+  return next;
+}
+
 /** Pure: rolls the daily/weekly entries when the date key changed. */
 export function ensureCycles(state, date = new Date()) {
-  const next = deepClone(state);
   const d = toDate(date);
+  const next = sanitizeState(state, d);
   const dk = dateKey(d);
   const wk = weekKey(d);
-  if (!next.daily || next.daily.key !== dk) {
-    next.daily = {
-      key: dk,
-      entries: dailyFor(dk).map((t) => ({ id: t.id, progress: 0, done: false })),
-    };
-  }
-  if (!next.weekly || next.weekly.key !== wk) {
-    next.weekly = {
-      key: wk,
-      entries: weeklyFor(dk).map((t) => ({ id: t.id, progress: 0, done: false })),
-    };
-  }
+  if (!next.daily || next.daily.key !== dk) next.daily = freshCycle('daily', dk, next.stats);
+  if (!next.weekly || next.weekly.key !== wk) next.weekly = freshCycle('weekly', wk, next.stats);
   return next;
 }
 
@@ -1109,21 +1304,30 @@ export function addPassXp(state, amount) {
 export function applyEvent(state, event) {
   const completed = [];
   const discovered = [];
-  if (!state || !event || typeof event.type !== 'string') {
+  if (!event || typeof event.type !== 'string') {
     return { state: deepClone(state), completed, discovered };
   }
-  const next = deepClone(state);
+  if (!state || typeof state !== 'object') {
+    return { state: deepClone(state), completed, discovered };
+  }
+  const next = sanitizeState(state);
   const stats = next.stats;
 
-  // 1. Record the event into stats.
+  // 1. Record the event into stats (and cycle-scoped seen maps).
   switch (event.type) {
     case 'note_found':
       stats.notesFound += 1;
-      if (event.biome) stats.biomes[event.biome] = 1;
+      if (event.biome) {
+        stats.biomes[event.biome] = 1;
+        markCycleSeen(next, 'biomes', event.biome);
+      }
       break;
     case 'odd_coin':
       stats.coinsFound += 1;
-      if (event.biome) stats.biomes[event.biome] = 1;
+      if (event.biome) {
+        stats.biomes[event.biome] = 1;
+        markCycleSeen(next, 'biomes', event.biome);
+      }
       break;
     case 'monument':
       if (event.ref) {
@@ -1131,23 +1335,38 @@ export function applyEvent(state, event) {
           stats.monuments[event.ref] = 1;
           stats.monumentsSeen += 1;
         }
+        markCycleSeen(next, 'monuments', event.ref);
       } else {
         stats.monumentsSeen += 1;
       }
       break;
     case 'npc':
-      if (event.ref) stats.npcs[event.ref] = 1;
+      if (event.ref) {
+        stats.npcs[event.ref] = 1;
+        markCycleSeen(next, 'npcs', event.ref);
+      }
       stats.npcsMet = Object.keys(stats.npcs).length;
       break;
     case 'biome':
-      if (event.biome) stats.biomes[event.biome] = 1;
+      if (event.biome) {
+        stats.biomes[event.biome] = 1;
+        markCycleSeen(next, 'biomes', event.biome);
+      }
       break;
     case 'quest_tag':
-      if (event.tag) stats.questTags[event.tag] = 1;
+      if (event.tag) {
+        stats.questTags[event.tag] = 1;
+        markCycleSeen(next, 'questTags', event.tag);
+      }
       break;
-    case 'stat':
+    case 'stat': {
       applyStatEvent(stats, event);
+      if (typeof event.stat === 'string' && event.distinct != null && event.distinct !== '') {
+        const mapKey = CYCLE_MAP_STATS.has(event.stat) ? event.stat : COMPANION_MAPS[event.stat];
+        if (mapKey) markCycleSeen(next, mapKey, event.distinct);
+      }
       break;
+    }
     default:
       break;
   }
@@ -1198,22 +1417,22 @@ export function applyEvent(state, event) {
       }
     }
 
-    // Daily / weekly / side template entries.
+    // Daily / weekly template entries use per-cycle progress (since cycle start).
     const scopes = [
-      ['daily', next.daily.entries],
-      ['weekly', next.weekly.entries],
+      ['daily', next.daily],
+      ['weekly', next.weekly],
     ];
-    for (const [scope, entries] of scopes) {
-      for (const entry of entries) {
+    for (const [scope, cycle] of scopes) {
+      for (const entry of cycle.entries) {
         if (entry.done) continue;
         const tpl = TEMPLATE_BY_ID[entry.id];
         if (!tpl) continue;
-        const p = goalProgress(stats, tpl.goal);
+        const p = cycleGoalProgress(stats, cycle, tpl.goal);
         if (p !== entry.progress) {
           entry.progress = p;
           changed = true;
         }
-        if (goalDone(stats, tpl.goal)) {
+        if (p >= goalTarget(tpl.goal)) {
           entry.progress = goalTarget(tpl.goal);
           entry.done = true;
           stats.questsDone += 1;

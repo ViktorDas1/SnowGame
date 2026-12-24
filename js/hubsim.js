@@ -8,6 +8,7 @@ import {
   TRAVEL_TIERS, VEHICLES, COIN_CACHES, HIDDEN_SPOTS, VILLAGE_CENTER, biomeAt,
   shovelSpeedMult,
 } from './village.js';
+import { passTierFor } from './quests.js';
 
 export const HUB_CELL = 16;
 export const HUB_COLS = Math.ceil(HUB_W / HUB_CELL); // 1000
@@ -304,7 +305,7 @@ export function travelInfo(save, x, y, nowMs = Date.now()) {
   const trailId = trail ? trail.trail.id : null;
   const boot = bootsMult(save.travelTier, perks);
 
-  if (save.snowmobile) {
+  if (save.snowmobile && save.snowmobileEquipped !== false) {
     const lvl = clamp(Math.round(fin(save.snowmobileLevel)), 0, 5);
     const vm = VEHICLES.snowmobile;
     const mult = (vm.baseSpeedMult + lvl * 0.15) * perks.vehicleSpeedMult * perks.travelMult;
@@ -352,8 +353,9 @@ export function buyTravelTier(save, questsState, nowMs = Date.now(), questComple
     }
   } else if (u.type === 'xp') {
     const xp = questsState ? fin(questsState.passXp) : 0;
-    const tierNum = questsState && questsState.passTier != null ? questsState.passTier : 0;
-    unlocked = tierNum >= fin(u.level, 15) || xp >= fin(u.level, 15) * 600;
+    const needed = fin(u.level, 15);
+    const tierNum = questsState && questsState.passTier != null ? fin(questsState.passTier) : passTierFor(xp);
+    unlocked = tierNum >= needed;
   }
   if (!unlocked) return { ok: false, reason: 'locked', unlock: u };
   save.travelTier = tier.tier;
@@ -363,13 +365,53 @@ export function buyTravelTier(save, questsState, nowMs = Date.now(), questComple
 export function buySled(save, sledId, nowMs = Date.now()) {
   const sled = VEHICLES.sleds.find((s) => s.id === sledId);
   if (!sled) return { ok: false, reason: 'unknown' };
-  if (save.sledId === sledId) return { ok: false, reason: 'owned' };
+  if (!Array.isArray(save.sledsOwned)) save.sledsOwned = [];
+  // While the snowmobile is equipped, don't charge for a sled that cannot be ridden.
+  if (save.snowmobile && save.snowmobileEquipped !== false) {
+    return { ok: false, reason: save.sledsOwned.includes(sledId) ? 'snowmobile' : 'snowmobile', sled };
+  }
+  if (save.sledsOwned.includes(sledId)) {
+    save.sledId = sledId; // already owned: switch to it for free
+    return { ok: false, reason: 'owned', sled };
+  }
   const perks = hubPerks(save, nowMs);
   const cost = applyDiscount(sled.price, perks);
   if (fin(save.euros) < cost) return { ok: false, reason: 'euros', cost };
   save.euros = fin(save.euros) - cost;
+  save.sledsOwned.push(sledId);
   save.sledId = sledId;
+  save.snowmobileEquipped = false;
   return { ok: true, sled, cost };
+}
+
+// Equip a previously bought sled (or null to put the sled away).
+export function equipSled(save, sledId) {
+  if (!save) return { ok: false, reason: 'unknown' };
+  if (sledId == null) { save.sledId = null; return { ok: true, sled: null }; }
+  const sled = VEHICLES.sleds.find((s) => s.id === sledId);
+  if (!sled) return { ok: false, reason: 'unknown' };
+  const owned = Array.isArray(save.sledsOwned) ? save.sledsOwned : [];
+  if (!owned.includes(sledId) && save.sledId !== sledId) return { ok: false, reason: 'not-owned' };
+  save.sledId = sledId;
+  save.snowmobileEquipped = false;
+  return { ok: true, sled };
+}
+
+// Pick the active mount: 'boots' (foot/skis), 'snowmobile' (if owned), or an owned sled id.
+export function equipMount(save, mountId) {
+  if (!save) return { ok: false, reason: 'unknown' };
+  if (mountId === 'boots' || mountId === 'skis') {
+    save.sledId = null;
+    save.snowmobileEquipped = false;
+    return { ok: true, mode: 'boots' };
+  }
+  if (mountId === 'snowmobile') {
+    if (!save.snowmobile) return { ok: false, reason: 'not-owned' };
+    save.snowmobileEquipped = true;
+    return { ok: true, mode: 'snowmobile' };
+  }
+  const res = equipSled(save, mountId);
+  return res.ok ? { ok: true, mode: 'sled' } : res;
 }
 
 export function snowmobileUpgradeCost(save, nowMs = Date.now()) {
@@ -390,8 +432,11 @@ export function buySnowmobileUpgrade(save, nowMs = Date.now()) {
 }
 
 // Free Play tech tree nodes cost euros (10x the standard ◆ cost), keep discount.
+// Deep tiers get a 20% Free Play rebate so the workshop sink fits the village.
 export function techEuroCost(node, nowMs, save) {
-  return applyDiscount((node && node.cost ? node.cost : 0) * 10, hubPerks(save, nowMs));
+  const raw = (node && node.cost ? node.cost : 0) * 10;
+  const tierFactor = node && node.tier >= 4 ? 0.8 : 1;
+  return applyDiscount(Math.round(raw * tierFactor), hubPerks(save, nowMs));
 }
 
 // ── Hidden spots, coin caches, daily board ──────────────────────────────────
@@ -402,10 +447,14 @@ export function hiddenSpotAt(x, y, radius = 46) {
 
 // Roll a golden coin cache per dig. `rand` = Math.random (or deterministic).
 export function rollCoinCache(rand = Math.random) {
+  // Cumulative thresholds so each cache has exactly its advertised 1/oneIn odds.
   const r = rand();
-  if (r * COIN_CACHES[2].oneIn < 1) return COIN_CACHES[2];
-  if (r * COIN_CACHES[1].oneIn < 1) return COIN_CACHES[1];
-  if (r * COIN_CACHES[0].oneIn < 1) return COIN_CACHES[0];
+  const p2 = 1 / COIN_CACHES[2].oneIn;
+  const p1 = 1 / COIN_CACHES[1].oneIn;
+  const p0 = 1 / COIN_CACHES[0].oneIn;
+  if (r < p2) return COIN_CACHES[2];
+  if (r < p2 + p1) return COIN_CACHES[1];
+  if (r < p2 + p1 + p0) return COIN_CACHES[0];
   return null;
 }
 
@@ -452,7 +501,7 @@ export function dailyLeaderboard(save, name = 'You', now = new Date()) {
     rows.push({ name: DAILY_REGULARS[i], euros, flags, quests, score: euros + flags * 15 + quests * 80, you: false });
   }
   rows.push({
-    name: String(name || 'You').slice(0, 24) || 'You',
+    name: String(name || 'You').trim().slice(0, 24) || 'You',
     euros: mine.euros,
     flags: mine.flags,
     quests: mine.quests,
@@ -474,7 +523,9 @@ export function newHubSave() {
     travelTier: 0,
     skis: false,
     sledId: null,
+    sledsOwned: [],
     snowmobile: false,
+    snowmobileEquipped: false,
     snowmobileLevel: 0,
     techOwned: [],
     buildings: {},

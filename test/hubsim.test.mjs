@@ -166,9 +166,12 @@ test('travelInfo: boots, skis on trails, sleds, snowmobile, perks', () => {
   assert.equal(sled.mode, 'sled');
   assert.ok(Math.abs(sled.mult - 1.55) < 1e-9);
 
-  // snowmobile overrides sled and levels up
+  // snowmobile only takes over once it is equipped; it overrides the sled and levels up
   save.snowmobile = true;
   save.snowmobileLevel = 2;
+  assert.equal(Hub.travelInfo(save, offTrail.x, offTrail.y, 0).mode, 'sled');
+  assert.equal(Hub.equipMount(save, 'snowmobile').ok, true);
+  assert.equal(save.snowmobileEquipped, true);
   const sm = Hub.travelInfo(save, offTrail.x, offTrail.y, 0);
   assert.equal(sm.mode, 'snowmobile');
   assert.ok(Math.abs(sm.mult - 2.7) < 1e-9);
@@ -178,9 +181,43 @@ test('travelInfo: boots, skis on trails, sleds, snowmobile, perks', () => {
   save.buildings = { rink: done, auberge: done };
   const sm2 = Hub.travelInfo(save, offTrail.x, offTrail.y, 1000);
   assert.ok(Math.abs(sm2.mult - 2.7 * 1.15 * 1.12) < 1e-9);
+  // switching back to skis clears both sled and snowmobile
+  assert.equal(Hub.equipMount(save, 'skis').ok, true);
+  assert.equal(save.sledId, null);
+  assert.equal(save.snowmobileEquipped, false);
   save.snowmobile = false; save.sledId = null; save.travelTier = 1; save.skis = false;
   const bootsPerk = Hub.travelInfo(save, offTrail.x, offTrail.y, 1000);
   assert.ok(Math.abs(bootsPerk.mult - 1.15 * 1.12) < 1e-9);
+});
+
+test('equipMount switches only to owned mounts; snowmobile blocks sled purchases', () => {
+  const save = Hub.newHubSave();
+  save.euros = 50000;
+  assert.equal(Hub.equipMount(save, 'wooden_sled').reason, 'not-owned');
+  assert.equal(Hub.equipMount(save, 'snowmobile').reason, 'not-owned');
+  assert.equal(Hub.equipMount(save, 'sled_bogus').reason, 'unknown');
+  assert.equal(Hub.buySled(save, 'wooden_sled', 0).ok, true);
+  assert.equal(save.sledId, 'wooden_sled');
+  assert.equal(Hub.travelInfo(save, 100, 100, 0).mode, 'sled');
+  // owning more than one sled lets you switch for free
+  assert.equal(Hub.buySled(save, 'racer_sled', 0).ok, true);
+  const switchBack = Hub.buySled(save, 'wooden_sled', 0);
+  assert.equal(switchBack.ok, false);
+  assert.equal(switchBack.reason, 'owned');
+  assert.equal(save.sledId, 'wooden_sled');
+  // snowmobile equipped blocks sled purchase/switch until put away
+  save.snowmobile = true;
+  save.snowmobileEquipped = true;
+  save.euros = 999999;
+  const blocked = Hub.buySled(save, 'golden_sled', 0);
+  assert.equal(blocked.ok, false);
+  assert.equal(blocked.reason, 'snowmobile');
+  assert.equal(save.euros, 999999);
+  assert.equal(Hub.equipMount(save, 'boots').ok, true);
+  assert.equal(save.snowmobileEquipped, false);
+  assert.equal(save.sledId, null);
+  assert.equal(Hub.buySled(save, 'golden_sled', 0).ok, true);
+  assert.equal(save.snowmobileEquipped, false);
 });
 
 test('buyTravelTier handles euro tiers, forge discount, quest gates and xp gates', () => {
@@ -339,6 +376,54 @@ test('hubSummary lists content counts and the spawn biome', () => {
   assert.equal(s.hiddenSpots, 72);
   assert.equal(s.fred.id, 'uncle_fred');
   assert.equal(s.biomeAt, 'village');
+});
+
+test('buySled keeps previously bought sleds and equipSled switches for free', () => {
+  const save = Hub.newHubSave();
+  save.euros = 100000;
+  assert.equal(Hub.buySled(save, 'wooden_sled', 0).ok, true);
+  assert.deepEqual(save.sledsOwned, ['wooden_sled']);
+  // buying a second sled keeps the first owned instead of destroying it
+  const second = Hub.buySled(save, 'racer_sled', 0);
+  assert.equal(second.ok, true);
+  assert.equal(save.sledId, 'racer_sled');
+  assert.deepEqual(save.sledsOwned, ['wooden_sled', 'racer_sled']);
+  const before = save.euros;
+  // re-selecting an owned sled is free
+  const back = Hub.buySled(save, 'wooden_sled', 0);
+  assert.equal(back.ok, false);
+  assert.equal(back.reason, 'owned');
+  assert.equal(save.sledId, 'wooden_sled');
+  assert.equal(save.euros, before);
+  assert.equal(Hub.equipSled(save, 'racer_sled').ok, true);
+  assert.equal(save.sledId, 'racer_sled');
+  assert.equal(Hub.equipSled(save, 'golden_sled').reason, 'not-owned');
+  assert.equal(Hub.equipSled(save, null).ok, true);
+  assert.equal(save.sledId, null);
+  assert.equal(Hub.travelInfo(save, 100, 100, 0).mode, 'boots');
+});
+
+test('techEuroCost applies the 20% deep-tier Free Play rebate; xp gate uses pass tiers', () => {
+  const save = Hub.newHubSave();
+  assert.equal(Hub.techEuroCost({ cost: 40, tier: 1 }, 0, save), 400);
+  assert.equal(Hub.techEuroCost({ cost: 330, tier: 4 }, 0, save), 2640);
+  assert.equal(Hub.techEuroCost({ cost: 560, tier: 5 }, 0, save), 4480);
+  const s = Hub.newHubSave();
+  s.travelTier = 3;
+  // passXp alone is converted through passTierFor (tier 15 = 2999 xp, tier 14 below)
+  assert.equal(Hub.buyTravelTier(s, { passXp: 2500 }, 0).reason, 'locked');
+  assert.equal(Hub.buyTravelTier(s, { passXp: 3000 }, 0).ok, true);
+  assert.equal(s.travelTier, 4);
+});
+
+test('dailyLeaderboard trims whitespace-only names to You', () => {
+  const save = Hub.newHubSave();
+  const day = new Date(2026, 11, 23, 15, 0, 0);
+  for (const name of ['   ', '', null, '\t\n']) {
+    const board = Hub.dailyLeaderboard(save, name, day);
+    assert.equal(board.rows.find((r) => r.you).name, 'You');
+  }
+  assert.equal(Hub.dailyLeaderboard(save, '  dj  ', day).rows.find((r) => r.you).name, 'dj');
 });
 
 test('applyDiscount is bounded and rounds', () => {
