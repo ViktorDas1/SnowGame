@@ -48,6 +48,7 @@ export class SnowNet {
     this.name = 'Shoveler';
     this.color = '';
     this.skin = 'classic';
+    this.look = null;
     this.hello = null;
     this.closedByUser = false;
     this.reconnectAttempts = 0;
@@ -67,6 +68,7 @@ export class SnowNet {
     this.name = profile.name;
     this.color = profile.color || '';
     this.skin = profile.skin || 'classic';
+    this.look = profile.look || null;
     this.closedByUser = false;
     const url = resolveServerUrl();
     if (url) {
@@ -101,7 +103,9 @@ export class SnowNet {
       if (this.ws !== ws) return;
       this.reconnectAttempts = 0;
       this._setStatus('online');
-      this._sendRaw({ t: 'hello', name: this.name, color: this.color, skin: this.skin });
+      const hello = { t: 'hello', name: this.name, color: this.color, skin: this.skin };
+      if (this.look) hello.look = this.look;
+      this._sendRaw(hello);
       this._startPing();
     };
     ws.onmessage = (ev) => {
@@ -183,7 +187,9 @@ export class SnowNet {
     this.room = room;
     room.addClient('local');
     this._setStatus('solo');
-    room.receive('local', { t: 'hello', name: this.name, color: this.color, skin: this.skin });
+    const hello = { t: 'hello', name: this.name, color: this.color, skin: this.skin };
+    if (this.look) hello.look = this.look;
+    room.receive('local', hello);
     this.timer = setInterval(() => {
       if (this.room !== room) return;
       try { room.tick(Date.now()); } catch (e) { console.error(e); }

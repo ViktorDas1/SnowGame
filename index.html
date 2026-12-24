@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Snow Shovel</title>
+<title>Shovel Snow</title>
 <meta name="description" content="Thick snow on a concrete slab. Drag the shovel to clear it." />
 <style>
   :root { --ink: #e8ecff; }
@@ -513,15 +513,97 @@
   .results-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .results-score { color: #ffd75e; font-variant-numeric: tabular-nums; }
   .results-sub { font-size: 10px; letter-spacing: 0.12em; color: rgba(232, 236, 255, 0.66); margin-top: 6px; line-height: 1.5; }
+  .lobby-toggles { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mode-btn.slim { width: auto; padding: 7px 12px; font-size: 9.5px; letter-spacing: 0.12em; }
+  .mode-btn.slim small { display: inline; margin: 0 0 0 6px; font-size: 9px; letter-spacing: 0.04em; }
+  .mode-btn.slim:disabled { opacity: 0.45; cursor: default; }
+  .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 12px; min-height: 96px; }
+  .podium-col { flex: 1; max-width: 120px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .podium-name { font-size: 10px; letter-spacing: 0.06em; color: #e8ecff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .podium-block { width: 100%; border-radius: 10px 10px 4px 4px; display: flex; align-items: flex-start; justify-content: center; padding-top: 6px; font: 700 16px ui-monospace, Consolas, monospace; color: #1a1206; }
+  .podium-col.p1 .podium-block { height: 68px; background: linear-gradient(180deg, #ffe27a, #d9a53a); }
+  .podium-col.p2 .podium-block { height: 50px; background: linear-gradient(180deg, #dfe8f5, #9fb0c9); }
+  .podium-col.p3 .podium-block { height: 38px; background: linear-gradient(180deg, #f0b98a, #b97c50); }
+  .podium-score { font-size: 9px; color: #ffd75e; font-variant-numeric: tabular-nums; }
+  .awards { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .award { font-size: 9.5px; letter-spacing: 0.05em; padding: 5px 9px; border-radius: 999px; background: rgba(255, 215, 94, 0.09); border: 1px solid rgba(255, 215, 94, 0.32); color: #e8ecff; }
+  .award b { color: #ffd75e; font-weight: 700; }
+  .award small { color: rgba(232, 236, 255, 0.6); margin-left: 4px; }
+  /* tech tree panel */
+  .shop-panel.tech-panel { width: min(96vw, 660px); }
+  .tech-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .tech-col { display: flex; flex-direction: column; gap: 6px; }
+  .tech-col-head { font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: #ffd75e; text-align: center; padding: 4px 0 2px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+  .tech-node {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    padding: 7px 8px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.045); color: #e8ecff; font: inherit; text-align: left;
+    cursor: pointer; transition: background 0.12s, border-color 0.12s, transform 0.1s;
+  }
+  .tech-node:hover { background: rgba(255, 255, 255, 0.1); transform: translateY(-1px); }
+  .tech-node .tech-tier { font-size: 8px; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(232, 236, 255, 0.45); }
+  .tech-node .tech-name { font-size: 9.5px; letter-spacing: 0.04em; line-height: 1.25; }
+  .tech-node .tech-cost { font-size: 8.5px; letter-spacing: 0.08em; color: #8fe3ff; margin-top: 2px; }
+  .tech-node.owned { border-color: rgba(143, 227, 255, 0.55); background: rgba(70, 130, 220, 0.24); }
+  .tech-node.owned .tech-cost { color: #9fe8ff; }
+  .tech-node.available { border-color: rgba(255, 215, 94, 0.5); }
+  .tech-node.available .tech-cost { color: #ffd75e; }
+  .tech-node.locked { opacity: 0.42; }
+  .tech-node.gated { opacity: 0.55; border-style: dashed; }
+  .tech-node.selected { box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8); }
+  .tech-card { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); min-height: 74px; }
+  .tech-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .tech-card-title { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+  .tech-card-state { font-size: 9px; letter-spacing: 0.1em; color: rgba(232, 236, 255, 0.6); white-space: nowrap; }
+  .tech-card-desc { margin-top: 5px; font-size: 10px; line-height: 1.45; color: rgba(232, 236, 255, 0.72); }
+  .tech-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .tech-card-req { font-size: 9px; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.55); line-height: 1.4; }
+  @media (max-width: 560px) {
+    .tech-node { padding: 6px 5px; }
+    .tech-node .tech-name { font-size: 8.5px; }
+  }
+  .lobby-duration-row { display: flex; gap: 8px; align-items: center; }
+  .lobby-duration-row .lobby-input { flex: 1; max-width: 130px; }
+  .dur-chip { font: inherit; font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.06); color: #e8ecff; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+  .dur-chip:hover { background: rgba(255, 255, 255, 0.14); }
+  .dur-chip b { color: #ffd75e; font-weight: 700; margin-left: 4px; }
+  .dur-chip.leading { border-color: rgba(255, 215, 94, 0.6); }
+  /* buttons: subtle hover lift + click press */
+  .lobby-btn, .shop-btn, .shop-open, .skin-btn, .mode-btn, .dur-chip { transition: filter 0.15s, transform 0.12s, background 0.15s, border-color 0.15s; }
+  .lobby-btn:hover:not(:disabled), .shop-btn:hover:not(:disabled), .dur-chip:hover:not(:disabled), .skin-btn:hover:not(:disabled), .mode-btn:hover:not(:disabled) { transform: translateY(-1px); }
+  .lobby-btn:active:not(:disabled), .shop-btn:active:not(:disabled), .dur-chip:active:not(:disabled), .skin-btn:active:not(:disabled), .mode-btn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+  /* wardrobe & Frost gallery */
+  .shop-panel.wardrobe-panel { width: min(94vw, 560px); }
+  .shop-points .frost-mark { color: #c08bff; }
+  .wardrobe-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .wardrobe-tab { font: inherit; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; padding: 6px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(255, 255, 255, 0.05); color: rgba(232, 236, 255, 0.75); cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+  .wardrobe-tab:hover { background: rgba(255, 255, 255, 0.12); }
+  .wardrobe-tab.on { background: rgba(120, 92, 240, 0.55); border-color: rgba(255, 255, 255, 0.7); color: #fff; }
+  .wardrobe-item { display: inline-flex; align-items: center; gap: 6px; }
+  .wardrobe-item .price { color: #c08bff; font-size: 9.5px; letter-spacing: 0.04em; }
+  .wardrobe-item .equipped { color: #ffd75e; font-size: 8.5px; letter-spacing: 0.1em; }
+  .wardrobe-item .swatch { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255, 255, 255, 0.5); }
+  .skin-btn.locked { opacity: 0.55; }
+  .crate-panel { width: min(92vw, 430px); text-align: center; }
+  .crate-reel { margin-top: 12px; padding: 16px 10px; border-radius: 14px; border: 2px solid rgba(255, 215, 94, 0.6); background: linear-gradient(180deg, rgba(60, 40, 10, 0.55), rgba(20, 16, 34, 0.75)); font-size: 15px; letter-spacing: 0.16em; text-transform: uppercase; color: #ffe9a8; overflow: hidden; white-space: nowrap; }
+  .crate-reel.spinning { animation: crateShake 0.09s linear infinite; }
+  @keyframes crateShake { 0% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 100% { transform: translateX(-2px); } }
+  .crate-reel .rare { color: #5ec8ff; } .crate-reel .epic { color: #c08bff; } .crate-reel .legendary { color: #ffd75e; } .crate-reel .mythic { color: #ff7bc8; }
+  .crate-result { min-height: 22px; margin-top: 10px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #fff; }
+  .crate-result small { display: block; margin-top: 4px; font-size: 9.5px; letter-spacing: 0.08em; color: rgba(232, 236, 255, 0.65); }
+  /* emote bubble + hint */
+  .emote-hint { position: fixed; right: clamp(16px, 3vw, 32px); bottom: clamp(20px, 3vw, 30px); z-index: 3; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 236, 255, 0.62); background: rgba(10, 14, 32, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); padding: 5px 10px; border-radius: 999px; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+  @media (max-width: 760px) { .emote-hint { display: none; } }
 </style>
 </head>
 <body>
-  <canvas id="sky" aria-label="Thick snow on concrete. Drag the shovel to clear the snow."></canvas>
+  <canvas id="sky" aria-label="Thick snow on concrete. Drag the shovel to clear the snow." style="cursor:none"></canvas>
   <div class="vignette"></div>
   <div class="hud-left">
-    <div class="points score" id="scorePill" title="Session score: total points earned this hour"><span class="star">★</span> <span id="score">0</span></div>
-    <div class="points bank" id="bankPill" title="Balance: points you can spend in the shop"><span class="bank-mark">◆</span> <span id="points">0</span></div>
-    <button id="shopBtn" class="shop-open" type="button" aria-haspopup="dialog">shop</button>
+    <div class="points score" id="scorePill" title="Round score ★ — only the score counts on the leaderboard"><span class="star">★</span> <span id="score">0</span></div>
+    <div class="points bank" id="bankPill" title="Budget ◆ — earned from finds, spent in the tech tree, resets each round"><span class="bank-mark">◆</span> <span id="points">0</span></div>
+    <button id="shopBtn" class="shop-open" type="button" aria-haspopup="dialog">tech tree</button>
+    <button id="plowBtn" class="shop-open" type="button" hidden title="Call the snow plow (P)">plow</button>
   </div>
   <div class="phase-hud" id="phaseHud">
     <div class="phase-top">
@@ -539,14 +621,15 @@
   <div class="prompt" id="prompt">dig the flags out of the snow</div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <div class="sweep-hint" id="sweepHint" hidden>press e to sweep 3x the area of the shovel</div>
+  <div class="emote-hint" id="emoteHint">1–8 emotes · hold click to dig</div>
   <div class="hint" id="hint">mouse steers the shovel · hold click to dig · E sweep</div>
 
   <!-- starting lobby / connect overlay -->
   <div id="lobby" class="shop-wrap lobby-wrap" hidden>
-    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Snow Shovel lobby">
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Shovel Snow lobby">
       <div class="shop-head">
         <div>
-          <div class="lobby-title">snow shovel</div>
+          <div class="lobby-title">Shovel Snow</div>
           <div class="lobby-sub" id="lobbySub">one hour · free-for-all · every shoveler for themselves</div>
         </div>
       </div>
@@ -568,10 +651,10 @@
         <div class="lobby-note" id="lobbyModeNote"></div>
         <div class="lobby-controls">
           <b>goal:</b> dig snow away to uncover flags (55% cleared = found).<br>
-          <b>hints:</b> buried flags and crates leave a faint dimple and an occasional glint in the snow — look closely.<br>
+          <b>hints:</b> buried flags pulse faintly under the snow — look for the glow through the snow, never on top of it.<br>
           <b>map:</b> 3-point plaza in the centre, 2-point inner ring, 1-point outer snow — the labels painted on the concrete say which.<br>
-          <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags).<br>
-          <b>catch-up:</b> join late and you start with 40% of the leader's score.<br>
+          <b>phases:</b> day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags), scaled to the round length.<br>
+          <b>catch-up:</b> off by default — the host can switch on a 20% late-join bonus in host settings.<br>
           <b>controls:</b> mouse or keyboard steering — switch in settings (top right).
         </div>
       </div>
@@ -588,57 +671,89 @@
           <span class="lobby-label" id="lobbyPlayersLabel">in the room</span>
           <div class="lobby-players" id="lobbyPlayers"></div>
         </div>
-        <button id="startBtn" class="lobby-btn gold wide" type="button">start the hour</button>
+        <div class="lobby-section">
+          <span class="lobby-label">round length · <span id="durationView">20 min</span></span>
+          <div class="lobby-row lobby-duration-row" id="durationHostRow">
+            <input id="durationInput" class="lobby-input" type="number" min="1" max="120" step="0.1" inputmode="decimal" placeholder="20" aria-label="Round length in minutes" />
+            <button id="durationSetBtn" class="lobby-btn ghost" type="button" style="padding:9px 13px;font-size:10px;letter-spacing:0.12em">set length</button>
+          </div>
+          <div class="lobby-toggles" id="durationVotes" style="margin-top:8px"></div>
+          <div class="lobby-note" id="durationNote"></div>
+        </div>
+        <div class="lobby-section">
+          <span class="lobby-label">room rules</span>
+          <div class="lobby-toggles" id="roomToggles">
+            <button class="mode-btn slim" type="button" data-toggle="lateJoin">late join<small>on</small></button>
+            <button class="mode-btn slim" type="button" data-toggle="catchup">catch-up 20%<small>off</small></button>
+          </div>
+        </div>
+        <button id="startBtn" class="lobby-btn gold wide" type="button">start the round</button>
         <div class="lobby-note" id="lobbyWaitNote"></div>
         <div class="lobby-err" id="lobbyError2"></div>
       </div>
     </div>
   </div>
 
-  <!-- end-of-hour results overlay -->
+  <!-- end-of-round results overlay (podium + awards; stays up until the host goes back to lobby) -->
   <div id="results" class="shop-wrap lobby-wrap" hidden>
-    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Hour results">
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Round results">
       <div class="shop-head">
         <div>
-          <div class="lobby-title">hour over</div>
+          <div class="lobby-title">round over</div>
           <div class="results-sub" id="resultsSub"></div>
         </div>
       </div>
+      <div class="podium" id="resultsPodium"></div>
+      <div class="awards" id="resultsAwards"></div>
       <div class="results-list" id="resultsList"></div>
-      <button id="resultsStartBtn" class="lobby-btn gold wide" type="button">start the next hour now</button>
+      <button id="resultsLobbyBtn" class="lobby-btn gold wide" type="button">back to lobby</button>
       <div class="lobby-note" id="resultsNote"></div>
     </div>
   </div>
 
   <div id="shop" class="shop-wrap" hidden>
-    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Shovel shop">
+    <div class="shop-panel tech-panel" role="dialog" aria-modal="true" aria-label="Tech tree">
       <div class="shop-head">
-        <span class="shop-title">shovel shop</span>
-        <span class="shop-points"><span class="bank">◆</span> <span id="shopPoints">0</span> balance</span>
+        <span class="shop-title">tech tree</span>
+        <span class="shop-points"><span class="bank">◆</span> <span id="shopPoints">0</span> budget</span>
       </div>
-      <div id="shopList" class="shop-list"></div>
+      <div id="shopList" class="tech-grid"></div>
+      <div id="techCard" class="tech-card"></div>
       <div class="shop-foot">
-        <button id="resetUpgrades" class="shop-btn ghost" type="button">reset upgrades</button>
+        <span class="skins-note" id="techHint">budget ◆ comes from flag finds · resets each round</span>
         <button id="closeShop" class="shop-btn" type="button">close</button>
-      </div>
-      <div class="cheat">
-        <label for="cheatInput">cheat code</label>
-        <input id="cheatInput" type="text" placeholder="cheat code" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="cheat code" />
-        <span id="cheatMsg" class="cheat-msg" role="status" aria-live="polite"></span>
       </div>
     </div>
   </div>
 
   <div id="skins" class="shop-wrap" hidden>
-    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Shovel skins">
+    <div class="shop-panel wardrobe-panel" role="dialog" aria-modal="true" aria-label="Wardrobe and Frost gallery">
       <div class="shop-head">
-        <span class="shop-title">shovel skins</span>
-        <span class="shop-points" id="skinsCount">1 / 6</span>
+        <span class="shop-title">wardrobe &amp; frost gallery</span>
+        <span class="shop-points"><span class="frost-mark">✦</span> <span id="skinsCount">0</span> frost</span>
       </div>
+      <div class="wardrobe-tabs" id="wardrobeTabs"></div>
       <div id="skinList" class="skin-list"></div>
+      <div class="skins-note" id="wardrobeNote" style="margin-top: 9px"></div>
       <div class="shop-foot">
-        <span class="skins-note">dig crates out of the snow to unlock more</span>
+        <span class="skins-note">everything you wear is visible to every shoveler in the room</span>
         <button id="closeSkins" class="shop-btn" type="button">close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- crate opening: quick slot-style spin overlay (Free Play crates) -->
+  <div id="crateSpin" class="shop-wrap" hidden>
+    <div class="shop-panel crate-panel" role="dialog" aria-modal="true" aria-label="Crate reward">
+      <div class="shop-head">
+        <span class="shop-title">crate opened</span>
+        <span class="shop-points" id="crateRarity"></span>
+      </div>
+      <div class="crate-reel" id="crateReel">…</div>
+      <div class="crate-result" id="crateResult"></div>
+      <div class="shop-foot">
+        <span class="skins-note" id="crateNote"></span>
+        <button id="closeCrate" class="shop-btn" type="button">nice</button>
       </div>
     </div>
   </div>
@@ -663,6 +778,8 @@
 
 <script type="module">
 import * as Rules from './js/rules.js';
+import * as Tech from './js/tech.js';
+import * as Cosmetics from './js/cosmetics.js';
 import { SnowNet, resolveServerUrl } from './js/net.js';
 import { snowAudio } from './js/audio.js';
 
@@ -679,12 +796,22 @@ import { snowAudio } from './js/audio.js';
   const shopListEl = document.getElementById('shopList');
   const shopBtn = document.getElementById('shopBtn');
   const closeShopBtn = document.getElementById('closeShop');
-  const resetUpgradesBtn = document.getElementById('resetUpgrades');
+  const techCardEl = document.getElementById('techCard');
+  const plowBtn = document.getElementById('plowBtn');
   const skinListEl = document.getElementById('skinList');
   const skinsBtn = document.getElementById('skinsBtn');
   const skinsEl = document.getElementById('skins');
   const closeSkinsBtn = document.getElementById('closeSkins');
   const skinsCountEl = document.getElementById('skinsCount');
+  const wardrobeTabsEl = document.getElementById('wardrobeTabs');
+  const wardrobeNoteEl = document.getElementById('wardrobeNote');
+  const crateSpinEl = document.getElementById('crateSpin');
+  const crateRarityEl = document.getElementById('crateRarity');
+  const crateReelEl = document.getElementById('crateReel');
+  const crateResultEl = document.getElementById('crateResult');
+  const crateNoteEl = document.getElementById('crateNote');
+  const closeCrateBtn = document.getElementById('closeCrate');
+  const emoteHintEl = document.getElementById('emoteHint');
   const settingsBtn = document.getElementById('settingsBtn');
   const settingsEl = document.getElementById('settings');
   const closeSettingsBtn = document.getElementById('closeSettings');
@@ -693,8 +820,6 @@ import { snowAudio } from './js/audio.js';
   const hintEl = document.getElementById('hint');
   const toastEl = document.getElementById('toast');
   const sweepHintEl = document.getElementById('sweepHint');
-  const cheatInput = document.getElementById('cheatInput');
-  const cheatMsg = document.getElementById('cheatMsg');
   const muteBtn = document.getElementById('muteBtn');
   const phaseHudEl = document.getElementById('phaseHud');
   const phaseNameEl = document.getElementById('phaseName');
@@ -718,10 +843,19 @@ import { snowAudio } from './js/audio.js';
   const lobbyPlayersLabelEl = document.getElementById('lobbyPlayersLabel');
   const lobbyWaitNoteEl = document.getElementById('lobbyWaitNote');
   const startBtnEl = document.getElementById('startBtn');
+  const durationViewEl = document.getElementById('durationView');
+  const durationHostRowEl = document.getElementById('durationHostRow');
+  const durationInputEl = document.getElementById('durationInput');
+  const durationSetBtnEl = document.getElementById('durationSetBtn');
+  const durationVotesEl = document.getElementById('durationVotes');
+  const durationNoteEl = document.getElementById('durationNote');
+  const roomTogglesEl = document.getElementById('roomToggles');
   const resultsEl = document.getElementById('results');
   const resultsSubEl = document.getElementById('resultsSub');
+  const resultsPodiumEl = document.getElementById('resultsPodium');
+  const resultsAwardsEl = document.getElementById('resultsAwards');
   const resultsListEl = document.getElementById('resultsList');
-  const resultsStartBtnEl = document.getElementById('resultsStartBtn');
+  const resultsLobbyBtnEl = document.getElementById('resultsLobbyBtn');
   const resultsNoteEl = document.getElementById('resultsNote');
 
   const TAU = Math.PI * 2;
@@ -734,127 +868,121 @@ import { snowAudio } from './js/audio.js';
   const STROKE_INTERVAL = 0.07; // seconds between stroke messages (~14 Hz)
   const HINT_TEXT = 'dig the flags out of the snow';
 
-  const SWEEP_COST = Rules.SWEEP_COST;
   const SWEEP_MULT = Rules.SWEEP_MULT;
   const SWEEP_HOLD = Rules.SWEEP_HOLD;
   const SWEEP_COOLDOWN = Rules.SWEEP_COOLDOWN;
-  const SHOVEL_AREA_GAIN = Rules.SHOVEL_AREA_GAIN;
-  const SHOVEL_COST_START = Rules.SHOVEL_COST_START;
-  const EFF_COST_START = Rules.EFF_COST_START;
-  const PLOWER_COST = Rules.PLOWER_COST;
-  const PLOWER_COST_MULT = Rules.PLOWER_COST_MULT;
   const PLOWER_TIME = Rules.PLOWER_TIME;
   const PLOWER_R = Rules.PLOWER_R;
   const PLOWER_HOLD = Rules.PLOWER_HOLD;
-  const UAV_COST = Rules.UAV_COST;
   const UAV_RING_RADIUS = Rules.UAV_RING_RADIUS;
-  const CHEAT_CODE = Rules.CHEAT_CODE;
-  const CHEAT_REWARD = Rules.CHEAT_REWARD;
   const FLAG_W = Rules.FLAG_W;
   const FLAG_H = Rules.FLAG_H;
-  let cheatUsed = false;        // one use per page load
+  const DURATION_CHOICES = [5, 10, 20, 30, 45, 60, 90]; // quick lobby vote chips (minutes)
 
-  let shovelLevel = 0;
-  let snowEffLevel = 0;
-  let plowerUses = 0;           // how many times the plower has been bought (price x10 each time)
-  let plowerBonus = false;      // plow run in progress: points earned are doubled
+  // tech tree: owned node ids for this round (◆ Budget resets every round)
+  let techOwned = [];
+  let selectedTechId = null;
+  let fxDerived = Tech.deriveEffects([]);
+  let shovelLevel = 0;          // derived from the tech tree, reported to the room
+  let snowEffLevel = 0;         // derived from the tech tree, reported to the room
+  let plowerOwned = false;      // gadget_plow node owned
+  let plowUsed = false;         // one plow run per round
+  let plowerBonus = false;      // plow run in progress
   let plowerPending = false;
   let plower = null;            // active plow run
-  let sweepOwned = false;
+  let sweepOwned = false;       // derived: sweep gadget unlocked
   let sweepCooldown = 0;
-  let uavOwned = false;
+  let sweepCooldownMax = SWEEP_COOLDOWN;
+  let uavOwned = false;         // derived: UAV gadget unlocked
   let uavRing = null;           // { flagId, x, y, r } ring around the nearest flag area
-  let bank = 0;                 // spendable balance (local)
-  let score = 0;                // session score (server-authoritative)
+  let bank = 0;                 // ◆ Budget: earned from finds, spent in the tech tree, resets each round
+  let score = 0;                // round score ★ (server-authoritative)
   let shopOpen = false;
   let skinsOpen = false;
   let settingsOpen = false;
   let moveMode = 'mouse';       // 'mouse' = pointer steers, 'keys' = WASD / arrows steer
+  let gameMode = 'standard';    // 'standard' | 'freeplay' (crates only exist in Free Play)
+  // Snow Pass progress (local): XP from rounds/quests unlocks cosmetic tiers + tech gates
+  let passXp = 0;
+  let passTier = 0;
+  try { passXp = Math.max(0, Number(localStorage.getItem('snowgame.passXp')) || 0); } catch (_) {}
+  passTier = Rules.passTierFor ? Rules.passTierFor(passXp) : Math.min(80, Math.floor(passXp / 600));
 
-  // festive shovel skins handed out by crates that occasionally appear
-  const SHOVEL_SKINS = [
-    {
-      id: 'classic', name: 'classic',
-      shaft: ['#8a5a2c', '#d9a05f', '#c98d4c', '#7c4d22'], shaftStroke: 'rgba(58, 32, 12, 0.55)', shaftLines: 'rgba(80, 45, 18, 0.28)',
-      grip: '#b97c40', gripStroke: 'rgba(58, 32, 12, 0.6)', gripHi: 'rgba(255, 225, 180, 0.45)',
-      collar: ['#7f96bb', '#eaf2ff', '#6d84ab'], collarStroke: 'rgba(40, 58, 92, 0.6)',
-      blade: ['#eef4ff', '#c6d6ef', '#8fa7cb', '#6d84ad'], bladeStroke: '#3c5178',
-      ribHi: 'rgba(255, 255, 255, 0.5)', ribLo: 'rgba(52, 74, 112, 0.28)',
-      lip: ['#e9f1ff', '#a9bddd', '#5f7aa3'], lipStroke: '#3c5178',
-      rivets: ['#50688f', '#50688f', '#50688f', '#50688f', '#50688f'], rivetStroke: 'rgba(255, 255, 255, 0.55)',
-    },
-    {
-      id: 'santa', name: 'santa',
-      shaft: ['#a8752f', '#ffe1a1', '#e9b96a', '#8a5a24'], shaftStroke: 'rgba(70, 40, 12, 0.55)', shaftLines: 'rgba(110, 70, 25, 0.28)',
-      grip: '#c9302a', gripStroke: '#6e1616', gripHi: 'rgba(255, 225, 210, 0.55)',
-      collar: ['#d9a32c', '#fff2b8', '#a97818'], collarStroke: '#6e4c10',
-      blade: ['#ff9d8f', '#e8453c', '#c22f2a', '#8e1f1f'], bladeStroke: '#5e1414',
-      ribHi: 'rgba(255, 228, 220, 0.55)', ribLo: 'rgba(100, 20, 20, 0.35)',
-      lip: ['#ffffff', '#f4f6fb', '#c6cfdf'], lipStroke: '#8f9bb0',
-      rivets: ['#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e'], rivetStroke: 'rgba(255, 255, 255, 0.7)',
-      emblem: 'belt',
-    },
-    {
-      id: 'candy', name: 'candy cane',
-      shaft: ['#e8453c', '#fff6f4', '#f3c7c3', '#c22f2a'], shaftStroke: 'rgba(110, 24, 24, 0.6)', shaftLines: 'rgba(255, 255, 255, 0)',
-      stripes: '#ffffff',
-      grip: '#ffffff', gripStroke: '#c22f2a', gripHi: 'rgba(232, 69, 60, 0.55)',
-      collar: ['#e8453c', '#ffd9d6', '#b0231f'], collarStroke: '#6e1616',
-      blade: ['#ffffff', '#ffe4e1', '#f4b3ad', '#d9776f'], bladeStroke: '#a8322c',
-      ribHi: 'rgba(255, 255, 255, 0.75)', ribLo: 'rgba(168, 50, 44, 0.28)',
-      lip: ['#ff8a80', '#e8453c', '#9c1f1b'], lipStroke: '#6e1616',
-      rivets: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'], rivetStroke: 'rgba(168, 50, 44, 0.6)',
-    },
-    {
-      id: 'elf', name: 'elf',
-      shaft: ['#7a5a2c', '#e0b877', '#c69a55', '#6b4c22'], shaftStroke: 'rgba(48, 34, 12, 0.6)', shaftLines: 'rgba(70, 50, 18, 0.28)',
-      grip: '#2f8f46', gripStroke: '#144a22', gripHi: 'rgba(214, 255, 210, 0.5)',
-      collar: ['#d9a32c', '#fff2b8', '#a97818'], collarStroke: '#6e4c10',
-      blade: ['#b4eca6', '#56b85c', '#2f8f46', '#1b5a2c'], bladeStroke: '#123f1e',
-      ribHi: 'rgba(236, 255, 226, 0.55)', ribLo: 'rgba(16, 60, 28, 0.35)',
-      lip: ['#fff6c2', '#ffd75e', '#c4921c'], lipStroke: '#7a5a12',
-      rivets: ['#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e', '#ffd75e'], rivetStroke: 'rgba(255, 255, 255, 0.6)',
-      emblem: 'star',
-    },
-    {
-      id: 'frost', name: 'frost',
-      shaft: ['#6f87a6', '#eaf6ff', '#b9d6ef', '#4f6a8c'], shaftStroke: 'rgba(30, 52, 82, 0.6)', shaftLines: 'rgba(60, 90, 126, 0.25)',
-      grip: '#8fc0e8', gripStroke: '#2f5d88', gripHi: 'rgba(255, 255, 255, 0.7)',
-      collar: ['#6fa6d6', '#f2fbff', '#4a7fae'], collarStroke: 'rgba(26, 60, 96, 0.6)',
-      blade: ['#ffffff', '#d6efff', '#9bd0f5', '#5a95cf'], bladeStroke: '#2f6398',
-      ribHi: 'rgba(255, 255, 255, 0.75)', ribLo: 'rgba(47, 99, 152, 0.3)',
-      lip: ['#ffffff', '#c9e9ff', '#6fa9d8'], lipStroke: '#2f6398',
-      rivets: ['#2f6398', '#2f6398', '#2f6398', '#2f6398', '#2f6398'], rivetStroke: 'rgba(255, 255, 255, 0.7)',
-      emblem: 'snowflake',
-    },
-    {
-      id: 'ginger', name: 'gingerbread',
-      shaft: ['#9a6a34', '#f3d3a1', '#d9ab6c', '#7c5226'], shaftStroke: 'rgba(62, 38, 14, 0.6)', shaftLines: 'rgba(90, 60, 24, 0.28)',
-      grip: '#2f8f46', gripStroke: '#144a22', gripHi: 'rgba(255, 240, 210, 0.5)',
-      collar: ['#c98a4a', '#ffe9c6', '#8f5a2a'], collarStroke: '#5a3416',
-      blade: ['#eec086', '#d19a5b', '#a56b36', '#7a4a22'], bladeStroke: '#4f2e12',
-      ribHi: 'rgba(255, 240, 214, 0.5)', ribLo: 'rgba(90, 52, 20, 0.35)',
-      lip: ['#ffffff', '#f6f0e6', '#dccdb8'], lipStroke: '#8f7a5c',
-      rivets: ['#e8453c', '#2f9e4f', '#ffd75e', '#e8453c', '#2f9e4f'], rivetStroke: 'rgba(255, 255, 255, 0.6)',
-      emblem: 'icing',
-    },
-  ];
+  // shovel skins, trails, toppers, glows, colours, emotes & titles catalog
+  const SHOVEL_SKINS = Cosmetics.SHOVEL_SKINS;
+
+  // owned cosmetics + equipped loadout (skin is mirrored in currentSkin for the renderer)
   const skinsOwned = new Set(['classic']);
   let currentSkin = 'classic';
-  try {
-    const saved = JSON.parse(localStorage.getItem('snowgame.skins') || '[]');
-    if (Array.isArray(saved)) {
-      for (const id of saved) if (SHOVEL_SKINS.some((s) => s.id === id)) skinsOwned.add(id);
-    }
-    const cs = localStorage.getItem('snowgame.skin');
-    if (cs && skinsOwned.has(cs)) currentSkin = cs;
-  } catch (_) {}
-  function saveSkins() {
+  const loadout = { ...Cosmetics.DEFAULT_LOADOUT };
+  const ownedCos = {
+    trail: new Set(), topper: new Set(), bladeGlow: new Set(), lanternGlow: new Set(), nameColor: new Set(), title: new Set(),
+  };
+  function cosSetFor(kind) {
+    if (kind === 'skin') return skinsOwned;
+    return ownedCos[kind] || null;
+  }
+  function ownsItem(kind, id) {
+    const set = cosSetFor(kind);
+    return !!(set && set.has(id));
+  }
+  function saveInventory() {
     try {
+      const inv = { skin: [...skinsOwned] };
+      for (const [k, set] of Object.entries(ownedCos)) inv[k] = [...set];
+      localStorage.setItem('snowgame.inv', JSON.stringify(inv));
       localStorage.setItem('snowgame.skins', JSON.stringify([...skinsOwned]));
       localStorage.setItem('snowgame.skin', currentSkin);
+      localStorage.setItem('snowgame.loadout', JSON.stringify(loadout));
     } catch (_) {}
   }
+  // grant a cosmetic; returns true when it is new (false = duplicate, caller pays Frost)
+  function grantItem(kind, id) {
+    if (!Cosmetics.itemByRef(kind, id)) return false;
+    const set = cosSetFor(kind);
+    if (!set || set.has(id)) return false;
+    set.add(id);
+    saveInventory();
+    return true;
+  }
+  function equipItem(kind, id) {
+    if (!ownsItem(kind, id)) return false;
+    if (kind === 'skin') {
+      loadout.skin = id;
+      currentSkin = id;
+    } else {
+      loadout[kind] = loadout[kind] === id ? null : id;
+    }
+    saveInventory();
+    return true;
+  }
+  function saveSkins() { saveInventory(); }
+  (function loadInventory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem('snowgame.inv') || 'null');
+      if (raw && typeof raw === 'object') {
+        for (const kind of Object.keys(ownedCos)) {
+          if (Array.isArray(raw[kind])) {
+            for (const id of raw[kind]) if (Cosmetics.itemByRef(kind, id)) ownedCos[kind].add(id);
+          }
+        }
+        if (Array.isArray(raw.skin)) for (const id of raw.skin) if (Cosmetics.itemByRef('skin', id)) skinsOwned.add(id);
+      }
+      const legacy = JSON.parse(localStorage.getItem('snowgame.skins') || '[]');
+      if (Array.isArray(legacy)) for (const id of legacy) if (Cosmetics.itemByRef('skin', id)) skinsOwned.add(id);
+      const savedLoadout = JSON.parse(localStorage.getItem('snowgame.loadout') || 'null');
+      if (savedLoadout && typeof savedLoadout === 'object') {
+        for (const kind of Object.keys(loadout)) {
+          const id = savedLoadout[kind];
+          if (id === null) loadout[kind] = null;
+          else if (typeof id === 'string' && ownsItem(kind, id)) loadout[kind] = id;
+        }
+      }
+      const cs = localStorage.getItem('snowgame.skin');
+      if (cs && ownsItem('skin', cs)) loadout.skin = cs;
+      if (loadout.skin) currentSkin = loadout.skin;
+    } catch (_) {}
+  })();
 
   // crates: one personal crate at a time, tucked under the snow near the
   // player; dig it out to unlock a skin or earn points
@@ -917,7 +1045,11 @@ import { snowAudio } from './js/audio.js';
   let roomCode = 'MAIN';
   let roomStatus = 'lobby';    // 'lobby' | 'running' | 'results'
   let hostId = null;
-  let players = new Map();     // id -> { id, name, color, skin, score, streak }
+  let durationSec = Rules.DURATION_DEFAULT_SEC; // host-typed round length (1–120 min)
+  let lateJoin = true;         // host toggle: allow joining a running round
+  let catchup = false;         // host toggle: late joiners get 20% of the leader's score (off by default)
+  let roomVotes = [];          // [{ seconds, count }] lobby duration votes
+  let players = new Map();     // id -> { id, name, color, skin, score, streak, finds, golden, bestStreak, plowed }
   let sessionId = 0;
   let startedAt = 0;
   let endsAt = 0;
@@ -927,11 +1059,14 @@ import { snowAudio } from './js/audio.js';
   let pendingFlags = [];       // { flag, at } waiting to pop in after a find
   let remotePlayers = new Map(); // id -> { id, x, y, down, skin, seenAt }
   let floaters = [];           // floating score text { x, y, text, color, life, max }
+  let ownEmote = null;         // { text, until } speech bubble over own shovel (keys 1–8)
+  let emoteCooldownUntil = 0;
   let flagFx = [];             // ring bursts where flags were found { x, y, life, max, bonus }
   let phaseInfo = null;        // current phase object { id, name, mult, lantern, desc }
   let lastPhaseId = '';
   let strokeAccum = 0;
   let lastStrokeX = 0, lastStrokeY = 0;
+  let lastMoveX = -9999, lastMoveY = -9999, lastMoveDown = false, lastLookKey = '';
   let soloMode = false;
   let resultsData = [];
   let lastLbRender = 0;
@@ -1158,6 +1293,66 @@ import { snowAudio } from './js/audio.js';
         g.arc(dx, dy, 6, 0, TAU);
         g.fill();
       }
+    } else if (skin.emblem === 'fleur') {
+      // fleur-de-lis
+      g.save();
+      g.translate(190, 374);
+      g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      g.strokeStyle = 'rgba(30, 50, 110, 0.6)';
+      g.lineWidth = 2.4;
+      g.beginPath();
+      g.moveTo(0, -32);
+      g.quadraticCurveTo(13, -12, 7, 2);
+      g.quadraticCurveTo(3, 8, 0, 8);
+      g.quadraticCurveTo(-3, 8, -7, 2);
+      g.quadraticCurveTo(-13, -12, 0, -32);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      for (const dir of [-1, 1]) {
+        g.beginPath();
+        g.moveTo(dir * 4, 2);
+        g.quadraticCurveTo(dir * 26, -8, dir * 30, -22);
+        g.quadraticCurveTo(dir * 16, -18, dir * 8, -2);
+        g.closePath();
+        g.fill();
+        g.stroke();
+      }
+      g.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      roundRect(g, -18, 4, 36, 8, 4);
+      g.fill();
+      g.stroke();
+      g.beginPath();
+      g.moveTo(0, 12);
+      g.quadraticCurveTo(8, 22, 4, 30);
+      g.quadraticCurveTo(0, 24, -4, 30);
+      g.quadraticCurveTo(-8, 22, 0, 12);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    } else if (skin.emblem === 'maple') {
+      // maple leaf
+      g.save();
+      g.translate(190, 372);
+      g.fillStyle = '#ff8a3c';
+      g.strokeStyle = '#8a3410';
+      g.lineWidth = 2.6;
+      g.beginPath();
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + (k * TAU) / 5;
+        g.ellipse(Math.cos(a) * 15, Math.sin(a) * 15, 17, 9, a, 0, TAU);
+      }
+      g.fill();
+      for (let k = 0; k < 5; k++) {
+        const a = -Math.PI / 2 + (k * TAU) / 5;
+        g.beginPath();
+        g.ellipse(Math.cos(a) * 15, Math.sin(a) * 15, 17, 9, a, 0, TAU);
+        g.stroke();
+      }
+      g.fillStyle = '#c4551c';
+      g.fillRect(-2, 4, 4, 26);
+      g.restore();
     }
     g.restore();
 
@@ -1661,106 +1856,132 @@ import { snowAudio } from './js/audio.js';
     }
   }
 
-  /* ---------- points & shovel shop ---------- */
+  /* ---------- points, budget & the 4×5 tech tree ---------- */
+
+  const fmtNum = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
+  const pointWord = (n) => fmtNum(n) + ' point' + (n === 1 ? '' : 's');
 
   function updatePointsUI() {
-    pointsEl.textContent = String(bank);
-    scoreEl.textContent = String(score);
-    shopPointsEl.textContent = String(bank);
+    pointsEl.textContent = fmtNum(bank);
+    scoreEl.textContent = fmtNum(score);
+    shopPointsEl.textContent = fmtNum(bank);
   }
 
   function reportUpgrades() {
     if (net) net.send({ t: 'upgrade', eff: snowEffLevel, shovel: shovelLevel });
   }
 
-  const shovelCost = () => SHOVEL_COST_START * Math.pow(2, shovelLevel); // 10, 20, 40, ...
-  const effCost = () => EFF_COST_START * Math.pow(2, snowEffLevel);      // 15, 30, 60, ...
-  // single-use plower: 100, 1000, 10000, ... points (x10 after every use)
-  const plowerCost = () => PLOWER_COST * Math.pow(PLOWER_COST_MULT, plowerUses);
-  // 1, 2, 4, ... points from crates (snow efficiency); during a plow run everything is doubled
-  const pointGain = () => Math.pow(2, snowEffLevel) * (plowerBonus ? 2 : 1);
-  const pointWord = (n) => n + (n === 1 ? ' point' : ' points');
-
-  function spentPoints() {
-    // geometric sums: 10 + 20 + ... up to shovelLevel, 15 + 30 + ... up to snowEffLevel
-    let spent = SHOVEL_COST_START * (Math.pow(2, shovelLevel) - 1);
-    spent += EFF_COST_START * (Math.pow(2, snowEffLevel) - 1);
-    if (sweepOwned) spent += SWEEP_COST;
-    if (uavOwned) spent += UAV_COST;
-    return spent;
+  // derive every in-round stat from the owned tech nodes (◆ budget resets each round)
+  function applyUpgrades() {
+    fxDerived = Tech.deriveEffects(techOwned);
+    const baseR = clamp(Math.min(W, H) * 0.082, 32, 56);
+    R = baseR * Math.sqrt(fxDerived.areaMult);
+    holdTime = REFILL_HOLD * fxDerived.holdMult;
+    shovelLevel = fxDerived.shovelLevel;
+    snowEffLevel = fxDerived.effLevel;
+    sweepOwned = fxDerived.sweepUnlocked;
+    uavOwned = fxDerived.uavUnlocked;
+    plowerOwned = fxDerived.plowUnlocked;
+    sweepCooldownMax = SWEEP_COOLDOWN * fxDerived.sweepCooldownMult;
+    if (!uavOwned) uavRing = null;
+    if (!sweepOwned) sweepCooldown = 0;
   }
 
-  function applyUpgrades() {
-    const baseR = clamp(Math.min(W, H) * 0.082, 32, 56);
-    const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
-    R = baseR * Math.sqrt(area);          // 1.05x the cleaning area per level
-    holdTime = REFILL_HOLD * area;        // snow stays clear 1.05x longer per level
+  function techCtx() { return { passTier }; }
+
+  function techStateLabel(st, node) {
+    if (st === 'owned') return 'unlocked';
+    if (st === 'available') return bank >= node.cost ? 'ready · ◆ ' + node.cost : 'need ◆ ' + (node.cost - bank) + ' more';
+    if (st === 'locked') return 'locked · previous tier first';
+    if (st === 'gated') return 'Snow Pass tier ' + (node.gate ? node.gate.tier : '?') + ' required';
+    return '';
+  }
+
+  function renderTechCard() {
+    if (!techCardEl) return;
+    let node = selectedTechId ? Tech.nodeById(selectedTechId) : null;
+    if (!node) node = Tech.TECH_NODES.find((n) => Tech.nodeState(techOwned, n.id, techCtx()) === 'available') || Tech.TECH_NODES[0];
+    if (!node) { techCardEl.innerHTML = ''; return; }
+    selectedTechId = node.id;
+    const st = Tech.nodeState(techOwned, node.id, techCtx());
+    const br = Tech.TECH_BRANCHES.find((b) => b.id === node.branch);
+    const req = [];
+    if (node.requires) {
+      const prev = Tech.nodeById(node.requires);
+      req.push('after ' + (prev ? prev.name : node.requires));
+    }
+    if (node.gate && node.gate.type === 'pass') {
+      req.push('Snow Pass tier ' + node.gate.tier + (passTier >= node.gate.tier ? ' ✓' : ' (you are tier ' + passTier + ')'));
+    }
+    let btn;
+    if (st === 'owned') {
+      btn = '<button class="shop-btn" type="button" disabled>unlocked</button>';
+    } else if (st === 'available') {
+      const can = Tech.canBuy(techOwned, node.id, bank, techCtx()).ok;
+      btn = '<button class="shop-btn buy" type="button" data-buy="' + node.id + '"' + (can ? '' : ' disabled') + '>' +
+        (can ? 'buy · ◆ ' + node.cost : 'need ◆ ' + (node.cost - bank)) + '</button>';
+    } else {
+      btn = '<button class="shop-btn" type="button" disabled>' + (st === 'gated' ? 'pass tier ' + node.gate.tier : 'locked') + '</button>';
+    }
+    techCardEl.innerHTML =
+      '<div class="tech-card-head">' +
+        '<span class="tech-card-title">' + escHtml((br ? br.name + ' · ' : '') + node.name) + '</span>' +
+        '<span class="tech-card-state">' + escHtml(techStateLabel(st, node)) + '</span>' +
+      '</div>' +
+      '<div class="tech-card-desc">' + escHtml(node.desc) + '</div>' +
+      '<div class="tech-card-foot">' +
+        '<span class="tech-card-req">' + escHtml(req.join(' · ')) + '</span>' + btn +
+      '</div>';
   }
 
   function renderShop() {
-    shopPointsEl.textContent = String(bank);
-    const area = Math.pow(SHOVEL_AREA_GAIN, shovelLevel);
-    const holdS = REFILL_HOLD * area;
-    const items = [
-      {
-        id: 'sweep',
-        name: 'shovel sweep',
-        badge: sweepOwned ? 'owned' : '',
-        desc: 'press E to clear 3x the area of the shovel for 20s · 15s cooldown',
-        label: sweepOwned ? 'owned' : '<span class="bank">◆</span> ' + SWEEP_COST,
-        disabled: sweepOwned || bank < SWEEP_COST,
-      },
-      {
-        id: 'shovel',
-        name: 'shovel upgrade',
-        badge: 'lv ' + shovelLevel + ' · area ×' + area.toFixed(2) + ' · clear ' + holdS.toFixed(1) + 's',
-        desc: '+5% clearing area and snow stays clear 5% longer per level',
-        label: '<span class="bank">◆</span> ' + shovelCost(),
-        disabled: bank < shovelCost(),
-      },
-      {
-        id: 'eff',
-        name: 'snow efficiency',
-        badge: 'lv ' + snowEffLevel + ' · points ×' + Math.pow(2, snowEffLevel),
-        desc: 'doubles the points you get from flags and crates every level',
-        label: '<span class="bank">◆</span> ' + effCost(),
-        disabled: bank < effCost(),
-      },
-      {
-        id: 'plower',
-        name: 'snow plower',
-        badge: 'one use · doubles points while it runs',
-        desc: 'a truck plows a 1900×1100 patch around you for 20s, uncovering flags and crates in its path — every point you earn while it runs is doubled. costs 10x more each time',
-        label: (plowerBonus || plowerPending) ? 'in use' : '<span class="bank">◆</span> ' + plowerCost(),
-        disabled: plowerBonus || plowerPending || bank < plowerCost(),
-      },
-      {
-        id: 'uav',
-        name: 'uav',
-        badge: uavOwned ? 'owned' : '',
-        desc: 'keeps a faint yellow ring around the area where the nearest flag is hiding',
-        label: uavOwned ? 'owned' : '<span class="bank">◆</span> ' + UAV_COST,
-        disabled: uavOwned || bank < UAV_COST,
-      },
-    ];
+    shopPointsEl.textContent = fmtNum(bank);
+    const ctx = techCtx();
     let html = '';
-    for (const it of items) {
-      html += '<div class="shop-item">' +
-        '<div class="shop-info">' +
-          '<div class="shop-name">' + it.name + (it.badge ? '<span class="shop-lv">' + it.badge + '</span>' : '') + '</div>' +
-          '<div class="shop-desc">' + it.desc + '</div>' +
-        '</div>' +
-        '<button class="shop-btn buy" type="button" data-id="' + it.id + '"' + (it.disabled ? ' disabled' : '') + '>' +
-          it.label +
-        '</button>' +
-      '</div>';
+    for (const br of Tech.TECH_BRANCHES) {
+      html += '<div class="tech-col"><div class="tech-col-head">' + escHtml(br.icon + ' ' + br.name) + '</div>';
+      for (const node of Tech.branchNodes(br.id)) {
+        const st = Tech.nodeState(techOwned, node.id, ctx);
+        html += '<button class="tech-node ' + st + (selectedTechId === node.id ? ' selected' : '') + '" type="button" data-node="' + node.id + '" title="' + escHtml(node.name) + '">' +
+          '<span class="tech-tier">tier ' + node.tier + '</span>' +
+          '<span class="tech-name">' + escHtml(node.name) + '</span>' +
+          '<span class="tech-cost">' + (st === 'owned' ? '✓ unlocked' : '◆ ' + node.cost) + '</span>' +
+        '</button>';
+      }
+      html += '</div>';
     }
     shopListEl.innerHTML = html;
-    resetUpgradesBtn.disabled = spentPoints() <= 0;
+    const hint = document.getElementById('techHint');
+    if (hint) hint.textContent = 'area ×' + fxDerived.areaMult.toFixed(2) + ' · points ×' + (1 + 0.25 * fxDerived.effLevel).toFixed(2) + ' · speed ×' + fxDerived.speedMult.toFixed(2) + ' · pass tier ' + passTier;
+    renderTechCard();
+  }
+
+  function buyTech(id) {
+    const res = Tech.buy(techOwned, id, bank, techCtx());
+    if (!res.ok) {
+      if (res.reason === 'budget') showToast('not enough budget ◆ — dig flags to earn more', 3);
+      else if (res.reason === 'gate') showToast('that tier needs a higher Snow Pass tier', 3);
+      else if (res.reason === 'locked') showToast('unlock the previous tier first', 3);
+      return false;
+    }
+    techOwned = res.owned;
+    bank = res.budget;
+    selectedTechId = id;
+    applyUpgrades();
+    reportUpgrades();
+    updatePointsUI();
+    renderShop();
+    const node = Tech.nodeById(id);
+    snowAudio.play('coin', { volume: 0.8 });
+    if (id === 'gadget_sweep') showToast('shovel sweep unlocked — press E to sweep', 5);
+    else if (id === 'gadget_uav') showToast('UAV radar ring unlocked — the yellow ring follows the nearest flag', 5);
+    else if (id === 'gadget_plow') showToast('snow plow unlocked — press P or the plow button to call it once this round', 6);
+    else showToast((node ? node.name : id) + ' unlocked', 3);
+    return true;
   }
 
   function setShop(open) {
-    if (open && (plower || roomStatus !== 'running' || !myId)) return; // shop only while the hour runs
+    if (open && (plower || roomStatus !== 'running' || !myId)) return; // tech tree only while the round runs
     shopOpen = open;
     shopEl.hidden = !open;
     if (open) {
@@ -1773,15 +1994,78 @@ import { snowAudio } from './js/audio.js';
     }
   }
 
+  let wardrobeTab = 'skin';
+  const WARDROBE_TABS = [
+    { kind: 'skin', label: 'shovels', list: () => Cosmetics.SHOVEL_SKINS },
+    { kind: 'trail', label: 'trails', list: () => Cosmetics.TRAILS },
+    { kind: 'topper', label: 'toppers', list: () => Cosmetics.TOPPERS },
+    { kind: 'bladeGlow', label: 'blade glow', list: () => Cosmetics.BLADE_GLOWS },
+    { kind: 'lanternGlow', label: 'lantern', list: () => Cosmetics.LANTERN_GLOWS },
+    { kind: 'nameColor', label: 'name colour', list: () => Cosmetics.NAME_COLORS },
+    { kind: 'title', label: 'titles', list: () => Cosmetics.TITLES },
+  ];
+
   function renderSkins() {
-    let html = '';
-    for (const s of SHOVEL_SKINS) {
-      const owned = skinsOwned.has(s.id);
-      html += '<button class="skin-btn' + (currentSkin === s.id ? ' on' : '') + '" type="button" data-skin="' + s.id + '"' + (owned ? '' : ' disabled') + '>' +
-        s.name + (owned ? '' : ' · locked') + '</button>';
+    if (!skinsEl) return;
+    skinsCountEl.textContent = fmtNum(typeof frost === 'number' ? frost : 0);
+    let tabs = '';
+    for (const t of WARDROBE_TABS) {
+      tabs += '<button class="wardrobe-tab' + (wardrobeTab === t.kind ? ' on' : '') + '" type="button" data-tab="' + t.kind + '">' + escHtml(t.label) + '</button>';
     }
-    skinListEl.innerHTML = html;
-    skinsCountEl.textContent = skinsOwned.size + ' / ' + SHOVEL_SKINS.length;
+    wardrobeTabsEl.innerHTML = tabs;
+    const tab = WARDROBE_TABS.find((t) => t.kind === wardrobeTab) || WARDROBE_TABS[0];
+    const equippedId = tab.kind === 'skin' ? currentSkin : loadout[tab.kind];
+    let html = '';
+    for (const item of tab.list()) {
+      const owned = ownsItem(tab.kind, item.id);
+      const isOn = equippedId === item.id;
+      const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
+      const swatch = item.color ? '<span class="swatch" style="background:' + escHtml(item.color) + '"></span>' : '';
+      let extra = '';
+      let disabled = false;
+      if (owned) extra = isOn ? '<span class="equipped">equipped</span>' : '';
+      else if (item.price) extra = '<span class="price">✦ ' + item.price + '</span>';
+      else if (item.unlock && item.unlock !== 'default') {
+        extra = '<span class="price" style="color:rgba(232,236,255,.45)">' + escHtml(item.unlock) + '</span>';
+        disabled = true;
+      }
+      html += '<button class="skin-btn wardrobe-item' + (isOn ? ' on' : '') + (owned ? '' : ' locked') + '" type="button" data-kind="' + tab.kind + '" data-id="' + escHtml(item.id) + '"' +
+        ' style="border-color:' + (owned ? 'rgba(255,255,255,0.22)' : escHtml(String(rar.color) + '99')) + '"' + (disabled ? ' disabled' : '') + ' title="' + escHtml((item.desc || '') + ' · ' + rar.name) + '">' +
+        swatch + escHtml(item.name) + extra + '</button>';
+    }
+    skinListEl.innerHTML = html || '<div class="skins-note">nothing here yet</div>';
+    const emoteLine = Cosmetics.EMOTES.map((e) => '<b>' + e.key + '</b> ' + escHtml(e.text)).join(' · ');
+    wardrobeNoteEl.innerHTML = '<span style="display:block;line-height:1.7">emotes — press a number key in a round: ' + emoteLine + '</span>' +
+      (tab.kind === 'title' ? 'titles show under your name — equip one you earned.' : 'click an owned item to equip or unequip it · ✦ items are bought here from the Frost gallery.');
+  }
+
+  // click an owned item to equip/unequip, or buy a Frost gallery item
+  function clickWardrobeItem(kind, id) {
+    const item = Cosmetics.itemByRef(kind, id);
+    if (!item) return;
+    if (ownsItem(kind, id)) {
+      equipItem(kind, id);
+      snowAudio.play('whoosh', { volume: 0.7, throttleMs: 120 });
+      renderSkins();
+      if (net && roomStatus === 'running') net.send({ t: 'move', x: shovel.x, y: shovel.y, down: pointerDown, skin: currentSkin, look: myLook() });
+      return;
+    }
+    if (!item.price) {
+      showToast(item.unlock === 'crate' ? 'that one only drops from Free Play crates' : 'that one comes from ' + item.unlock + ' rewards', 3);
+      return;
+    }
+    if (frost < item.price) {
+      snowAudio.play('bell', { volume: 0.4 });
+      showToast('not enough Frost ✦ — you have ' + fmtNum(frost) + ', need ' + item.price, 3);
+      return;
+    }
+    frost -= item.price;
+    saveFrost();
+    grantItem(kind, id);
+    equipItem(kind, id);
+    snowAudio.play('coin', { volume: 0.8 });
+    renderSkins();
+    showToast('bought ' + item.name + ' for ✦ ' + item.price + ' — equipped', 3);
   }
 
   function setSkins(open) {
@@ -1898,25 +2182,72 @@ import { snowAudio } from './js/audio.js';
         max: life,
       });
     }
-    const locked = SHOVEL_SKINS.filter((s) => !skinsOwned.has(s.id));
-    if (locked.length) {
-      const pick = locked[(Math.random() * locked.length) | 0];
-      skinsOwned.add(pick.id);
-      currentSkin = pick.id;
-      saveSkins();
-      renderSkins();
-      showToast('crate opened! new shovel skin: ' + pick.name, 6);
+    // roll a crate drop from the catalog; duplicates always turn into Frost
+    const roll = Cosmetics.rollCrate();
+    const item = Cosmetics.itemByRef(roll.kind, roll.id);
+    if (!item) return;
+    const isNew = grantItem(roll.kind, roll.id);
+    let refund = 0;
+    if (isNew) {
+      const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
+      addFloater(crate.x, crate.y - 60, item.name + '!', rar.color || '#ffd75e');
+      showToast('crate opened! new ' + roll.kind + ': ' + item.name, 6);
     } else {
-      const gain = pointGain();
-      bank += gain;
-      if (net) net.send({ t: 'bonus', amount: gain, reason: 'crate' });
-      addFloater(crate.x, crate.y - 60, '+' + gain, '#8fe3ff');
-      snowAudio.play('coin');
-      updatePointsUI();
-      renderSkins();
-      showToast('crate opened! all skins owned — +' + pointWord(gain), 6);
+      refund = Cosmetics.duplicateFrost(item.rarity);
+      addFrost(refund);
+      addFloater(crate.x, crate.y - 60, '+' + refund + ' ✦', '#c08bff');
+      showToast('crate opened! duplicate → +' + refund + ' Frost ✦', 6);
     }
+    renderSkins();
+    showCrateSpin({ kind: roll.kind, id: roll.id, rarity: item.rarity, name: item.name, desc: item.desc || '', isNew, frost: refund });
   }
+
+  // crate spin overlay: cycles the reel then reveals the item / Frost refund
+  let crateSpinTimer = null;
+  function showCrateSpin(roll) {
+    const rar = Cosmetics.RARITIES[roll.rarity] || Cosmetics.RARITIES.common;
+    crateRarityEl.textContent = rar.name;
+    crateRarityEl.style.color = rar.color;
+    crateResultEl.innerHTML = '';
+    crateNoteEl.textContent = '';
+    crateReelEl.className = 'crate-reel spinning';
+    crateSpinEl.hidden = false;
+    let tick = 0;
+    clearInterval(crateSpinTimer);
+    crateSpinTimer = setInterval(() => {
+      tick++;
+      const pool = Cosmetics.CRATE_ELIGIBLE;
+      const it = pool[(Math.random() * pool.length) | 0];
+      const nm = (Cosmetics.itemByRef(it.kind, it.id) || {}).name || '…';
+      crateReelEl.innerHTML = '<span class="' + it.rarity + '">' + escHtml(nm) + '</span>';
+      snowAudio.play('whoosh', { volume: 0.22, rate: 1.4, throttleMs: 70 });
+      if (tick >= 16) {
+        clearInterval(crateSpinTimer);
+        crateSpinTimer = null;
+        crateReelEl.className = 'crate-reel';
+        crateReelEl.innerHTML = '<span class="' + roll.rarity + '">' + escHtml(roll.name) + '</span>';
+        if (roll.isNew) {
+          crateResultEl.innerHTML = 'new ' + escHtml(roll.kind) + ' unlocked!<small>' + escHtml(roll.desc) + '</small>';
+          crateNoteEl.textContent = 'added to your wardrobe';
+          snowAudio.play('fanfare', { volume: 0.7 });
+        } else {
+          crateResultEl.innerHTML = 'duplicate → +' + roll.frost + ' Frost ✦<small>put it toward something shinier in the gallery.</small>';
+          crateNoteEl.textContent = 'duplicates always turn into Frost';
+          snowAudio.play('coin', { volume: 0.8 });
+        }
+      }
+    }, 85);
+  }
+  function closeCrateSpin() {
+    crateSpinEl.hidden = true;
+    if (crateSpinTimer) { clearInterval(crateSpinTimer); crateSpinTimer = null; }
+  }
+
+  // ✦ Frost: cosmetic-only currency (persisted locally)
+  let frost = 0;
+  try { frost = Math.max(0, Number(localStorage.getItem('snowgame.frost')) || 0); } catch (_) {}
+  function saveFrost() { try { localStorage.setItem('snowgame.frost', String(frost)); } catch (_) {} }
+  function addFrost(n) { frost = Math.max(0, frost + Math.round(Number(n) || 0)); saveFrost(); }
 
   /* ---------- shovel sweep & uav ---------- */
 
@@ -1926,8 +2257,9 @@ import { snowAudio } from './js/audio.js';
     if (!sweepOwned || sweepCooldown > 0 || roomStatus !== 'running' || shopOpen || skinsOpen || settingsOpen || plower) return false;
     const cx = clamp(shovel.x, 0, worldW);
     const cy = clamp(shovel.y, 0, worldH);
-    const sr = R * Math.sqrt(SWEEP_MULT); // radius for 3x the shovel's area
-    const removed = Rules.clearCapsule(grid, cx, cy, cx, cy, sr, SWEEP_HOLD, 0.15, 1.35);
+    const sr = R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult; // radius for 3x the shovel's area, plus Bigger Sweep
+    const sweepHold = SWEEP_HOLD + fxDerived.sweepHoldBonus;
+    const removed = Rules.clearCapsule(grid, cx, cy, cx, cy, sr, sweepHold, 0.15, 1.35);
 
     if (removed > 0) {
       for (let i = 0; i < 40 && puffs.length < 420; i++) {
@@ -1945,9 +2277,9 @@ import { snowAudio } from './js/audio.js';
       }
     }
     sweepsFx.push({ x: cx, y: cy, r: sr, life: 0.55, max: 0.55 });
-    if (net) net.send({ t: 'stroke', x0: cx, y0: cy, x1: cx, y1: cy, r: sr, hold: SWEEP_HOLD, kind: 'sweep' });
+    if (net) net.send({ t: 'stroke', x0: cx, y0: cy, x1: cx, y1: cy, r: sr, hold: sweepHold, kind: 'sweep' });
     snowAudio.play('swoosh');
-    sweepCooldown = SWEEP_COOLDOWN;
+    sweepCooldown = sweepCooldownMax;
     return true;
   }
 
@@ -2006,12 +2338,15 @@ import { snowAudio } from './js/audio.js';
     shopBtn.disabled = on;
     skinsBtn.disabled = on;
     settingsBtn.disabled = on;
+    if (on) plowBtn.hidden = true;
     document.body.classList.toggle('watching', on);
   }
 
   // starts a single-use plow run: horizontal rows over a 1900x1100 patch
   // centred on the shovel, left to right, down a row, right to left, in 20s
   function startPlower() {
+    if (!plowerOwned || plowUsed || plower || roomStatus !== 'running' || shopOpen || skinsOpen || settingsOpen) return false;
+    plowUsed = true;
     plowerPending = false;
     plowerBonus = true;
     const rw = Rules.PLOWER_REGION_W, rh = Rules.PLOWER_REGION_H;
@@ -2046,10 +2381,13 @@ import { snowAudio } from './js/audio.js';
       puffAcc: 0,
       strokeAcc: 0, sx: segs[0].x0, sy: segs[0].y0,
     };
+    if (net) net.send({ t: 'plow' });
+    if (myId && players.has(myId)) players.get(myId).plowed = (players.get(myId).plowed || 0) + 1;
     setWatchLock(true);
     snowAudio.setLoop('plow-loop', true);
     promptEl.textContent = 'the snow plower is clearing a path around you…';
     promptEl.classList.remove('found');
+    return true;
   }
 
   // clears a capsule of snow around the segment the plow just swept
@@ -2161,7 +2499,7 @@ import { snowAudio } from './js/audio.js';
 
   function update(dt) {
     const running = roomStatus === 'running' && !!myId;
-    const overlays = lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen;
+    const overlays = lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || !crateSpinEl.hidden;
 
     // camera follows the shovel (or the plower while it works), clamped to the map
     const focusX = plower ? plower.x : shovel.x;
@@ -2253,8 +2591,9 @@ import { snowAudio } from './js/audio.js';
       digHeld = pointerDown;
     }
     const ks = dt > 0 ? 1 - Math.exp(-dt * SHOVEL_ACCEL) : 1;
-    shovel.sx += (steerX * SHOVEL_SPEED - shovel.sx) * ks;
-    shovel.sy += (steerY * SHOVEL_SPEED - shovel.sy) * ks;
+    const moveSpeed = SHOVEL_SPEED * fxDerived.speedMult;
+    shovel.sx += (steerX * moveSpeed - shovel.sx) * ks;
+    shovel.sy += (steerY * moveSpeed - shovel.sy) * ks;
     if (dt > 0) {
       shovel.x = clamp(shovel.x + shovel.sx * dt, 26, worldW - 26);
       shovel.y = clamp(shovel.y + shovel.sy * dt, 26, worldH - 26);
@@ -2263,8 +2602,24 @@ import { snowAudio } from './js/audio.js';
     const targetAngle = digHeld ? clamp(shovel.vx * 0.0009, -0.3, 0.3) : 0;
     shovel.angle += (targetAngle - shovel.angle) * Math.min(1, dt * 14);
 
-    // skin trails: frost leaves ice crystals, candy cane leaves peppermints
-    const trailKind = TRAIL_KINDS[currentSkin] || null;
+    // share position + equipped look with the room (~10 Hz, or at once on change)
+    if (running && net && dt > 0) {
+      moveAccum += dt;
+      const lookNow = myLook();
+      const lookKey = JSON.stringify(lookNow);
+      const moved = Math.hypot(shovel.x - lastMoveX, shovel.y - lastMoveY) > 2;
+      const downNow = !!digHeld;
+      if ((moved || downNow !== lastMoveDown || lookKey !== lastLookKey) && moveAccum >= 0.09) {
+        net.send({ t: 'move', x: shovel.x, y: shovel.y, down: downNow, skin: currentSkin, look: lookNow });
+        lastMoveX = shovel.x; lastMoveY = shovel.y; lastMoveDown = downNow; lastLookKey = lookKey;
+        moveAccum = 0;
+      } else if (moveAccum >= 0.5) {
+        moveAccum = 0.09; // stay ready for the next real change
+      }
+    }
+
+    // equipped trail (or the legacy skin default: frost → ice, candy → peppermints)
+    const trailKind = loadout.trail || TRAIL_KINDS[currentSkin] || null;
     if (trailKind && running && !overlays && !plower && dt > 0) {
       const stepDist = Math.hypot(shovel.x - prevX, shovel.y - prevY);
       const speed = stepDist / dt;
@@ -2378,9 +2733,15 @@ import { snowAudio } from './js/audio.js';
       }
       if (sweepHintEl.hidden) sweepHintEl.hidden = false;
       sweepHintEl.classList.toggle('cooling', sweepCooldown > 0);
-      sweepHintEl.style.setProperty('--cd', (sweepCooldown / SWEEP_COOLDOWN).toFixed(3));
+      sweepHintEl.style.setProperty('--cd', (sweepCooldown / Math.max(0.1, sweepCooldownMax)).toFixed(3));
     } else if (!sweepHintEl.hidden) {
       sweepHintEl.hidden = true;
+    }
+    // snow plow gadget button: one free run per round once gadget_plow is owned
+    if (plowBtn) {
+      const canPlow = plowerOwned && !plowUsed && running && !plower && sweepCooldown >= 0;
+      plowBtn.hidden = !canPlow;
+      plowBtn.disabled = !canPlow || !!plower;
     }
 
     // expanding sweep shockwave rings
@@ -2394,8 +2755,8 @@ import { snowAudio } from './js/audio.js';
     // the snow plower drives its rows around the player
     if (plower) updatePlower(dt);
 
-    // crates: personal, hidden in the shared snow near the player
-    if (running) {
+    // crates exist ONLY in Free Play (rare personal drops hidden in the snow)
+    if (running && gameMode === 'freeplay') {
       if (crate) {
         if (crate.opening >= 0) {
           crate.opening += dt;
@@ -2593,11 +2954,13 @@ import { snowAudio } from './js/audio.js';
           }
         } else {
           g.setLineDash([]);
+          const halo = a.kind === 'maple' ? 'rgba(255, 140, 60, ' : a.kind === 'gold' ? 'rgba(255, 215, 94, ' : a.kind === 'flurries' ? 'rgba(200, 232, 255, ' : 'rgba(116, 196, 255, ';
+          const core = a.kind === 'maple' ? 'rgba(255, 214, 130, ' : a.kind === 'gold' ? 'rgba(255, 246, 190, ' : a.kind === 'flurries' ? 'rgba(255, 255, 255, ' : 'rgba(236, 250, 255, ';
           if (pass === 0) {
-            g.strokeStyle = 'rgba(116, 196, 255, ' + (0.4 * t).toFixed(3) + ')';
+            g.strokeStyle = halo + (0.4 * t).toFixed(3) + ')';
             g.lineWidth = 12 * (0.45 + 0.55 * t);
           } else {
-            g.strokeStyle = 'rgba(236, 250, 255, ' + (0.62 * t).toFixed(3) + ')';
+            g.strokeStyle = core + (0.62 * t).toFixed(3) + ')';
             g.lineWidth = 3 * (0.45 + 0.55 * t);
           }
         }
@@ -2666,6 +3029,52 @@ import { snowAudio } from './js/audio.js';
           g.arc(sx + Math.cos(ang) * d, sy + Math.sin(ang) * d, 1.5, 0, TAU);
           g.fill();
         }
+        continue;
+      }
+      if (p.kind === 'maple') {
+        // spinning maple leaf
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(p.rot + time * 1.4);
+        g.fillStyle = 'rgba(255, 128, 52, ' + (0.9 * a).toFixed(3) + ')';
+        for (let k = 0; k < 5; k++) {
+          const ang = -Math.PI / 2 + (k * TAU) / 5;
+          g.beginPath();
+          g.ellipse(Math.cos(ang) * rr * 0.55, Math.sin(ang) * rr * 0.55, rr * 0.62, rr * 0.34, ang, 0, TAU);
+          g.fill();
+        }
+        g.fillStyle = 'rgba(180, 50, 18, ' + (0.8 * a).toFixed(3) + ')';
+        g.fillRect(-1, -rr * 0.2, 2, rr * 1.2);
+        g.restore();
+        continue;
+      }
+      if (p.kind === 'gold') {
+        const tw = 0.5 + 0.5 * Math.sin(time * 6 + p.spark);
+        g.fillStyle = 'rgba(255, 220, 110, ' + (0.26 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(sx, sy, p.r * 1.6, 0, TAU);
+        g.fill();
+        g.fillStyle = 'rgba(255, 246, 190, ' + ((0.6 + 0.35 * tw) * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(sx, sy, rr * (0.35 + 0.2 * tw), 0, TAU);
+        g.fill();
+        continue;
+      }
+      if (p.kind === 'flurries') {
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(p.rot - time * 0.8);
+        g.strokeStyle = 'rgba(232, 246, 255, ' + (0.9 * a).toFixed(3) + ')';
+        g.lineWidth = 1.4;
+        g.lineCap = 'round';
+        for (let k = 0; k < 3; k++) {
+          const ang = (k * Math.PI) / 3;
+          g.beginPath();
+          g.moveTo(-Math.cos(ang) * rr, -Math.sin(ang) * rr);
+          g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
+          g.stroke();
+        }
+        g.restore();
         continue;
       }
       // icy glow under the crystal
@@ -3045,55 +3454,52 @@ import { snowAudio } from './js/audio.js';
     g.drawImage(snowCanvas, 0, 0, cw, ch, gx0 * CELL - viewCamX, gy0 * CELL - viewCamY, cw * CELL, ch * CELL);
   }
 
-  // Hint for something buried under the snow: deliberately subtle — a barely
-  // there dimple in the snow plus a tiny, brief glint that only catches the eye
-  // now and then (gold-tinted for bonus flags and crates). strength fades 0..1
-  // as the snow over it is cleared away.
-  function drawBuriedHint(g, wx, wy, kind, seed, strength) {
+  // Hint for something buried under the snow: a small pulsing under-snow glow
+  // in the prize's rarity colour, plus at most a barely-there top sparkle.
+  // strength fades 0..1 as the snow over it is cleared away.
+  const HINT_RGB = {
+    common: [206, 228, 255],
+    rare: [94, 200, 255],
+    epic: [192, 139, 255],
+    legendary: [255, 215, 94],
+  };
+
+  function drawBuriedHint(g, wx, wy, rarity, seed, strength) {
     const sx = wx - viewCamX, sy = wy - viewCamY;
     const m = 96;
     if (sx < -m || sx > W / zoom + m || sy < -m || sy > H / zoom + m) return;
-    const gold = kind !== 'flag';
+    const c = (HINT_RGB[rarity] || HINT_RGB.common).join(',');
+    const pulse = 0.5 + 0.5 * Math.sin(time * 2.1 + seed * 1.3);
+    const a = strength * (0.62 + 0.38 * pulse);
     g.save();
     g.translate(sx, sy);
-    // faint dimple: soft shadow low-right only, no ring, no bright patch
-    const shadow = g.createRadialGradient(7, 7, 2, 7, 7, 46);
-    shadow.addColorStop(0, gold ? 'rgba(190, 140, 50, 0.20)' : 'rgba(80, 104, 152, 0.16)');
-    shadow.addColorStop(0.65, gold ? 'rgba(190, 140, 50, 0.07)' : 'rgba(80, 104, 152, 0.065)');
-    shadow.addColorStop(1, 'rgba(80, 104, 152, 0)');
-    g.fillStyle = shadow;
-    g.globalAlpha = 0.9 * strength;
+    // tiny pulsing glow bleeding up through the snow
+    const rr = 27 + 5 * pulse;
+    const glow = g.createRadialGradient(0, 0, 1, 0, 0, rr);
+    glow.addColorStop(0, 'rgba(' + c + ',' + (0.30 * a).toFixed(3) + ')');
+    glow.addColorStop(0.55, 'rgba(' + c + ',' + (0.12 * a).toFixed(3) + ')');
+    glow.addColorStop(1, 'rgba(' + c + ',0)');
+    g.fillStyle = glow;
     g.beginPath();
-    g.ellipse(0, 0, 44, 29, 0, 0, TAU);
+    g.ellipse(0, 0, rr * 1.15, rr * 0.8, 0, 0, TAU);
     g.fill();
-    // tiny brief glints: mostly off, so they read as an occasional sparkle
-    const count = gold ? 3 : 2;
-    for (let i = 0; i < count; i++) {
-      const h1 = Rules.hash2(seed + i * 13, 3);
-      const h2 = Rules.hash2(seed + i * 7, 11);
-      const ph = time * (0.6 + 0.35 * h1) + i * 2.6 + seed * 1.7;
-      const tw = Math.sin(ph);
-      if (tw <= 0.35) continue;
-      const twinkle = Math.pow((tw - 0.35) / 0.65, 2.2);
-      const px = (h1 - 0.5) * 46;
-      const py = (h2 - 0.5) * 24 - 1;
-      const size = 1.6 + 2.3 * twinkle;
-      g.save();
-      g.translate(px, py);
-      g.globalAlpha = Math.min(1, (0.25 + 0.75 * twinkle) * strength);
-      g.fillStyle = gold ? '#ffd75e' : '#ffffff';
-      g.strokeStyle = gold ? 'rgba(120, 76, 0, 0.5)' : 'rgba(110, 134, 182, 0.45)';
-      g.lineWidth = 0.8;
+    // one barely-there sparkle on top of the snow, only now and then
+    const slow = Math.sin(time * (0.5 + 0.3 * Rules.hash2(seed, 3)) + seed * 2.1);
+    if (slow > 0.84) {
+      const tw = Math.pow((slow - 0.84) / 0.16, 2);
+      const sz = 1.3 + 2.0 * tw;
+      const px = (Rules.hash2(seed, 7) - 0.5) * 28;
+      const py = (Rules.hash2(seed, 13) - 0.5) * 14;
+      g.globalAlpha = (0.08 + 0.24 * tw) * strength;
+      g.fillStyle = 'rgb(' + c + ')';
       g.beginPath();
-      g.moveTo(0, -size);
-      g.quadraticCurveTo(size * 0.2, -size * 0.2, size, 0);
-      g.quadraticCurveTo(size * 0.2, size * 0.2, 0, size);
-      g.quadraticCurveTo(-size * 0.2, size * 0.2, -size, 0);
-      g.quadraticCurveTo(-size * 0.2, -size * 0.2, 0, -size);
+      g.moveTo(px, py - sz);
+      g.quadraticCurveTo(px + sz * 0.18, py - sz * 0.18, px + sz, py);
+      g.quadraticCurveTo(px + sz * 0.18, py + sz * 0.18, px, py + sz);
+      g.quadraticCurveTo(px - sz * 0.18, py + sz * 0.18, px - sz, py);
+      g.quadraticCurveTo(px - sz * 0.18, py - sz * 0.18, px, py - sz);
       g.closePath();
       g.fill();
-      g.stroke();
-      g.restore();
     }
     g.restore();
   }
@@ -3109,25 +3515,146 @@ import { snowAudio } from './js/audio.js';
   // the snow blanket so each buried target can be spotted while roaming.
   function drawFlagHints(g) {
     if (!grid || roomStatus !== 'running') return;
+    const digR = R * 1.8;
     for (const f of flags) {
-      const a = clamp((snowDepthAt(f.x, f.y) - 0.35) / 0.55, 0, 1);
-      if (a > 0.01) drawBuriedHint(g, f.x, f.y, f.bonus ? 'bonus' : 'flag', f.id * 17 + 5, a);
+      let a = clamp((snowDepthAt(f.x, f.y) - 0.35) / 0.55, 0, 1);
+      if (a <= 0.01) continue;
+      if (pointerDown && Math.hypot(f.x - shovel.x, f.y - shovel.y) < digR) a *= 0.25;
+      const rarity = f.bonus ? 'legendary' : f.v >= 3 ? 'epic' : f.v === 2 ? 'rare' : 'common';
+      drawBuriedHint(g, f.x, f.y, rarity, f.id * 17 + 5, a);
     }
     if (crate && crate.opening < 0) {
-      const ac = clamp((snowDepthAt(crate.x, crate.y) - 0.35) / 0.55, 0, 1);
-      if (ac > 0.01) drawBuriedHint(g, crate.x, crate.y, 'crate', 907, ac);
+      let ac = clamp((snowDepthAt(crate.x, crate.y) - 0.35) / 0.55, 0, 1);
+      if (ac > 0.01) {
+        if (pointerDown && Math.hypot(crate.x - shovel.x, crate.y - shovel.y) < digR) ac *= 0.25;
+        drawBuriedHint(g, crate.x, crate.y, 'epic', 907, ac);
+      }
     }
   }
 
-  // other players' shovels with their name tags
+  // tiny 6-armed snowflake crosshair (in-game only): crisp on snow, faint on bare ground
+  function drawSnowflakeCursor() {
+    if (roomStatus !== 'running' || inputLocked() || !pointer.has) return;
+    const px = pointer.x, py = pointer.y;
+    if (px < 0 || py < 0 || px > W || py > H) return;
+    const wx = viewCamX + px / zoom, wy = viewCamY + py / zoom;
+    const onSnow = snowDepthAt(wx, wy) > 0.25;
+    const rad = 6; // ~12 px across
+    ctx.save();
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.translate(px, py);
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = onSnow ? 0.95 : 0.4;
+    ctx.shadowColor = onSnow ? 'rgba(18, 30, 58, 0.55)' : 'rgba(18, 30, 58, 0.35)';
+    ctx.shadowBlur = 4;
+    ctx.shadowOffsetY = 1;
+    ctx.strokeStyle = onSnow ? 'rgba(26, 40, 72, 0.9)' : 'rgba(26, 40, 72, 0.65)';
+    ctx.lineWidth = 2.4;
+    for (let p = 0; p < 2; p++) {
+      const w = p === 0 ? 2.4 : 1.1;
+      ctx.lineWidth = w;
+      ctx.strokeStyle = p === 0 ? (onSnow ? 'rgba(28, 44, 80, 0.85)' : 'rgba(28, 44, 80, 0.55)') : (onSnow ? '#ffffff' : 'rgba(236, 244, 255, 0.85)');
+      ctx.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3 + Math.PI / 6;
+        const dx = Math.cos(a), dy = Math.sin(a);
+        ctx.moveTo(-dx * rad, -dy * rad);
+        ctx.lineTo(dx * rad, dy * rad);
+        for (const sgn of [-1, 1]) {
+          const bx = dx * rad * 0.62 * sgn, by = dy * rad * 0.62 * sgn;
+          const b1 = a + Math.PI / 4, b2 = a - Math.PI / 4;
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(b1) * 2.1 * sgn, by + Math.sin(b1) * 2.1 * sgn);
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + Math.cos(b2) * 2.1 * sgn, by + Math.sin(b2) * 2.1 * sgn);
+        }
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // equipped look of the local player, shared with the room on hello / move
+  function myLook() {
+    return {
+      skin: currentSkin,
+      trail: loadout.trail || TRAIL_KINDS[currentSkin] || null,
+      topper: loadout.topper || null,
+      bladeGlow: loadout.bladeGlow || null,
+      lanternGlow: loadout.lanternGlow || null,
+      nameColor: loadout.nameColor || null,
+      title: loadout.title || null,
+    };
+  }
+
+  const TOPPER_GLYPH = { beaver: '🦫', snowman: '⛄', maple_leaf: '🍁', star: '⭐', tuque: '🧶' };
+
+  function hexToRgb(hex) {
+    const h = String(hex || '').replace('#', '');
+    const n = parseInt(h.length === 3 ? h.split('').map((c) => c + c).join('') : h, 16);
+    if (!Number.isFinite(n)) return [255, 214, 150];
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  }
+
+  function lookNameColor(look, fallback) {
+    const id = look && look.nameColor;
+    const it = id ? Cosmetics.itemByRef('nameColor', id) : null;
+    return it ? it.color : fallback;
+  }
+  function lookTitle(look) {
+    const id = look && look.title;
+    const it = id ? Cosmetics.itemByRef('title', id) : null;
+    return it ? it.name : '';
+  }
+
+  function drawTopper(g, id, x, y, size) {
+    const glyph = TOPPER_GLYPH[id];
+    if (!glyph) return;
+    g.save();
+    g.font = Math.round(size || 24) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(glyph, x, y + Math.sin(time * 2.2 + x * 0.01) * 2.5);
+    g.restore();
+  }
+
+  function drawEmoteBubble(g, text, x, y, alpha) {
+    if (!text || alpha <= 0.01) return;
+    g.save();
+    g.globalAlpha = Math.min(1, alpha);
+    g.font = '700 12px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    const tw = g.measureText(text).width;
+    g.fillStyle = 'rgba(255, 250, 236, 0.96)';
+    g.strokeStyle = 'rgba(30, 40, 70, 0.55)';
+    g.lineWidth = 1.5;
+    roundRect(g, x - tw / 2 - 9, y - 13, tw + 18, 24, 11);
+    g.fill();
+    g.stroke();
+    g.beginPath();
+    g.moveTo(x - 5, y + 10);
+    g.lineTo(x, y + 17);
+    g.lineTo(x + 5, y + 10);
+    g.closePath();
+    g.fill();
+    g.fillStyle = '#1c2440';
+    g.fillText(text, x, y);
+    g.restore();
+  }
+
+  // other players' shovels with their name tags, toppers & emotes
   function drawRemotePlayers(g) {
     const s = R / 300;
     for (const rp of remotePlayers.values()) {
       const sx = rp.x - viewCamX, sy = rp.y - viewCamY;
       if (sx < -90 || sx > W / zoom + 90 || sy < -120 || sy > H / zoom + 90) continue;
       const p = players.get(rp.id);
-      const sprite = shovelSprites[rp.skin] || shovelSprites.classic;
+      const look = (p && p.look) || rp.look || null;
+      const skinId = (look && look.skin) || rp.skin || 'classic';
+      const sprite = shovelSprites[skinId] || shovelSprites.classic;
       const col = p ? p.color : '#ffd75e';
+      const ncol = lookNameColor(look, col);
       g.save();
       g.translate(sx, sy);
       // ground ring in the player's colour
@@ -3138,10 +3665,23 @@ import { snowAudio } from './js/audio.js';
       g.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
       g.stroke();
       g.globalAlpha = 1;
+      if (look && look.bladeGlow) {
+        const glow = Cosmetics.itemByRef('bladeGlow', look.bladeGlow);
+        if (glow) {
+          const gr = g.createRadialGradient(0, 12 * s, 2, 0, 12 * s, 150 * s);
+          gr.addColorStop(0, glow.color + '88');
+          gr.addColorStop(1, glow.color + '00');
+          g.fillStyle = gr;
+          g.beginPath();
+          g.arc(0, 12 * s, 150 * s, 0, TAU);
+          g.fill();
+        }
+      }
       g.save();
       if (rp.down) g.rotate(Math.sin(time * 15 + rp.x * 0.02) * 0.1);
       g.drawImage(sprite, -190 * s, -360 * s, 380 * s, 430 * s);
       g.restore();
+      if (look && look.topper) drawTopper(g, look.topper, 0, -360 * s - 46, 24);
       // name tag
       g.font = '600 12px ui-monospace, Consolas, monospace';
       g.textAlign = 'center';
@@ -3152,8 +3692,17 @@ import { snowAudio } from './js/audio.js';
       g.fillStyle = 'rgba(8, 12, 28, 0.62)';
       roundRect(g, -tw / 2 - 6, ty - 15, tw + 12, 17, 7);
       g.fill();
-      g.fillStyle = col;
+      g.fillStyle = ncol;
       g.fillText(label, 0, ty);
+      const title = lookTitle(look);
+      if (title) {
+        g.font = '600 9px ui-monospace, Consolas, monospace';
+        g.fillStyle = 'rgba(255, 240, 190, 0.75)';
+        g.fillText(title, 0, ty + 12);
+      }
+      if (rp.emote && rp.emoteUntil > time) {
+        drawEmoteBubble(g, rp.emote, 0, -360 * s - (title ? 78 : 66), Math.min(1, (rp.emoteUntil - time) * 2));
+      }
       g.restore();
     }
   }
@@ -3189,17 +3738,19 @@ import { snowAudio } from './js/audio.js';
       // lantern radius: the world is dark except around the shovel
       const cx = clamp(shovel.x - viewCamX, 0, W);
       const cy = clamp(shovel.y - viewCamY, 0, H);
-      const r = 330 + Math.sin(time * 2.1) * 8;
+      const r = 330 + fxDerived.lanternBonus + Math.sin(time * 2.1) * 8;
       const gr = ctx.createRadialGradient(cx, cy, r * 0.22, cx, cy, r);
       gr.addColorStop(0, 'rgba(4, 8, 26, 0)');
       gr.addColorStop(0.55, 'rgba(4, 8, 26, 0.16)');
       gr.addColorStop(1, 'rgba(4, 8, 26, 0.86)');
       ctx.fillStyle = gr;
       ctx.fillRect(0, 0, W, H);
-      // warm lantern tint near the shovel
+      // warm lantern tint near the shovel (equipped lantern glow sets the hue)
+      const lg = loadout.lanternGlow ? Cosmetics.itemByRef('lanternGlow', loadout.lanternGlow) : null;
+      const lr = hexToRgb(lg ? lg.color : '#ffd696');
       const warm = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.9);
-      warm.addColorStop(0, 'rgba(255, 214, 150, 0.10)');
-      warm.addColorStop(1, 'rgba(255, 214, 150, 0)');
+      warm.addColorStop(0, 'rgba(' + lr.join(',') + ', 0.13)');
+      warm.addColorStop(1, 'rgba(' + lr.join(',') + ', 0)');
       ctx.fillStyle = warm;
       ctx.fillRect(0, 0, W, H);
     } else if (phase.id === 'whiteout') {
@@ -3315,7 +3866,7 @@ import { snowAudio } from './js/audio.js';
       ctx.setLineDash([5, 7]);
       ctx.lineDashOffset = -time * 10;
       ctx.beginPath();
-      ctx.arc(0, 0, R * Math.sqrt(SWEEP_MULT), 0, TAU);
+      ctx.arc(0, 0, R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult, 0, TAU);
       ctx.stroke();
       ctx.restore();
     }
@@ -3327,9 +3878,22 @@ import { snowAudio } from './js/audio.js';
     ctx.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
     ctx.stroke();
     ctx.globalAlpha = 1;
+    if (loadout.bladeGlow) {
+      const glow = Cosmetics.itemByRef('bladeGlow', loadout.bladeGlow);
+      if (glow) {
+        const bgr = ctx.createRadialGradient(0, 12 * s, 2, 0, 12 * s, 150 * s);
+        bgr.addColorStop(0, glow.color + '88');
+        bgr.addColorStop(1, glow.color + '00');
+        ctx.fillStyle = bgr;
+        ctx.beginPath();
+        ctx.arc(0, 12 * s, 150 * s, 0, TAU);
+        ctx.fill();
+      }
+    }
     ctx.rotate(shovel.angle);
     ctx.drawImage(shovelSprites[currentSkin] || shovelSprites.classic, -190 * s, -360 * s, 380 * s, 430 * s);
     ctx.rotate(-shovel.angle);
+    if (loadout.topper) drawTopper(ctx, loadout.topper, 0, -360 * s - 46, 24);
     ctx.font = '700 12px ui-monospace, Consolas, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';
@@ -3340,6 +3904,15 @@ import { snowAudio } from './js/audio.js';
     ctx.fill();
     ctx.fillStyle = myColor;
     ctx.fillText(myName, 0, ny);
+    const myTitle = loadout.title ? Cosmetics.itemByRef('title', loadout.title) : null;
+    if (myTitle) {
+      ctx.font = '600 9px ui-monospace, Consolas, monospace';
+      ctx.fillStyle = 'rgba(255, 240, 190, 0.8)';
+      ctx.fillText(myTitle.name, 0, ny + 12);
+    }
+    if (ownEmote && ownEmote.until > time) {
+      drawEmoteBubble(ctx, ownEmote.text, 0, -360 * s - (myTitle ? 82 : 70), Math.min(1, (ownEmote.until - time) * 2));
+    }
     ctx.restore();
 
     // floating score popups
@@ -3356,6 +3929,7 @@ import { snowAudio } from './js/audio.js';
       ctx.drawImage(flakeSprite, f.x - sz / 2, f.y - sz / 2, sz, sz);
     }
     ctx.globalAlpha = 1;
+    drawSnowflakeCursor();
   }
 
   /* ---------- main loop ---------- */
@@ -3378,10 +3952,47 @@ import { snowAudio } from './js/audio.js';
   let netToken = 0;
   let closeReasonOverride = '';
   let moveAccum = 1;
-  let lastResultsSec = -1;
+  let lastXpSession = 0;
 
   function escHtml(s) {
     return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function fmtDuration(sec) {
+    const m = Number(sec) / 60;
+    return (Math.abs(m - Math.round(m)) < 1e-9 ? String(Math.round(m)) : m.toFixed(1)) + ' min';
+  }
+
+  // Snow Pass: XP earned in any mode pushes a persistent cosmetic/gate pass
+  function passTierForXp(xp) { return Math.min(80, Math.floor(Math.max(0, xp) / 600)); }
+  function awardPassXp(n) {
+    const add = Math.max(0, Math.round(Number(n) || 0));
+    if (!add) return;
+    passXp += add;
+    try { localStorage.setItem('snowgame.passXp', String(passXp)); } catch (_) {}
+    const before = passTier;
+    passTier = passTierForXp(passXp);
+    if (passTier > before) {
+      showToast('Snow Pass tier ' + passTier + ' reached!', 4);
+      snowAudio.play('fanfare', { volume: 0.6 });
+    }
+    if (shopOpen) renderShop();
+  }
+
+  // room settings arrive on welcome, session, clock and room broadcasts
+  function applyRoomSettings(msg) {
+    if (!msg) return;
+    if (typeof msg.durationSec === 'number' && Number.isFinite(msg.durationSec)) {
+      durationSec = Rules.clampDurationSec ? Rules.clampDurationSec(msg.durationSec) : msg.durationSec;
+    }
+    if (typeof msg.lateJoin === 'boolean') lateJoin = msg.lateJoin;
+    if (typeof msg.catchup === 'boolean') catchup = msg.catchup;
+    if (Array.isArray(msg.votes)) {
+      roomVotes = msg.votes
+        .filter((v) => v && Number.isFinite(Number(v.seconds)))
+        .map((v) => ({ seconds: Number(v.seconds), count: Number(v.count) || 0 }))
+        .sort((a, b) => a.seconds - b.seconds);
+    }
   }
 
   function sortedPlayers() {
@@ -3400,6 +4011,11 @@ import { snowAudio } from './js/audio.js';
           skin: p.skin || 'classic',
           score: Number(p.score) || 0,
           streak: Number(p.streak) || 0,
+          finds: Number(p.finds) || 0,
+          golden: Number(p.golden) || 0,
+          bestStreak: Number(p.bestStreak) || 0,
+          plowed: Number(p.plowed) || 0,
+          look: p.look && typeof p.look === 'object' ? p.look : null,
         });
       }
     }
@@ -3428,7 +4044,7 @@ import { snowAudio } from './js/audio.js';
       '<span class="lb-rank">' + rank + '</span>' +
       '<span class="lb-dot" style="background:' + escHtml(p.color) + '"></span>' +
       '<span class="lb-name">' + escHtml(p.name) + '</span>' +
-      '<span class="lb-score">' + p.score + '</span></div>';
+      '<span class="lb-score">' + fmtNum(p.score) + '</span></div>';
     for (let i = 0; i < Math.min(max, list.length); i++) html += row(list[i], i + 1);
     if (list.length > max) {
       const meIdx = list.findIndex((p) => p.id === myId);
@@ -3436,6 +4052,20 @@ import { snowAudio } from './js/audio.js';
     }
     leaderboardEl.innerHTML = html;
     leaderboardEl.hidden = false;
+  }
+
+  function renderDurationVotes() {
+    if (!durationVotesEl) return;
+    let html = '';
+    for (const mins of DURATION_CHOICES) {
+      const sec = mins * 60;
+      const tally = roomVotes.find((v) => v.seconds === sec);
+      const count = tally ? tally.count : 0;
+      const total = [...players.values()].length || 1;
+      html += '<button class="dur-chip' + (count > total / 2 ? ' leading' : '') + '" type="button" data-vote="' + sec + '" title="vote for a ' + mins + ' minute round">' +
+        mins + 'm' + (count > 0 ? '<b>' + count + '</b>' : '') + '</button>';
+    }
+    durationVotesEl.innerHTML = html;
   }
 
   function renderLobbyRoom() {
@@ -3459,39 +4089,88 @@ import { snowAudio } from './js/audio.js';
     const isHost = hostId === myId;
     startBtnEl.hidden = !isHost;
     startBtnEl.disabled = !isHost;
-    startBtnEl.textContent = 'start the hour';
+    startBtnEl.textContent = 'start the round';
+    // round length + host controls
+    if (durationViewEl) durationViewEl.textContent = fmtDuration(durationSec);
+    if (durationHostRowEl) durationHostRowEl.hidden = !isHost;
+    if (durationInputEl) {
+      durationInputEl.disabled = !isHost;
+      if (document.activeElement !== durationInputEl) durationInputEl.value = String(Math.round(durationSec / 6) / 10);
+    }
+    if (durationSetBtnEl) durationSetBtnEl.disabled = !isHost;
+    renderDurationVotes();
+    if (durationNoteEl) {
+      durationNoteEl.innerHTML = isHost
+        ? 'type <b>1–120</b> minutes (0.1 steps) and press set. anyone can also vote with the chips — a strict majority of the room changes the length.'
+        : 'the host sets the round length. tap a chip to vote — if more than half the room agrees, it changes.';
+    }
+    if (roomTogglesEl) {
+      for (const btn of roomTogglesEl.querySelectorAll('button[data-toggle]')) {
+        const key = btn.dataset.toggle;
+        const on = key === 'lateJoin' ? lateJoin : catchup;
+        btn.classList.toggle('on', on);
+        const small = btn.querySelector('small');
+        if (small) small.textContent = on ? 'on' : 'off';
+        btn.disabled = !isHost;
+      }
+    }
     lobbyWaitNoteEl.innerHTML = isHost
-      ? 'you are the host. the hour runs <b>60 minutes</b> with no breaks: day → dusk → night → whiteout (2×) → last call (3× + gold flags). share the room code so others can join.'
-      : 'waiting for the host to start the hour. up to <b>30</b> shovelers can share a room.';
+      ? 'you are the host. the round runs <b>' + fmtDuration(durationSec) + '</b>: day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags, at least 2 min). share the room code so others can join.'
+      : 'waiting for the host to start the round. up to <b>' + Rules.MAX_PLAYERS + '</b> shovelers can share a room.';
+  }
+
+  // end-of-round awards, finest snow-shovelling honours
+  function computeAwards(list) {
+    const out = [];
+    if (!list.length) return out;
+    if (list[0].score > 0) out.push({ name: 'Champion', player: list[0].name, detail: '★ ' + fmtNum(list[0].score) });
+    const topBy = (key) => [...list].sort((a, b) => (b[key] || 0) - (a[key] || 0))[0];
+    const magnet = topBy('finds');
+    if (magnet && magnet.finds > 0) out.push({ name: 'Flag Magnet', player: magnet.name, detail: fmtNum(magnet.finds) + ' flags' });
+    const golden = topBy('golden');
+    if (golden && golden.golden > 0) out.push({ name: 'Golden Touch', player: golden.name, detail: fmtNum(golden.golden) + ' golden' });
+    const streak = topBy('bestStreak');
+    if (streak && streak.bestStreak > 1) out.push({ name: 'Hot Streak', player: streak.name, detail: '×' + streak.bestStreak + ' best' });
+    const plow = topBy('plowed');
+    if (plow && plow.plowed > 0) out.push({ name: 'Snowplow', player: plow.name, detail: fmtNum(plow.plowed) + ' plowed' });
+    return out;
   }
 
   function renderResults() {
     const list = sortedPlayers();
+    // podium: 2nd, 1st, 3rd (only places that exist)
+    const top = list.slice(0, 3);
+    const order = top.length === 3 ? [1, 0, 2] : top.length === 2 ? [1, 0] : [0];
+    let pod = '';
+    for (const i of order) {
+      const p = top[i];
+      if (!p) continue;
+      pod += '<div class="podium-col p' + (i + 1) + '">' +
+        '<div class="podium-name">' + escHtml(p.name) + (p.id === myId ? ' (you)' : '') + '</div>' +
+        '<div class="podium-block">' + (i + 1) + '</div>' +
+        '<div class="podium-score">★ ' + fmtNum(p.score) + '</div></div>';
+    }
+    resultsPodiumEl.innerHTML = pod;
+    const awards = computeAwards(list);
+    resultsAwardsEl.innerHTML = awards.map((a) =>
+      '<span class="award"><b>' + escHtml(a.name) + '</b> ' + escHtml(a.player) + (a.detail ? '<small>' + escHtml(a.detail) + '</small>' : '') + '</span>'
+    ).join('');
     let html = '';
     list.forEach((p, i) => {
       html += '<div class="results-row' + (p.id === myId ? ' me' : '') + (i === 0 ? ' top1' : '') + '">' +
         '<span class="results-rank">' + (i + 1) + '</span>' +
         '<span style="width:8px;height:8px;border-radius:50%;flex:none;display:inline-block;background:' + escHtml(p.color) + '"></span>' +
         '<span class="results-name">' + escHtml(p.name) + (p.id === myId ? ' (you)' : '') + '</span>' +
-        '<span class="results-score">★ ' + p.score + '</span></div>';
+        '<span class="results-score">★ ' + fmtNum(p.score) + '</span></div>';
     });
-    resultsListEl.innerHTML = html || '<div class="results-row">no shovelers scored this hour</div>';
+    resultsListEl.innerHTML = html || '<div class="results-row">no shovelers scored this round</div>';
     const isHost = hostId === myId;
-    resultsStartBtnEl.hidden = !isHost;
-    resultsStartBtnEl.disabled = !isHost;
-    updateResultsTimer(true);
-  }
-
-  function updateResultsTimer(force) {
-    const sec = Math.max(0, Math.ceil((resultsUntil - serverNow()) / 1000));
-    if (!force && sec === lastResultsSec) return;
-    lastResultsSec = sec;
-    if (resultsEl.hidden) return;
-    resultsSubEl.textContent = 'final standings · ' + players.size + ' shoveler' + (players.size === 1 ? '' : 's');
-    const isHost = hostId === myId;
+    resultsSubEl.textContent = 'final standings · ' + fmtDuration(durationSec) + ' round · ' + players.size + ' shoveler' + (players.size === 1 ? '' : 's');
+    resultsLobbyBtnEl.hidden = !isHost;
+    resultsLobbyBtnEl.disabled = !isHost;
     resultsNoteEl.innerHTML = isHost
-      ? 'you are the host — start the next hour whenever you like, or it auto-starts in <b>' + sec + 's</b>.'
-      : 'waiting for the host — the next hour auto-starts in <b>' + sec + 's</b>.';
+      ? 'you are the host — head back to the lobby whenever you are ready. results stay up as long as you like.'
+      : 'waiting for the host to head back to the lobby. results stay up as long as you like.';
   }
 
   function showLobbyJoin() {
@@ -3514,7 +4193,6 @@ import { snowAudio } from './js/audio.js';
   function showResults() {
     lobbyEl.hidden = true;
     resultsEl.hidden = false;
-    lastResultsSec = -1;
     renderResults();
   }
 
@@ -3527,29 +4205,27 @@ import { snowAudio } from './js/audio.js';
     soloMode = !resolveServerUrl();
     if (soloMode) {
       soloBtnEl.hidden = true;
-      lobbySubEl.textContent = 'one hour · free-for-all · solo session';
-      lobbyModeNoteEl.innerHTML = '<b>solo mode</b> — no room server here, so the hour runs in this tab. press join, then start the hour.';
+      lobbySubEl.textContent = 'host-run rounds · free-for-all · solo session';
+      lobbyModeNoteEl.innerHTML = '<b>solo mode</b> — no room server here, so the round runs in this tab. press join, then start.';
     } else {
       soloBtnEl.hidden = false;
-      lobbySubEl.textContent = 'one hour · free-for-all · up to 30 shovelers';
+      lobbySubEl.textContent = 'host-run rounds · free-for-all · up to ' + Rules.MAX_PLAYERS + ' shovelers';
       const code = Rules.sanitizeRoom(roomInputEl.value) || 'MAIN';
       lobbyModeNoteEl.innerHTML = '<b>online</b> — joins room <b>' + escHtml(code) + '</b> on the room server. share the invite link to fill the room.';
     }
   }
 
-  // reset everything that belongs to one hour (fresh scores, balance, upgrades, snow)
+  // reset everything that belongs to one round (fresh score, ◆ budget, tech tree, snow)
   function resetHourLocals() {
     bank = 0;
     score = 0;
-    shovelLevel = 0;
-    snowEffLevel = 0;
-    plowerUses = 0;
+    techOwned = [];
+    selectedTechId = null;
+    plowUsed = false;
     plowerBonus = false;
     plowerPending = false;
     plower = null;
-    sweepOwned = false;
     sweepCooldown = 0;
-    uavOwned = false;
     uavRing = null;
     crate = null;
     floaters = [];
@@ -3585,7 +4261,7 @@ import { snowAudio } from './js/audio.js';
     viewCY = clampViewCenter(shovel.y, H, worldH);
     viewCamX = viewCX - W / 2;
     viewCamY = viewCY - H / 2;
-    phaseInfo = Rules.phaseForElapsed(0);
+    phaseInfo = Rules.phaseForElapsed(0, durationSec);
     lastPhaseId = '';
     nextCrateAt = time + rnd(Rules.CRATE_SPAWN_DELAY_MIN, Rules.CRATE_SPAWN_DELAY_MAX);
     lastLbRender = 0;
@@ -3601,23 +4277,22 @@ import { snowAudio } from './js/audio.js';
     const nowMs = serverNow();
     let phase = null;
     let clockText = '--:--';
-    let nameText = 'snow shovel';
+    let nameText = 'Shovel Snow';
     let subText = 'join a room to start';
     if (roomStatus === 'running' && startedAt) {
       const elapsed = Math.max(0, (nowMs - startedAt) / 1000);
       const remaining = Math.max(0, (endsAt - nowMs) / 1000);
-      phase = Rules.phaseForElapsed(elapsed);
+      phase = Rules.phaseForElapsed(elapsed, durationSec);
       clockText = Rules.fmtClock(remaining);
       nameText = phase.name;
       subText = phase.desc + (phase.mult > 1 ? ' · ' + phase.mult + '× points' : '');
     } else if (roomStatus === 'results') {
       nameText = 'results';
-      clockText = Rules.fmtClock(Math.max(0, (resultsUntil - nowMs) / 1000));
-      subText = 'next hour starts automatically';
-      updateResultsTimer(false);
+      clockText = '--:--';
+      subText = 'the round is over · ' + fmtDuration(durationSec) + ' round';
     } else if (myId) {
       nameText = 'lobby';
-      clockText = '--:--';
+      clockText = fmtDuration(durationSec);
       subText = hostId === myId ? 'press start when everyone is in' : 'waiting for the host to start';
     }
     phaseInfo = roomStatus === 'running' ? phase : null;
@@ -3667,6 +4342,7 @@ import { snowAudio } from './js/audio.js';
         }
         roomCode = msg.code || roomCode;
         hostId = msg.hostId || null;
+        applyRoomSettings(msg);
         roomStatus = msg.status || 'lobby';
         sessionId = Number(msg.sessionId) || 0;
         startedAt = Number(msg.startedAt) || 0;
@@ -3684,8 +4360,9 @@ import { snowAudio } from './js/audio.js';
           if (!sameRunning) startLocalHour(false);
           else reportUpgrades();
           if (msg.grant > 0) {
-            showToast('late join bonus: +' + msg.grant + ' points (40% of the leader)', 6);
-            addFloater(shovel.x, shovel.y - 84, '+' + msg.grant + ' catch-up', '#ffd75e');
+            const pct = Math.round((Rules.CATCHUP_SHARE || 0.2) * 100);
+            showToast('late join bonus: +' + fmtNum(msg.grant) + ' points (' + pct + '% of the leader)', 6);
+            addFloater(shovel.x, shovel.y - 84, '+' + fmtNum(msg.grant) + ' catch-up', '#ffd75e');
           }
           resetPrompt();
         } else if (roomStatus === 'results') {
@@ -3715,6 +4392,7 @@ import { snowAudio } from './js/audio.js';
         endsAt = Number(msg.endsAt) || 0;
         resultsUntil = Number(msg.resultsUntil) || 0;
         if (msg.hostId !== undefined) hostId = msg.hostId;
+        applyRoomSettings(msg);
         if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
         phaseInfo = msg.phase || null;
         flags = Array.isArray(msg.flags) ? msg.flags.slice() : [];
@@ -3724,12 +4402,28 @@ import { snowAudio } from './js/audio.js';
           const freshStart = prevStatus !== 'running' || prevSession !== sessionId;
           if (freshStart) {
             startLocalHour(false);
-            showToast('the hour begins — dig the flags out of the snow!', 4);
+            showToast('the round begins — dig the flags out of the snow!', 4);
           }
         } else if (roomStatus === 'results') {
           showResults();
+          // Snow Pass XP: score earned this round carries over to the pass
+          if (prevStatus !== 'results' && lastXpSession !== sessionId && score > 0) {
+            lastXpSession = sessionId;
+            awardPassXp(Math.floor(score / 500));
+          }
+        } else if (roomStatus === 'lobby') {
+          resetHourLocals();
+          hideResults();
+          showLobbyRoom();
+          resetPrompt();
         }
         renderLeaderboard();
+        break;
+      }
+      case 'room': {
+        if (msg.hostId !== undefined) hostId = msg.hostId;
+        applyRoomSettings(msg);
+        if (!lobbyEl.hidden && !lobbyRoomEl.hidden) renderLobbyRoom();
         break;
       }
       case 'phase': {
@@ -3739,11 +4433,12 @@ import { snowAudio } from './js/audio.js';
       }
       case 'clock': {
         if (msg.status) roomStatus = msg.status;
+        applyRoomSettings(msg);
         if (typeof msg.now === 'number') clockOffset = msg.now - Date.now();
         if (msg.status === 'running' && typeof msg.remaining === 'number' && typeof msg.now === 'number') {
           // keep the local countdown pinned to the server's authoritative clock
           endsAt = msg.now + msg.remaining * 1000;
-          startedAt = endsAt - Rules.SESSION_SECONDS * 1000;
+          startedAt = endsAt - durationSec * 1000;
         }
         if (msg.phase) phaseInfo = msg.phase;
         if (Array.isArray(msg.players)) applyPlayers(msg.players);
@@ -3768,27 +4463,32 @@ import { snowAudio } from './js/audio.js';
         addFlagFx(msg.x, msg.y, msg.bonus);
         if (msg.by === myId) {
           const pts = Number(msg.points) || 0;
-          bank += pts;
+          const bud = Rules.findBudget ? Rules.findBudget(pts) : Math.max(1, Math.round(pts / 1000));
+          bank += bud;
           if (players.has(myId)) {
             const me = players.get(myId);
             me.score += pts;
             me.streak = msg.streak || 0;
+            me.finds = (me.finds || 0) + 1;
+            if (msg.bonus) me.golden = (me.golden || 0) + 1;
+            me.bestStreak = Math.max(me.bestStreak || 0, msg.streak || 0);
             score = me.score;
           } else {
             score += pts;
           }
-          addFloater(msg.x, msg.y - 40, '+' + pts, msg.bonus ? '#ffd75e' : '#fff2c4');
-          if (msg.streak > 1) addFloater(msg.x, msg.y - 64, 'streak ×' + Rules.streakMultiplier(msg.streak).toFixed(2), '#8fe3ff');
-          if (msg.trailing) addFloater(msg.x, msg.y - 88, 'trailing +25%', '#b6ff5e');
-          if (msg.bonus) addFloater(msg.x, msg.y - 112, 'golden flag!', '#ffd75e');
-          showFoundPrompt('found! +' + pointWord(pts), 1.8);
+          addFloater(msg.x, msg.y - 40, '+' + fmtNum(pts) + ' ★', msg.bonus ? '#ffd75e' : '#fff2c4');
+          addFloater(msg.x, msg.y - 64, '+' + bud + ' ◆', '#8fe3ff');
+          if (msg.streak > 1) addFloater(msg.x, msg.y - 88, 'streak ×' + Rules.streakMultiplier(msg.streak).toFixed(2), '#8fe3ff');
+          if (msg.trailing) addFloater(msg.x, msg.y - 112, 'trailing +25%', '#b6ff5e');
+          if (msg.bonus) addFloater(msg.x, msg.y - 136, 'golden flag!', '#ffd75e');
+          showFoundPrompt('found! +' + fmtNum(pts) + ' ★ · +' + bud + ' ◆', 1.8);
           snowAudio.play(msg.bonus ? 'fanfare' : 'found', { throttleMs: 120 });
           updatePointsUI();
           renderLeaderboard();
         } else if (msg.by) {
           const p = players.get(msg.by);
           if (p && players.size > 1 && roomStatus === 'running') {
-            addFloater(msg.x, msg.y - 40, (p.name || msg.name || '?') + ' +' + (Number(msg.points) || 0), p.color || '#fff');
+            addFloater(msg.x, msg.y - 40, (p.name || msg.name || '?') + ' +' + fmtNum(Number(msg.points) || 0), p.color || '#fff');
             snowAudio.play('bell', { volume: 0.3, throttleMs: 350 });
           }
         }
@@ -3801,24 +4501,38 @@ import { snowAudio } from './js/audio.js';
         if (msg.from !== myId && roomStatus === 'running') applyRemoteStroke(msg);
         break;
       }
+      case 'emote': {
+        const em = Cosmetics.EMOTES.find((x) => x.key === String(msg.key));
+        if (!em) break;
+        if (msg.from === myId) {
+          ownEmote = { text: em.text, until: time + 3.2 };
+        } else if (msg.from) {
+          const rp = remotePlayers.get(msg.from);
+          if (rp) { rp.emote = em.text; rp.emoteUntil = time + 3.2; }
+        }
+        break;
+      }
       case 'moves': {
         if (!Array.isArray(msg.players)) break;
         for (const m of msg.players) {
           if (!m || m.id === myId) continue;
           let rp = remotePlayers.get(m.id);
-          if (!rp) { rp = { id: m.id, x: m.x, y: m.y, down: false, skin: m.skin || 'classic', seenAt: time }; remotePlayers.set(m.id, rp); }
+          if (!rp) { rp = { id: m.id, x: m.x, y: m.y, down: false, skin: m.skin || 'classic', look: null, seenAt: time }; remotePlayers.set(m.id, rp); }
           rp.x = Number(m.x) || rp.x;
           rp.y = Number(m.y) || rp.y;
           rp.down = !!m.down;
           if (m.skin) rp.skin = m.skin;
+          if (m.look && typeof m.look === 'object') rp.look = m.look;
           rp.seenAt = time;
         }
         break;
       }
       case 'error': {
         closeReasonOverride = msg.code === 'full'
-          ? 'room is full — 30 shovelers max. try again soon or play solo.'
-          : 'room error: ' + String(msg.code || 'unknown');
+          ? 'room is full — ' + Rules.MAX_PLAYERS + ' shovelers max. try again soon or play solo.'
+          : msg.code === 'late'
+            ? 'the round already started and late join is off — wait for the next one.'
+            : 'room error: ' + String(msg.code || 'unknown');
         if (net) net.close();
         break;
       }
@@ -3869,6 +4583,11 @@ import { snowAudio } from './js/audio.js';
     roomStatus = 'lobby';
     sessionId = 0;
     startedAt = 0; endsAt = 0; resultsUntil = 0;
+    durationSec = Rules.DURATION_DEFAULT_SEC;
+    lateJoin = true;
+    catchup = false;
+    roomVotes = [];
+    lastXpSession = 0;
     players.clear();
     remotePlayers.clear();
     flags = [];
@@ -3886,7 +4605,7 @@ import { snowAudio } from './js/audio.js';
       onStatus: (status, info) => { if (token === netToken) onNetStatus(status, info); },
     });
     net = instance;
-    instance.start({ name: myName, skin: currentSkin, color: '' });
+    instance.start({ name: myName, skin: currentSkin, color: '', look: myLook() });
   }
 
   function joinRoom() {
@@ -3911,7 +4630,7 @@ import { snowAudio } from './js/audio.js';
   /* ---------- input ---------- */
 
   function inputLocked() {
-    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || !!plower;
+    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || !crateSpinEl.hidden || !!plower;
   }
 
   window.addEventListener('pointermove', (e) => {
@@ -3961,9 +4680,29 @@ import { snowAudio } from './js/audio.js';
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (inputLocked() || roomStatus !== 'running' || !myId) return;
     const key = e.key.toLowerCase();
+    if (key >= '1' && key <= '8') {
+      if (!e.repeat && time >= emoteCooldownUntil) {
+        const em = Cosmetics.EMOTES.find((x) => x.key === key);
+        if (em) {
+          emoteCooldownUntil = time + 1.2;
+          ownEmote = { text: em.text, until: time + 3.2 };
+          if (net) net.send({ t: 'emote', key });
+          snowAudio.play('bell', { volume: 0.35, rate: 1.35, throttleMs: 200 });
+        }
+        e.preventDefault();
+      }
+      return;
+    }
     if (key === 'e') {
       if (!e.repeat && sweepOwned && sweepCooldown <= 0) {
         triggerSweep();
+        e.preventDefault();
+      }
+      return;
+    }
+    if (key === 'p') {
+      if (!e.repeat && plowerOwned && !plowUsed && !plower) {
+        startPlower();
         e.preventDefault();
       }
       return;
@@ -3987,102 +4726,33 @@ import { snowAudio } from './js/audio.js';
   });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
-  // shop wiring (spending uses the local bank ◆)
-  shopBtn.addEventListener('click', () => setShop(true));
+  // tech tree wiring (spending uses the round's ◆ budget)
+  shopBtn.addEventListener('click', () => { snowAudio.play('whoosh', { volume: 0.5, throttleMs: 120 }); setShop(true); });
   closeShopBtn.addEventListener('click', () => setShop(false));
   shopEl.addEventListener('click', (e) => {
     if (e.target === shopEl) setShop(false);
   });
   shopListEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-id]');
+    const btn = e.target.closest('button[data-node]');
+    if (!btn) return;
+    selectedTechId = btn.dataset.node;
+    snowAudio.play('whoosh', { volume: 0.45, throttleMs: 100 });
+    renderShop();
+  });
+  shopListEl.addEventListener('mouseover', (e) => {
+    const btn = e.target.closest('button[data-node]');
+    if (!btn || btn.dataset.node === selectedTechId) return;
+    selectedTechId = btn.dataset.node;
+    for (const b of shopListEl.querySelectorAll('button[data-node]')) b.classList.toggle('selected', b.dataset.node === selectedTechId);
+    renderTechCard();
+  });
+  techCardEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-buy]');
     if (!btn || btn.disabled) return;
-    const id = btn.dataset.id;
-    if (id === 'sweep') {
-      if (sweepOwned || bank < SWEEP_COST) return;
-      bank -= SWEEP_COST;
-      sweepOwned = true;
-      sweepCooldown = 0;
-      showToast('shovel sweep unlocked — press E to sweep', 5);
-    } else if (id === 'shovel') {
-      const cost = shovelCost();
-      if (bank < cost) return;
-      bank -= cost;
-      shovelLevel += 1;
-      applyUpgrades();
-      reportUpgrades();
-      showToast('shovel upgrade lv ' + shovelLevel + ' — area ×' + Math.pow(SHOVEL_AREA_GAIN, shovelLevel).toFixed(2), 4);
-    } else if (id === 'eff') {
-      const cost = effCost();
-      if (bank < cost) return;
-      bank -= cost;
-      snowEffLevel += 1;
-      reportUpgrades();
-      showToast('snow efficiency lv ' + snowEffLevel + ' — flag points ×' + Math.pow(2, snowEffLevel), 4);
-    } else if (id === 'plower') {
-      const cost = plowerCost();
-      if (plowerBonus || plowerPending || bank < cost) return;
-      bank -= cost;
-      plowerUses += 1;
-      startPlower();
-      showToast('snow plower bought — clearing a path around you for 20s, points earned are doubled', 6);
-    } else if (id === 'uav') {
-      if (uavOwned || bank < UAV_COST) return;
-      bank -= UAV_COST;
-      uavOwned = true;
-      uavRing = null;
-      showToast('uav unlocked — the yellow ring follows the nearest flag', 5);
-    } else {
-      return;
-    }
-    snowAudio.play('coin', { volume: 0.8 });
-    updatePointsUI();
-    renderShop();
+    buyTech(btn.dataset.buy);
   });
-  resetUpgradesBtn.addEventListener('click', () => {
-    const refund = spentPoints();
-    if (refund <= 0) return;
-    shovelLevel = 0;
-    snowEffLevel = 0;
-    sweepOwned = false;
-    sweepCooldown = 0;
-    uavOwned = false;
-    uavRing = null;
-    bank += refund;
-    applyUpgrades();
-    reportUpgrades();
-    updatePointsUI();
-    renderShop();
-    showToast('upgrades reset — ' + refund + ' ◆ refunded', 3);
-  });
-
-  // cheat code: type "merry christmas" in the shop for 100 points (once per page load)
-  function checkCheat(commit) {
-    if (cheatUsed) return;
-    const val = cheatInput.value.trim().toLowerCase().replace(/\s+/g, ' ');
-    if (val === CHEAT_CODE) {
-      cheatUsed = true;
-      bank += CHEAT_REWARD;
-      if (net && roomStatus === 'running') net.send({ t: 'bonus', amount: CHEAT_REWARD, reason: 'cheat' });
-      addFloater(shovel.x, shovel.y - 70, '+' + CHEAT_REWARD, '#ffd75e');
-      snowAudio.play('fanfare', { volume: 0.7 });
-      cheatInput.value = CHEAT_CODE;
-      cheatInput.disabled = true;
-      cheatMsg.textContent = 'accepted! +' + CHEAT_REWARD + ' points';
-      updatePointsUI();
-      renderShop();
-      showToast('cheat code accepted — +' + CHEAT_REWARD + ' points!', 4);
-    } else if (commit) {
-      cheatMsg.textContent = val.length ? 'not a valid code' : '';
-    } else {
-      cheatMsg.textContent = '';
-    }
-  }
-  cheatInput.addEventListener('input', () => checkCheat(false));
-  cheatInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') {
-      e.preventDefault();
-      checkCheat(true);
-    }
+  plowBtn.addEventListener('click', () => {
+    if (startPlower()) snowAudio.play('whoosh', { volume: 0.6 });
   });
 
   // skins wiring (top-right button opens the skin switcher)
@@ -4092,16 +4762,19 @@ import { snowAudio } from './js/audio.js';
     if (e.target === skinsEl) setSkins(false);
   });
   skinListEl.addEventListener('click', (e) => {
-    const btn = e.target.closest('button[data-skin]');
+    const btn = e.target.closest('button[data-kind]');
     if (!btn || btn.disabled) return;
-    const id = btn.dataset.skin;
-    if (!skinsOwned.has(id)) return;
-    currentSkin = id;
-    saveSkins();
-    renderSkins();
-    snowAudio.play('whoosh', { volume: 0.7, throttleMs: 150 });
-    if (net && roomStatus === 'running') net.send({ t: 'move', x: shovel.x, y: shovel.y, down: false, skin: currentSkin });
+    clickWardrobeItem(btn.dataset.kind, btn.dataset.id);
   });
+  wardrobeTabsEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-tab]');
+    if (!btn) return;
+    wardrobeTab = btn.dataset.tab;
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 100 });
+    renderSkins();
+  });
+  closeCrateBtn.addEventListener('click', closeCrateSpin);
+  crateSpinEl.addEventListener('click', (e) => { if (e.target === crateSpinEl) closeCrateSpin(); });
 
   // settings wiring (movement mode: mouse or keyboard)
   settingsBtn.addEventListener('click', () => setSettings(true));
@@ -4161,12 +4834,37 @@ import { snowAudio } from './js/audio.js';
     snowAudio.play('bell');
     net.send({ t: 'start' });
   });
-  resultsStartBtnEl.addEventListener('click', () => {
+  resultsLobbyBtnEl.addEventListener('click', () => {
     if (!net || hostId !== myId) return;
-    resultsStartBtnEl.disabled = true;
-    snowAudio.unlock();
-    snowAudio.play('bell');
-    net.send({ t: 'start' });
+    resultsLobbyBtnEl.disabled = true;
+    snowAudio.play('bell', { volume: 0.8 });
+    net.send({ t: 'lobby' });
+  });
+  // lobby round length: host sets it, anyone can vote it; host toggles late join & catch-up
+  function sendDuration() {
+    if (!net || hostId !== myId) return;
+    const mins = parseFloat(durationInputEl.value);
+    if (!Number.isFinite(mins)) { showToast('type a round length in minutes (1–120)', 3); return; }
+    const seconds = Rules.clampDurationSec ? Rules.clampDurationSec(mins * 60) : Math.max(60, Math.min(7200, Math.round(mins * 6) * 10));
+    durationInputEl.value = String(Math.round(seconds / 6) / 10);
+    snowAudio.play('whoosh', { volume: 0.6 });
+    net.send({ t: 'duration', seconds });
+  }
+  durationSetBtnEl.addEventListener('click', sendDuration);
+  durationInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendDuration(); } });
+  durationVotesEl.addEventListener('click', (e) => {
+    const chip = e.target.closest('button[data-vote]');
+    if (!chip || !net) return;
+    snowAudio.play('whoosh', { volume: 0.5, throttleMs: 120 });
+    net.send({ t: 'vote', seconds: Number(chip.dataset.vote) });
+  });
+  roomTogglesEl.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-toggle]');
+    if (!btn || btn.disabled || !net || hostId !== myId) return;
+    const key = btn.dataset.toggle;
+    const next = key === 'lateJoin' ? !lateJoin : !catchup;
+    snowAudio.play('whoosh', { volume: 0.5, throttleMs: 120 });
+    net.send({ t: 'settings', [key]: next });
   });
 
   let resizeRaf = 0;
@@ -4240,14 +4938,16 @@ import { snowAudio } from './js/audio.js';
       return {
         roomStatus, roomCode, myId, myName, hostId, sessionId,
         startedAt, endsAt, resultsUntil, phase: phaseInfo ? phaseInfo.id : null,
-        score, bank, netStatus, transport: net ? net.mode : null,
+        durationSec, lateJoin, catchup, roomVotes: roomVotes.map((v) => ({ ...v })),
+        score, bank, frost, passXp, passTier, netStatus, transport: net ? net.mode : null, mode: gameMode,
+        techOwned: techOwned.slice(), techFx: { ...fxDerived },
         flags: flags.map((f) => ({ id: f.id, x: f.x, y: f.y, v: f.v, bonus: !!f.bonus })),
         players: [...players.values()].map((p) => ({ ...p })),
         shovel: { x: Math.round(shovel.x), y: Math.round(shovel.y) },
         view: { cx: Math.round(viewCX), cy: Math.round(viewCY), camX: Math.round(viewCamX), camY: Math.round(viewCamY), w: W, h: H },
         crate: crate ? { x: Math.round(crate.x), y: Math.round(crate.y), opening: crate.opening } : null,
         plower: plower ? { x: Math.round(plower.x), y: Math.round(plower.y) } : null,
-        upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, uavOwned, plowerUses, plowerBonus, plowerPending },
+        upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, sweepCooldownMax, uavOwned, plowerOwned, plowUsed, plowerBonus, plowerPending },
         moveMode,
         ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, settings: settingsOpen, results: !resultsEl.hidden },
       };
@@ -4261,6 +4961,8 @@ import { snowAudio } from './js/audio.js';
       lastStrokeX = shovel.x; lastStrokeY = shovel.y;
     },
     addBank(n) { bank = Math.max(0, bank + (Number(n) || 0)); updatePointsUI(); renderShop(); return bank; },
+    setPassTier(n) { passTier = clamp(Math.round(Number(n) || 0), 0, 80); renderShop(); return passTier; },
+    buyTech(id) { return buyTech(id); },
     soloRoom() { return net && net.room ? net.room : null; },
   };
 
