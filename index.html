@@ -594,6 +594,47 @@
   /* emote bubble + hint */
   .emote-hint { position: fixed; right: clamp(16px, 3vw, 32px); bottom: clamp(20px, 3vw, 30px); z-index: 3; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 236, 255, 0.62); background: rgba(10, 14, 32, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); padding: 5px 10px; border-radius: 999px; pointer-events: none; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
   @media (max-width: 760px) { .emote-hint { display: none; } }
+  /* ---------- Free Play hub ---------- */
+  #hubHud { display: none; }
+  body.hub-mode #hubHud { display: block; pointer-events: none; }
+  body.hub-mode #hubHud button, body.hub-mode #hubHud .points, body.hub-mode #hubHud canvas { pointer-events: auto; }
+  body.hub-mode .hud-left, body.hub-mode .phase-hud, body.hub-mode .hud-right, body.hub-mode .leaderboard,
+  body.hub-mode .hint, body.hub-mode .sweep-hint, body.hub-mode .prompt, body.hub-mode .emote-hint { display: none !important; }
+  body.hub-mode #hubPhaseHud { display: flex !important; flex-direction: column; }
+  .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; max-width: 74vw; }
+  .hub-tr { position: fixed; top: 18px; right: 20px; z-index: 5; display: flex; gap: 7px; align-items: center; }
+  .hub-tl .points, .hub-tr .points { background: rgba(14, 20, 44, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 8px 14px; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: #f2f5ff; backdrop-filter: blur(8px); }
+  .hub-tl .points .euro { color: #ffe08a; } .hub-tl .points .frost { color: #c08bff; }
+  .hub-tl .shop-open kbd, .hub-tr .shop-open kbd { color: rgba(255, 255, 255, 0.55); font: inherit; font-size: 8.5px; margin-left: 4px; }
+  .hub-phase { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 5; }
+  .hub-mini { position: fixed; right: 20px; bottom: 20px; z-index: 5; width: 190px; height: 119px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(8, 12, 28, 0.72); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
+  .hub-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; font: 600 9px ui-monospace, Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 236, 255, 0.78); background: rgba(10, 14, 32, 0.6); border: 1px solid rgba(255, 255, 255, 0.14); padding: 6px 13px; border-radius: 999px; white-space: nowrap; }
+  .hub-banner { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 6; padding: 10px 20px; border-radius: 14px; background: rgba(20, 28, 58, 0.92); border: 1px solid rgba(255, 215, 94, 0.55); color: #fff; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; text-align: center; max-width: 72vw; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+  .hub-banner small { display: block; margin-top: 4px; font-weight: 400; font-size: 10px; color: rgba(232, 236, 255, 0.72); letter-spacing: 0.04em; }
+  .shop-panel.ledger-panel { width: min(94vw, 640px); max-height: 88vh; overflow-y: auto; }
+  .shop-panel.map-panel { width: min(96vw, 920px); }
+  .ledger-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .ledger-body { font-size: 11px; line-height: 1.55; color: rgba(232, 236, 255, 0.86); }
+  .ledger-card { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: rgba(255, 255, 255, 0.035); }
+  .ledger-card h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.06em; color: #fff; }
+  .ledger-card p { margin: 0 0 6px; color: rgba(232, 236, 255, 0.72); font-size: 10.5px; }
+  .ledger-card .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 224, 138, 0.9); }
+  .ledger-card.done { border-color: rgba(143, 227, 255, 0.4); opacity: 0.8; }
+  .ledger-card.active { border-color: rgba(255, 215, 94, 0.6); background: rgba(255, 215, 94, 0.06); }
+  .ledger-progress { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin: 6px 0 2px; }
+  .ledger-progress i { display: block; height: 100%; background: linear-gradient(90deg, #ffd75e, #ff9a4a); border-radius: 999px; }
+  .ledger-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .ledger-hint { font-size: 10px; color: rgba(232, 236, 255, 0.55); margin-top: 8px; }
+  #hubMapCanvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: #0d1530; display: block; margin-top: 8px; }
+  .fred-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+  .fred-item { border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; padding: 9px 11px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 5px; }
+  .fred-item h4 { margin: 0; font-size: 11.5px; color: #fff; letter-spacing: 0.04em; }
+  .fred-item p { margin: 0; font-size: 9.5px; color: rgba(232, 236, 255, 0.65); line-height: 1.5; flex: 1; }
+  .fred-item .fred-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 3px; }
+  .fred-item .price { font-size: 10px; color: #ffe08a; letter-spacing: 0.06em; }
+  .fred-item button { font: inherit; font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; padding: 5px 9px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(255, 215, 94, 0.22); color: #fff; cursor: pointer; }
+  .fred-item button:disabled { opacity: 0.4; cursor: default; }
+  @media (max-width: 760px) { .hub-mini { width: 132px; height: 84px; } .hub-phase { display: none; } .hub-hint { display: none; } }
 </style>
 </head>
 <body>
@@ -646,7 +687,8 @@
           </div>
         </div>
         <div class="lobby-err" id="lobbyError"></div>
-        <button id="joinBtn" class="lobby-btn wide gold" type="button">join the snow</button>
+        <button id="joinBtn" class="lobby-btn wide gold" type="button">join a standard round</button>
+        <button id="freePlayBtn" class="lobby-btn wide" type="button" style="margin-top:8px">enter free play · story hub</button>
         <button id="soloBtn" class="lobby-btn ghost wide" type="button" hidden>play solo instead</button>
         <div class="lobby-note" id="lobbyModeNote"></div>
         <div class="lobby-controls">
@@ -708,6 +750,82 @@
       <div class="results-list" id="resultsList"></div>
       <button id="resultsLobbyBtn" class="lobby-btn gold wide" type="button">back to lobby</button>
       <div class="lobby-note" id="resultsNote"></div>
+    </div>
+  </div>
+
+  <!-- Free Play hub HUD (shown only while roaming the village) -->
+  <div id="hubHud" aria-hidden="true">
+    <div class="hub-tl">
+      <div class="points" title="Euros € — town restoration, travel, vehicles and the workshop"><span class="euro">€</span> <span id="hubEuros">0</span></div>
+      <div class="points" title="Frost ✦ — cosmetics only"><span class="frost">✦</span> <span id="hubFrost">0</span></div>
+      <button class="shop-open" id="ledgerBtn" type="button" title="Caretaker's Ledger">ledger<kbd>J</kbd></button>
+      <button class="shop-open" id="hubMapBtn" type="button" title="Village map">map<kbd>M</kbd></button>
+      <button class="shop-open" id="hubTechBtn" type="button" title="Workshop (tech tree, bought with euros)">workshop</button>
+      <button class="shop-open" id="hubWardrobeBtn" type="button" title="Wardrobe and Frost gallery">wardrobe</button>
+    </div>
+    <div class="phase-hud hub-phase" id="hubPhaseHud">
+      <div class="phase-top">
+        <span class="phase-name" id="hubBiome">Village Centre</span>
+        <span class="phase-time" id="hubClock">Day 10:00</span>
+      </div>
+      <div class="phase-sub" id="hubSub">dig euros &amp; flags · restore the village</div>
+    </div>
+    <div class="hub-tr">
+      <button class="shop-open" id="hubMuteBtn" type="button">sound</button>
+      <button class="shop-open" id="hubLeaveBtn" type="button" title="Save and return to the lobby">leave hub</button>
+    </div>
+    <canvas id="hubMini" class="hub-mini" width="190" height="119" aria-label="Minimap"></canvas>
+    <div class="hub-hint" id="hubHint">hold click to dig · E interact · J ledger · M map · 1–8 emotes</div>
+    <div class="hub-banner" id="hubBanner" hidden></div>
+  </div>
+
+  <!-- Caretaker's Ledger: story chapters, dailies/weeklies, hidden quests, milestones, Snow Pass -->
+  <div id="ledger" class="shop-wrap" hidden>
+    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-label="Caretaker's Ledger">
+      <div class="shop-head">
+        <span class="shop-title">caretaker's ledger</span>
+        <span class="shop-points"><span class="frost-mark">✦</span> <span id="ledgerFrost">0</span> · € <span id="ledgerEuros">0</span></span>
+      </div>
+      <div class="ledger-tabs" id="ledgerTabs"></div>
+      <div class="ledger-body" id="ledgerContent"></div>
+      <div class="shop-foot">
+        <span class="skins-note" id="ledgerNote">one main story quest is active at a time · side, daily, weekly &amp; hidden quests run alongside it</span>
+        <button id="closeLedger" class="shop-btn" type="button">close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- full-screen village map (M) -->
+  <div id="hubMap" class="shop-wrap" hidden>
+    <div class="shop-panel map-panel" role="dialog" aria-modal="true" aria-label="Village map">
+      <div class="shop-head">
+        <span class="shop-title">village map</span>
+        <span class="shop-points" id="mapCoord"></span>
+      </div>
+      <canvas id="hubMapCanvas" width="1000" height="625"></canvas>
+      <div class="lobby-note" id="mapNote"></div>
+      <div class="shop-foot">
+        <span class="skins-note">fog lifts as you roam · M closes the map</span>
+        <button id="closeMap" class="shop-btn" type="button">close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uncle Fred's emporium (vehicles, upgrades, gadgets) -->
+  <div id="fredShop" class="shop-wrap" hidden>
+    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-label="Uncle Fred's emporium">
+      <div class="shop-head">
+        <div>
+          <div class="shop-title" id="fredTitle">uncle fred's emporium</div>
+          <div class="skins-note" id="fredLine" style="margin-top:4px"></div>
+        </div>
+        <span class="shop-points"><span class="euro" style="color:#ffe08a">€</span> <span id="fredEuros">0</span></span>
+      </div>
+      <div class="fred-list" id="fredList"></div>
+      <div class="shop-foot">
+        <span class="skins-note" id="fredNote">vehicles show for everyone · costs are discounted by the Forge</span>
+        <button id="closeFred" class="shop-btn" type="button">close</button>
+      </div>
     </div>
   </div>
 
@@ -780,6 +898,9 @@
 import * as Rules from './js/rules.js';
 import * as Tech from './js/tech.js';
 import * as Cosmetics from './js/cosmetics.js';
+import * as Quests from './js/quests.js';
+import * as Village from './js/village.js';
+import * as Hub from './js/hubsim.js';
 import { SnowNet, resolveServerUrl } from './js/net.js';
 import { snowAudio } from './js/audio.js';
 
@@ -902,11 +1023,30 @@ import { snowAudio } from './js/audio.js';
   let settingsOpen = false;
   let moveMode = 'mouse';       // 'mouse' = pointer steers, 'keys' = WASD / arrows steer
   let gameMode = 'standard';    // 'standard' | 'freeplay' (crates only exist in Free Play)
-  // Snow Pass progress (local): XP from rounds/quests unlocks cosmetic tiers + tech gates
-  let passXp = 0;
-  let passTier = 0;
-  try { passXp = Math.max(0, Number(localStorage.getItem('snowgame.passXp')) || 0); } catch (_) {}
-  passTier = Rules.passTierFor ? Rules.passTierFor(passXp) : Math.min(80, Math.floor(passXp / 600));
+  // Snow Pass / Caretaker's Ledger quest state (persisted; quests progress in Free Play)
+  let hubQuests = null;
+  try {
+    const rawQ = JSON.parse(localStorage.getItem('snowgame.quests') || 'null');
+    if (rawQ && typeof rawQ === 'object' && rawQ.stats) hubQuests = rawQ;
+  } catch (_) {}
+  if (!hubQuests) hubQuests = Quests.makeState();
+  hubQuests = Quests.ensureCycles(hubQuests, new Date());
+  hubQuests = Quests.activateStory(hubQuests);
+  let passXp = Math.max(0, Number(hubQuests.passXp) || 0);
+  let passTier = Quests.passTierFor(passXp);
+  // Speed-burst (boost) colour themes unlocked from the Snow Pass
+  const ownedBoost = new Set();
+  let boostColorId = null;
+  try {
+    const rawB = JSON.parse(localStorage.getItem('snowgame.boost') || 'null');
+    if (rawB && typeof rawB === 'object') {
+      if (Array.isArray(rawB.owned)) for (const id of rawB.owned) if (Cosmetics.BOOST_COLORS.some((b) => b.id === id)) ownedBoost.add(id);
+      if (typeof rawB.equipped === 'string' && ownedBoost.has(rawB.equipped)) boostColorId = rawB.equipped;
+    }
+  } catch (_) {}
+  function saveBoost() {
+    try { localStorage.setItem('snowgame.boost', JSON.stringify({ owned: [...ownedBoost], equipped: boostColorId })); } catch (_) {}
+  }
 
   // shovel skins, trails, toppers, glows, colours, emotes & titles catalog
   const SHOVEL_SKINS = Cosmetics.SHOVEL_SKINS;
@@ -923,6 +1063,7 @@ import { snowAudio } from './js/audio.js';
     return ownedCos[kind] || null;
   }
   function ownsItem(kind, id) {
+    if (kind === 'boostColor') return ownedBoost.has(id);
     const set = cosSetFor(kind);
     return !!(set && set.has(id));
   }
@@ -1072,6 +1213,30 @@ import { snowAudio } from './js/audio.js';
   let lastLbRender = 0;
   let lastHudText = '';
   const SPAWN_LOOK = { x: worldW / 2, y: worldH / 2 };
+
+  /* ---------- Free Play hub state (separate world: 16,000 x 10,000) ---------- */
+  let hubSave = null;            // persisted player hub save (Hub.newHubSave shape)
+  let hubFog = null;             // Uint8Array fog of war
+  let hubSnow = null;            // Hub snow grid (16px cells)
+  let hubClock = 0;              // seconds into the 10-minute day/night cycle
+  let hubItems = { flags: [], euros: [], nextId: 1 };
+  let hubNearby = null;          // nearest interactable this frame
+  let hubLastBiome = '';         // biome id the player is standing in
+  let hubLastSaveAt = 0;
+  let hubBannerUntil = 0;
+  let hubFredMet = false;
+  let hubCrateAt = 0;            // next Free Play crate spawn (time)
+  let hubDigTick = 0;            // throttles coin-cache rolls
+  let hubUi = { ledgerTab: 'story' };
+  let hubTrailMark = 0;          // hash for ski-trail recompute
+  let hubSpeedMult = 1;
+  let hubTravelMode = 'boots';
+  let hubOnTrail = false;
+  let hubSpeedBursts = [];
+  let hubParticles = [];         // celebration confetti / glow motes
+  const HUB_BASE_SPEED = 280;
+  let hub_initialized = false;
+  let hub_running = false;
 
   /* ---------- small drawing helpers ---------- */
 
@@ -1890,8 +2055,13 @@ import { snowAudio } from './js/audio.js';
   function techCtx() { return { passTier }; }
 
   function techStateLabel(st, node) {
+    const inHub = hub_running && !!hubSave;
+    const have = inHub ? (Number(hubSave.euros) || 0) : bank;
+    const cost = inHub ? Hub.techEuroCost(node, Date.now(), hubSave) : node.cost;
     if (st === 'owned') return 'unlocked';
-    if (st === 'available') return bank >= node.cost ? 'ready · ◆ ' + node.cost : 'need ◆ ' + (node.cost - bank) + ' more';
+    if (st === 'available') return have >= cost
+      ? (inHub ? 'ready · € ' + fmtNum(cost) : 'ready · ◆ ' + cost)
+      : (inHub ? 'need € ' + fmtNum(cost - have) + ' more' : 'need ◆ ' + (cost - have) + ' more');
     if (st === 'locked') return 'locked · previous tier first';
     if (st === 'gated') return 'Snow Pass tier ' + (node.gate ? node.gate.tier : '?') + ' required';
     return '';
@@ -1917,9 +2087,12 @@ import { snowAudio } from './js/audio.js';
     if (st === 'owned') {
       btn = '<button class="shop-btn" type="button" disabled>unlocked</button>';
     } else if (st === 'available') {
-      const can = Tech.canBuy(techOwned, node.id, bank, techCtx()).ok;
+      const inHub = hub_running && !!hubSave;
+      const have = inHub ? (Number(hubSave.euros) || 0) : bank;
+      const cost = inHub ? Hub.techEuroCost(node, Date.now(), hubSave) : node.cost;
+      const can = have >= cost && Tech.canBuy(techOwned, node.id, inHub ? node.cost : bank, techCtx()).reason !== 'gate' && Tech.nodeState(techOwned, node.id, techCtx()) === 'available';
       btn = '<button class="shop-btn buy" type="button" data-buy="' + node.id + '"' + (can ? '' : ' disabled') + '>' +
-        (can ? 'buy · ◆ ' + node.cost : 'need ◆ ' + (node.cost - bank)) + '</button>';
+        (can ? (inHub ? 'unlock · € ' + fmtNum(cost) : 'buy · ◆ ' + cost) : (inHub ? 'need € ' + fmtNum(cost - have) : 'need ◆ ' + (cost - bank))) + '</button>';
     } else {
       btn = '<button class="shop-btn" type="button" disabled>' + (st === 'gated' ? 'pass tier ' + node.gate.tier : 'locked') + '</button>';
     }
@@ -1935,6 +2108,32 @@ import { snowAudio } from './js/audio.js';
   }
 
   function renderShop() {
+    const inHub = hub_running && !!hubSave;
+    setShopHeader();
+    if (inHub) {
+      shopPointsEl.textContent = fmtNum(hubSave.euros);
+      const ctx = techCtx();
+      const now = Date.now();
+      let html = '';
+      for (const br of Tech.TECH_BRANCHES) {
+        html += '<div class="tech-col"><div class="tech-col-head">' + escHtml(br.icon + ' ' + br.name) + '</div>';
+        for (const node of Tech.branchNodes(br.id)) {
+          const st = Tech.nodeState(techOwned, node.id, ctx);
+          const cost = Hub.techEuroCost(node, now, hubSave);
+          html += '<button class="tech-node ' + st + (selectedTechId === node.id ? ' selected' : '') + '" type="button" data-node="' + node.id + '" title="' + escHtml(node.name) + '">' +
+            '<span class="tech-tier">tier ' + node.tier + '</span>' +
+            '<span class="tech-name">' + escHtml(node.name) + '</span>' +
+            '<span class="tech-cost">' + (st === 'owned' ? '✓ unlocked' : '€ ' + fmtNum(cost)) + '</span>' +
+          '</button>';
+        }
+        html += '</div>';
+      }
+      shopListEl.innerHTML = html;
+      const hint = document.getElementById('techHint');
+      if (hint) hint.textContent = 'area ×' + fxDerived.areaMult.toFixed(2) + ' · shovel speed ×' + fxDerived.speedMult.toFixed(2) + ' · lantern +' + fxDerived.lanternBonus + 'px · pass tier ' + passTier + ' · tech persists in Free Play · euros (Forge discount applies)';
+      renderTechCard();
+      return;
+    }
     shopPointsEl.textContent = fmtNum(bank);
     const ctx = techCtx();
     let html = '';
@@ -1956,7 +2155,20 @@ import { snowAudio } from './js/audio.js';
     renderTechCard();
   }
 
+  function setShopHeader() {
+    const inHub = hub_running && !!hubSave;
+    const titleEl = document.querySelector('#shop .shop-title');
+    if (titleEl) titleEl.textContent = inHub ? 'workshop · village' : 'tech tree';
+    const wrap = document.querySelector('#shop .shop-head .shop-points');
+    if (wrap) {
+      const sym = wrap.querySelector('.bank, .euro');
+      if (sym) { sym.textContent = inHub ? '€' : '◆'; sym.className = inHub ? 'euro' : 'bank'; sym.style.color = inHub ? '#ffe08a' : ''; }
+      for (const n of wrap.childNodes) if (n.nodeType === 3 && n.textContent.trim()) n.textContent = inHub ? ' euros' : ' budget';
+    }
+  }
+
   function buyTech(id) {
+    if (hub_running && hubSave) return hubTechPurchase(id);
     const res = Tech.buy(techOwned, id, bank, techCtx());
     if (!res.ok) {
       if (res.reason === 'budget') showToast('not enough budget ◆ — dig flags to earn more', 3);
@@ -1981,7 +2193,7 @@ import { snowAudio } from './js/audio.js';
   }
 
   function setShop(open) {
-    if (open && (plower || roomStatus !== 'running' || !myId)) return; // tech tree only while the round runs
+    if (open && (plower || (!hub_running && (roomStatus !== 'running' || !myId)))) return; // tech tree only while the round (or hub) runs
     shopOpen = open;
     shopEl.hidden = !open;
     if (open) {
@@ -2001,6 +2213,7 @@ import { snowAudio } from './js/audio.js';
     { kind: 'topper', label: 'toppers', list: () => Cosmetics.TOPPERS },
     { kind: 'bladeGlow', label: 'blade glow', list: () => Cosmetics.BLADE_GLOWS },
     { kind: 'lanternGlow', label: 'lantern', list: () => Cosmetics.LANTERN_GLOWS },
+    { kind: 'boostColor', label: 'boost colour', list: () => Cosmetics.BOOST_COLORS },
     { kind: 'nameColor', label: 'name colour', list: () => Cosmetics.NAME_COLORS },
     { kind: 'title', label: 'titles', list: () => Cosmetics.TITLES },
   ];
@@ -2014,7 +2227,7 @@ import { snowAudio } from './js/audio.js';
     }
     wardrobeTabsEl.innerHTML = tabs;
     const tab = WARDROBE_TABS.find((t) => t.kind === wardrobeTab) || WARDROBE_TABS[0];
-    const equippedId = tab.kind === 'skin' ? currentSkin : loadout[tab.kind];
+    const equippedId = tab.kind === 'skin' ? currentSkin : tab.kind === 'boostColor' ? boostColorId : loadout[tab.kind];
     let html = '';
     for (const item of tab.list()) {
       const owned = ownsItem(tab.kind, item.id);
@@ -2024,6 +2237,7 @@ import { snowAudio } from './js/audio.js';
       let extra = '';
       let disabled = false;
       if (owned) extra = isOn ? '<span class="equipped">equipped</span>' : '';
+      else if (tab.kind === 'boostColor') extra = '<span class="price" style="color:rgba(232,236,255,.45)">Snow Pass</span>';
       else if (item.price) extra = '<span class="price">✦ ' + item.price + '</span>';
       else if (item.unlock && item.unlock !== 'default') {
         extra = '<span class="price" style="color:rgba(232,236,255,.45)">' + escHtml(item.unlock) + '</span>';
@@ -2036,11 +2250,27 @@ import { snowAudio } from './js/audio.js';
     skinListEl.innerHTML = html || '<div class="skins-note">nothing here yet</div>';
     const emoteLine = Cosmetics.EMOTES.map((e) => '<b>' + e.key + '</b> ' + escHtml(e.text)).join(' · ');
     wardrobeNoteEl.innerHTML = '<span style="display:block;line-height:1.7">emotes — press a number key in a round: ' + emoteLine + '</span>' +
-      (tab.kind === 'title' ? 'titles show under your name — equip one you earned.' : 'click an owned item to equip or unequip it · ✦ items are bought here from the Frost gallery.');
+      (tab.kind === 'title' ? 'titles show under your name — equip one you earned.'
+        : tab.kind === 'boostColor' ? 'speed-burst colours from Snow Pass rewards — sparks trail behind you in Free Play while you move.'
+        : 'click an owned item to equip or unequip it · ✦ items are bought here from the Frost gallery.');
   }
 
   // click an owned item to equip/unequip, or buy a Frost gallery item
   function clickWardrobeItem(kind, id) {
+    if (kind === 'boostColor') {
+      const b = Cosmetics.BOOST_COLORS.find((x) => x.id === id);
+      if (!b) return;
+      if (!ownedBoost.has(id)) {
+        showToast(b.name + ' boost colour is a Snow Pass reward tier', 3);
+        snowAudio.play('bell', { volume: 0.35 });
+        return;
+      }
+      boostColorId = boostColorId === id ? null : id;
+      saveBoost();
+      snowAudio.play('whoosh', { volume: 0.6, throttleMs: 100 });
+      renderSkins();
+      return;
+    }
     const item = Cosmetics.itemByRef(kind, id);
     if (!item) return;
     if (ownsItem(kind, id)) {
@@ -2069,7 +2299,7 @@ import { snowAudio } from './js/audio.js';
   }
 
   function setSkins(open) {
-    if (open && (plower || roomStatus !== 'running' || !myId)) return;
+    if (open && (plower || (!hub_running && (roomStatus !== 'running' || !myId)))) return;
     skinsOpen = open;
     skinsEl.hidden = !open;
     if (open) {
@@ -3533,12 +3763,17 @@ import { snowAudio } from './js/audio.js';
   }
 
   // tiny 6-armed snowflake crosshair (in-game only): crisp on snow, faint on bare ground
+  function snowDepthAny(x, y) {
+    if (hub_running && hubSnow) return Hub.snowAt(hubSnow, x, y);
+    return snowDepthAt(x, y);
+  }
+
   function drawSnowflakeCursor() {
-    if (roomStatus !== 'running' || inputLocked() || !pointer.has) return;
+    if ((!hub_running && roomStatus !== 'running') || inputLocked() || !pointer.has) return;
     const px = pointer.x, py = pointer.y;
     if (px < 0 || py < 0 || px > W || py > H) return;
     const wx = viewCamX + px / zoom, wy = viewCamY + py / zoom;
-    const onSnow = snowDepthAt(wx, wy) > 0.25;
+    const onSnow = snowDepthAny(wx, wy) > 0.25;
     const rad = 6; // ~12 px across
     ctx.save();
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -3932,6 +4167,2244 @@ import { snowAudio } from './js/audio.js';
     drawSnowflakeCursor();
   }
 
+  /* ======================================================================
+     FREE PLAY — village hub client (16,000 x 10,000, local-first)
+     ====================================================================== */
+
+  const hubEls = {
+    euros: document.getElementById('hubEuros'),
+    frost: document.getElementById('hubFrost'),
+    ledger: document.getElementById('ledgerBtn'),
+    mapBtn: document.getElementById('hubMapBtn'),
+    techBtn: document.getElementById('hubTechBtn'),
+    wardrobeBtn: document.getElementById('hubWardrobeBtn'),
+    mute: document.getElementById('hubMuteBtn'),
+    leave: document.getElementById('hubLeaveBtn'),
+    mini: document.getElementById('hubMini'),
+    hint: document.getElementById('hubHint'),
+    banner: document.getElementById('hubBanner'),
+    biome: document.getElementById('hubBiome'),
+    clock: document.getElementById('hubClock'),
+    sub: document.getElementById('hubSub'),
+    phase: document.getElementById('hubPhaseHud'),
+    ledgerEl: document.getElementById('ledger'),
+    ledgerTabs: document.getElementById('ledgerTabs'),
+    ledgerContent: document.getElementById('ledgerContent'),
+    ledgerFrost: document.getElementById('ledgerFrost'),
+    ledgerEuros: document.getElementById('ledgerEuros'),
+    closeLedger: document.getElementById('closeLedger'),
+    mapEl: document.getElementById('hubMap'),
+    mapCanvas: document.getElementById('hubMapCanvas'),
+    mapCoord: document.getElementById('mapCoord'),
+    mapNote: document.getElementById('mapNote'),
+    closeMap: document.getElementById('closeMap'),
+    fredEl: document.getElementById('fredShop'),
+    fredList: document.getElementById('fredList'),
+    fredEuros: document.getElementById('fredEuros'),
+    fredLine: document.getElementById('fredLine'),
+    fredNote: document.getElementById('fredNote'),
+    closeFred: document.getElementById('closeFred'),
+    freeBtn: document.getElementById('freePlayBtn'),
+  };
+
+  let hubCycle = Hub.cycleAt(0);
+  let hubTravel = { mult: 1, mode: 'boots', onTrail: false, trailId: null };
+  let hubPerksCache = { euroMult: 1, frostMult: 1, lanternMult: 1, sweepMult: 1, discount: 0, vehicleSpeedMult: 1, travelMult: 1, nightMult: 1, restored: 0, active: 0 };
+  let hubTravelTick = 0, hubSlowTick = 0, hubHudTick = 0, hubSaveTick = 0, hubBoostAccum = 0, hubPlowCd = 0, hubMiniTick = 0;
+  let hubTrees = [];
+  let hubSnowCanvas = null, hubSnowCtx = null, hubSnowImg = null, hubSnowData = null, hubSnowVW = 0, hubSnowVH = 0;
+  let ledgerOpen = false, hubMapOpen = false, fredOpen = false;
+  let hubEventQueue = [], hubEventRunning = false;
+  let hubSeenBiomes = {};
+
+  // Quests module biome/quest ids mapped onto the village hub's own ids
+  const HUB_QUEST_BIOME = {
+    village: 'village', pines: 'backwoods', lake: 'frozen_lake', railyard: 'rail_yard',
+    orchard: 'poutine_row', mountain: 'ski_hill', docks: 'old_fort', quarry: 'hydro_fields',
+    maple: 'maple_grove', carnaval: 'carnival_grounds', sugar: 'sugar_shack', tundra: 'windmill_flats',
+  };
+  const MON_QUEST_REF = {
+    poutine_bowl: 'giant_poutine', eternal_cone: 'plow_obelisk', frozen_carousel: 'ice_palace',
+    taffy_fountain: 'maple_statue', syrup_cauldron: 'sugar_kettle', summit_bell: 'old_bell_tower',
+  };
+  const NOTE_ALIAS = { note_7: 'note_fred_iou', note_24: 'note_hydro_memo', note_48: 'note_caretaker_last' };
+  const COIN_ALIAS = { coin_12: 'coin_toonie_1996', coin_24: 'coin_fountain_wish' };
+  const UNLOCK_SKINS = { carnival_crown: 'bonhomme', caretakers_mantle: 'milice' };
+  const MAP_STATS = new Set(['biomes', 'buildings', 'vehicles', 'monuments', 'npcs', 'questTags']);
+  const QUEST_TEMPLATES = {};
+  for (const tpl of [...Quests.DAILY_TEMPLATES, ...Quests.WEEKLY_TEMPLATES]) QUEST_TEMPLATES[tpl.id] = tpl;
+
+  const BUILDING_EMOJI = {
+    boulangerie: '🥖', cafe: '☕', forge: '⚒️', marche: '🧺', ecole: '🏫', rink: '⛸️', auberge: '🛏️',
+    clocktower: '🕰️', bibliotheque: '📚', chapelle: '⛪', caserne: '🚒', cabane: '🍁', poissonnerie: '🐟', cinema: '🎬',
+  };
+  const MON_EMOJI = {
+    poutine_bowl: '🍟', eternal_cone: '🚧', bonhomme: '⛄', frozen_carousel: '🎠', taffy_fountain: '🍁',
+    great_snowblower: '❄️', largest_tuque: '🧶', hockey_stick: '🏒', snowplow_hall: '🚜', quarry_crane: '🏗️',
+    icebound_schooner: '⛵', syrup_cauldron: '🍯', golden_apple: '🍎', summit_bell: '🔔',
+  };
+  const HUB_FLAVOR = {
+    boots: 'boots', skis: 'skis', sled: 'sled', snowmobile: 'snowmobile',
+  };
+
+  // ── Hub persistence ────────────────────────────────────────────────────────
+
+  // Fields the client keeps on the save beyond Hub.newHubSave()'s base shape.
+  const HUB_SAVE_EXTRA = ['clock', 'metFred'];
+
+  function loadHubSave() {
+    const base = Hub.newHubSave();
+    try {
+      const raw = JSON.parse(localStorage.getItem('snowgame.hub') || 'null');
+      if (raw && typeof raw === 'object') {
+        for (const k of Object.keys(base)) if (raw[k] !== undefined) base[k] = raw[k];
+        for (const k of HUB_SAVE_EXTRA) if (raw[k] !== undefined) base[k] = raw[k];
+      }
+    } catch (_) {}
+    base.metFred = !!base.metFred;
+    base.clock = Number.isFinite(Number(base.clock)) ? Number(base.clock) : 0;
+    base.euros = Math.max(0, Number(base.euros) || 0);
+    base.travelTier = clamp(Math.round(Number(base.travelTier) || 0), 0, Village.TRAVEL_TIERS.length);
+    base.snowmobileLevel = clamp(Math.round(Number(base.snowmobileLevel) || 0), 0, 5);
+    base.techOwned = Array.isArray(base.techOwned) ? base.techOwned.filter((id) => Tech.nodeById(id)) : [];
+    base.buildings = base.buildings && typeof base.buildings === 'object' ? base.buildings : {};
+    base.monumentsSeen = base.monumentsSeen && typeof base.monumentsSeen === 'object' ? base.monumentsSeen : {};
+    base.hiddenFound = Array.isArray(base.hiddenFound) ? base.hiddenFound : [];
+    base.sledId = typeof base.sledId === 'string' ? base.sledId : null;
+    base.skis = !!base.skis;
+    base.snowmobile = !!base.snowmobile;
+    base.metFred = !!base.metFred;
+    base.x = Number.isFinite(Number(base.x)) ? clamp(Number(base.x), 60, Village.HUB_W - 60) : Hub.HUB_SPAWN.x;
+    base.y = Number.isFinite(Number(base.y)) ? clamp(Number(base.y), 60, Village.HUB_H - 60) : Hub.HUB_SPAWN.y;
+    base.clock = Number.isFinite(Number(base.clock)) ? Number(base.clock) : 0;
+    return base;
+  }
+
+  function saveHub() {
+    if (!hubSave || !hub_running) return;
+    try {
+      hubSave.fog = Hub.serializeFog(hubFog);
+      hubSave.clock = hubClock;
+      hubSave.x = Math.round(shovel.x);
+      hubSave.y = Math.round(shovel.y);
+      hubSave.techOwned = [...techOwned];
+      localStorage.setItem('snowgame.hub', JSON.stringify(hubSave));
+    } catch (_) {}
+  }
+
+  function hubHasQuest(id) {
+    return !!(hubQuests && Array.isArray(hubQuests.storyDone) && hubQuests.storyDone.includes(id));
+  }
+
+  function statNum(stats, stat) {
+    if (!stats) return 0;
+    if (MAP_STATS.has(stat)) return Object.keys(stats[stat] || {}).length;
+    return Number(stats[stat]) || 0;
+  }
+
+  function goalProgress(goal, stats) {
+    if (!goal) return { cur: 0, target: 1 };
+    const st = stats || {};
+    if (goal.type === 'counter') return { cur: Math.min(Number(st[goal.stat]) || 0, goal.target), target: goal.target };
+    if (goal.type === 'distinct') return { cur: Math.min(Object.keys(st[goal.stat] || {}).length, goal.target), target: goal.target };
+    if (goal.type === 'single') return { cur: Math.min(Number(st[goal.stat]) || 0, goal.value), target: goal.value };
+    if (goal.type === 'biome') return { cur: st.biomes && st.biomes[goal.biome] ? 1 : 0, target: 1 };
+    if (goal.type === 'quest_tag') return { cur: st.questTags && st.questTags[goal.tag] ? 1 : 0, target: 1 };
+    return { cur: 0, target: 1 };
+  }
+
+  function findQuestDef(scope, id) {
+    if (scope === 'story') return Quests.STORY_QUESTS.find((q) => q.id === id) || null;
+    if (scope === 'hidden') return Quests.HIDDEN_QUESTS.find((q) => q.id === id) || null;
+    return QUEST_TEMPLATES[id] || null;
+  }
+
+  // ── Currency, rewards & quest events ───────────────────────────────────────
+
+  // Adds euros from gameplay/rewards (records the daily board & fires eurosEarned).
+  function hubAddEuros(n, source) {
+    const add = Math.max(0, Math.round(Number(n) || 0));
+    if (!add || !hubSave) return 0;
+    hubSave.euros = (Number(hubSave.euros) || 0) + add;
+    Hub.recordDaily(hubSave, 'euros', add);
+    if (source !== 'silent') hubEvent(EVENTS_EUROS(add));
+    return add;
+  }
+
+  function EVENTS_EUROS(n) { return Quests.EVENTS.eurosEarned(n); }
+
+  // Fire an event into the quest ledger, resolve completions, grant rewards.
+  function hubEvent(ev) {
+    if (!ev || !hubQuests) return;
+    hubEventQueue.push(ev);
+    if (hubEventRunning) return;
+    hubEventRunning = true;
+    let guard = 0;
+    while (hubEventQueue.length && guard++ < 120) {
+      const e = hubEventQueue.shift();
+      const res = Quests.applyEvent(hubQuests, e);
+      hubQuests = res.state;
+      for (const d of res.discovered) {
+        const hq = Quests.HIDDEN_QUESTS.find((h) => h.id === d);
+        if (hq) {
+          hubShowBanner('hidden quest discovered — ' + hq.title, hq.hint || hq.goal.label, 4);
+          snowAudio.play('bell', { volume: 0.5 });
+        }
+      }
+      for (const c of res.completed) {
+        const meta = findQuestDef(c.scope, c.id);
+        hubShowBanner('quest complete — ' + (meta ? meta.title : c.id), rewardSummary(c.rewards), 4.5);
+        snowAudio.play('fanfare', { volume: 0.55 });
+        if (c.scope === 'daily' || c.scope === 'weekly') Hub.recordDaily(hubSave, 'quests', 1);
+        grantReward(c.rewards);
+        if (c.scope === 'hidden') {
+          const hid = Number(hubQuests.stats.hiddenQuestsDone) || 0;
+          if (hid >= 12 && grantItem('skin', 'tempete')) showToast('secret skin unlocked — Tempête', 4);
+          if (hid >= 24 && grantItem('skin', 'lumiere')) showToast('secret skin unlocked — Lumière', 4);
+        }
+      }
+    }
+    hubEventRunning = false;
+    syncPass();
+    saveQuests();
+    if (ledgerOpen) renderLedger();
+    updateHubTop();
+    hubHudTick = 0;
+    saveHub();
+  }
+
+  function grantReward(rw, quiet) {
+    if (!rw || typeof rw !== 'object') return;
+    if (rw.euros) hubAddEuros(rw.euros, 'reward');
+    if (rw.frost) {
+      addFrost(rw.frost);
+      if (!quiet) addFloater(shovel.x, shovel.y - 70, '+' + rw.frost + ' ✦', '#c08bff');
+    }
+    if (rw.xp) hubQuests = Quests.addPassXp(hubQuests, rw.xp);
+    if (rw.title && Cosmetics.itemByRef('title', rw.title) && grantItem('title', rw.title)) {
+      if (!quiet) showToast('title earned: ' + Cosmetics.itemByRef('title', rw.title).name + ' — equip it in the wardrobe', 4);
+    }
+    if (rw.cosmetic) grantCosmeticRef(rw.cosmetic, quiet);
+    if (rw.boostColor && Cosmetics.BOOST_COLORS.some((b) => b.id === rw.boostColor)) {
+      if (!ownedBoost.has(rw.boostColor)) { ownedBoost.add(rw.boostColor); saveBoost(); }
+    }
+    if (rw.techTier) {
+      // ◆ budget only exists in Standard rounds; in Free Play it converts to euros
+      hubSave.euros = (Number(hubSave.euros) || 0) + Math.round(rw.techTier * 5);
+    }
+    if (rw.unlock) hubApplyUnlock(rw.unlock);
+  }
+
+  // Try to grant a quest/pass cosmetic ref against the catalog; unknown refs pay Frost instead.
+  function grantCosmeticRef(ref, quiet) {
+    if (!ref) return;
+    const s = String(ref);
+    const rules = [];
+    for (const [kind, prefix] of [['topper', 'topper_'], ['trail', 'trail_'], ['skin', 'skin_']]) {
+      if (s.startsWith(prefix)) rules.push([kind, s.slice(prefix.length)]);
+    }
+    if (s.startsWith('glow_')) {
+      const id = s.slice(5);
+      rules.push(['bladeGlow', id], ['lanternGlow', id], ['bladeGlow', id.split('_').pop()], ['lanternGlow', id.split('_').pop()]);
+    }
+    rules.push(['skin', s], ['topper', s], ['trail', s], ['bladeGlow', s], ['lanternGlow', s]);
+    for (const [kind, id] of rules) {
+      if (!id || !Cosmetics.itemByRef(kind, id)) continue;
+      if (grantItem(kind, id)) {
+        if (!quiet) showToast('cosmetic unlocked — ' + kind + ': ' + id.replace(/_/g, ' '), 4);
+        return;
+      }
+    }
+    const bonus = Cosmetics.duplicateFrost('rare');
+    addFrost(bonus);
+    if (!quiet) showToast(s.replace(/_/g, ' ') + ' is not on the rack yet → +' + bonus + ' ✦', 4);
+  }
+
+  function hubApplyUnlock(token) {
+    const t = String(token || '');
+    if (t === 'skis') {
+      if (!hubSave.skis) { hubSave.skis = true; hubEvent(Quests.EVENTS.vehicleOwned('skis')); }
+    } else if (t === 'snowmobile') {
+      if (!hubSave.snowmobile) { hubSave.snowmobile = true; hubSave.metFred = true; hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile')); }
+    } else if (t === 'uncle_fred_reveal' || t === 'snowmobile_teaser' || t === 'uncle_fred_reveal_full') {
+      hubSave.metFred = true;
+    }
+    if (UNLOCK_SKINS[t] && grantItem('skin', UNLOCK_SKINS[t])) {
+      showToast('shovel skin unlocked — ' + UNLOCK_SKINS[t] + ' (equip in the wardrobe)', 4.5);
+    }
+  }
+
+  function rewardSummary(rw) {
+    if (!rw) return '';
+    const parts = [];
+    if (rw.euros) parts.push('€' + fmtNum(rw.euros));
+    if (rw.frost) parts.push('✦ ' + rw.frost);
+    if (rw.xp) parts.push('+' + rw.xp + ' pass xp');
+    if (rw.title) {
+      const tt = Cosmetics.itemByRef('title', rw.title);
+      parts.push('title: ' + (tt ? tt.name : rw.title));
+    }
+    if (rw.boostColor) parts.push('boost: ' + rw.boostColor);
+    if (rw.cosmetic) parts.push('cosmetic: ' + String(rw.cosmetic).replace(/_/g, ' '));
+    if (rw.techTier) parts.push('+' + rw.techTier + ' ◆');
+    if (rw.unlock) parts.push(String(rw.unlock).replace(/_/g, ' '));
+    return parts.join(' · ');
+  }
+
+  // ── Hub world items (personal instance of coins, flags, trees) ────────────
+
+  function hubPickBiome() {
+    const list = Village.BIOMES;
+    let total = 0;
+    const weights = list.map((b) => { const w = b.rx * b.ry; total += w; return w; });
+    let r = Math.random() * total;
+    for (let i = 0; i < list.length; i++) { r -= weights[i]; if (r <= 0) return list[i]; }
+    return list[0];
+  }
+
+  function hubRandomPoint(minDistFromShovel = 0) {
+    for (let tries = 0; tries < 16; tries++) {
+      const b = hubPickBiome();
+      const a = Math.random() * TAU, rr = Math.sqrt(Math.random()) * 0.86;
+      const x = clamp(b.cx + Math.cos(a) * b.rx * rr, 60, Village.HUB_W - 60);
+      const y = clamp(b.cy + Math.sin(a) * b.ry * rr, 60, Village.HUB_H - 60);
+      if (minDistFromShovel > 0 && shovel && Math.hypot(x - shovel.x, y - shovel.y) < minDistFromShovel) continue;
+      if (Village.BUILDINGS.some((bb) => Math.abs(x - bb.x) < bb.w / 2 + 26 && Math.abs(y - bb.y) < bb.h / 2 + 26)) continue;
+      return { x, y, biome: b.id };
+    }
+    return { x: 8000 + rnd(-1200, 1200), y: 5000 + rnd(-900, 900), biome: 'village' };
+  }
+
+  function makeHubCoin(forcePoint) {
+    const p = forcePoint || hubRandomPoint(260);
+    const big = Math.random() < 0.1;
+    return { id: hubItems.nextId++, x: p.x, y: p.y, value: big ? Math.round(rnd(60, 140)) : Math.round(rnd(6, 28)), big, seed: rnd(0, 1000) };
+  }
+
+  function makeHubFlag(forcePoint) {
+    const p = forcePoint || hubRandomPoint(300);
+    const bonus = Math.random() < 0.16;
+    return { id: hubItems.nextId++, x: p.x, y: p.y, bonus, seed: rnd(0, 1000) };
+  }
+
+  function hubInitWorld() {
+    hubItems = { coins: [], flags: [], nextId: 1 };
+    for (let i = 0; i < 110; i++) hubItems.coins.push(makeHubCoin());
+    for (let i = 0; i < 55; i++) hubItems.flags.push(makeHubFlag());
+    // static trees, deterministic per session seed
+    hubTrees = [];
+    const rng = mulberry32(20261223);
+    for (const b of Village.BIOMES) {
+      const count = Math.round(26 + (b.rx * b.ry) / 120000);
+      for (let i = 0; i < count; i++) {
+        const a = rng() * TAU, rr = Math.sqrt(rng()) * 0.88;
+        const x = b.cx + Math.cos(a) * b.rx * rr;
+        const y = b.cy + Math.sin(a) * b.ry * rr;
+        if (x < 50 || y < 50 || x > Village.HUB_W - 50 || y > Village.HUB_H - 50) continue;
+        if (Math.hypot(x - 8000, y - 5000) < 600) continue;
+        if (Village.BUILDINGS.some((bb) => Math.abs(x - bb.x) < bb.w / 2 + 34 && Math.abs(y - bb.y) < bb.h / 2 + 34)) continue;
+        if (Village.MONUMENTS.some((mm) => Math.hypot(x - mm.x, y - mm.y) < mm.r + 46)) continue;
+        if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 150) continue;
+        const glyph = b.id === 'carnaval' || b.id === 'docks' || b.id === 'quarry' ? '🌲' : (b.id === 'maple' || b.id === 'sugar' || b.id === 'orchard') ? '🍁' : b.id === 'village' ? '🎄' : '🌲';
+        hubTrees.push({ x, y, glyph, size: 40 + rng() * 30, sway: rng() * TAU, tint: b.palette.tree });
+      }
+    }
+    crate = null;
+    nextCrateAt = time + 16;
+    hubParticles = [];
+    hubSeenBiomes = {};
+    hubPlowCd = 0;
+    hubTravelTick = 0;
+    hubLastBiome = '';
+  }
+
+  function hubShowBanner(title, sub, secs) {
+    if (!hubEls.banner) return;
+    hubEls.banner.innerHTML = escHtml(title) + (sub ? '<small>' + escHtml(sub) + '</small>' : '');
+    hubEls.banner.hidden = false;
+    hubBannerUntil = time + (secs || 3.5);
+    hubHudTick = 0;
+  }
+
+  function updateHubTop() {
+    if (!hubEls.euros) return;
+    hubEls.euros.textContent = fmtNum(hubSave ? hubSave.euros : 0);
+    hubEls.frost.textContent = fmtNum(frost);
+    hubEls.ledger.innerHTML = 'ledger' + (hubClaimableCount() > 0 ? ' (' + hubClaimableCount() + ')' : '') + '<kbd>J</kbd>';
+  }
+
+  function hubClaimableCount() {
+    if (!hubQuests) return 0;
+    let n = 0;
+    const xp = Number(hubQuests.passXp) || 0;
+    for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !hubQuests.passClaimed.includes(t.tier)) n++;
+    for (const m of Quests.MILESTONES) if (!hubQuests.claimedMilestones.includes(m.id) && statNum(hubQuests.stats, m.stat) >= m.target) n++;
+    return n;
+  }
+
+  // ── Enter / leave the hub ──────────────────────────────────────────────────
+
+  function enterHub() {
+    snowAudio.unlock();
+    if (net) { const old = net; net = null; try { old.close(); } catch (_) {} }
+    roomStatus = 'idle'; myId = null; hostId = null;
+    hideLobby(); hideResults();
+    setShop(false); setSkins(false); setSettings(false);
+    closeLedger(); closeHubMap(); closeFred(); closeCrateSpin();
+    gameMode = 'freeplay'; hub_running = true;
+    document.body.classList.add('hub-mode');
+    hubEls.ledgerEl.hidden = true;
+    hubSave = loadHubSave();
+    hubFog = Hub.deserializeFog(hubSave.fog);
+    hubSnow = Hub.makeHubSnow();
+    // windblown bare patches: deterministic cleared ground so biomes read through the snow
+    {
+      const rng = mulberry32(778899);
+      for (let i = 0; i < 300; i++) {
+        const x = 120 + rng() * (Village.HUB_W - 240);
+        const y = 120 + rng() * (Village.HUB_H - 240);
+        const r = 46 + rng() * 112;
+        if (Math.hypot(x - Hub.HUB_SPAWN.x, y - Hub.HUB_SPAWN.y) < 430) continue;
+        if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 180) continue;
+        if (Village.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + r + 40 && Math.abs(y - b.y) < b.h / 2 + r + 40)) continue;
+        if (Village.MONUMENTS.some((m) => Math.hypot(x - m.x, y - m.y) < m.r + r + 30)) continue;
+        const ex = r * (0.7 + rng() * 0.8), ey = r * (0.4 + rng() * 0.5);
+        Hub.clearCapsule(hubSnow, x - ex, y, x + ex, y, ey);
+      }
+    }
+    hubClock = Number(hubSave.clock) || 0;
+    hubCycle = Hub.cycleAt(hubClock);
+    shovel.x = clamp(Number(hubSave.x), 60, Village.HUB_W - 60);
+    shovel.y = clamp(Number(hubSave.y), 60, Village.HUB_H - 60);
+    shovel.sx = 0; shovel.sy = 0; shovel.vx = 0; shovel.vy = 0; shovel.angle = 0;
+    techOwned = [...hubSave.techOwned];
+    applyUpgrades();
+    syncPass();
+    hubInitWorld();
+    viewCX = clampViewCenter(shovel.x, W, Village.HUB_W);
+    viewCY = clampViewCenter(shovel.y, H, Village.HUB_H);
+    viewCamX = viewCX - W / 2;
+    viewCamY = viewCY - H / 2;
+    pointerDown = false; activePointer = null; pointer.has = false; keys.clear();
+    TrailClear();
+    Hub.revealFog(hubFog, shovel.x, shovel.y, 460);
+    updateHubTop();
+    renderShop();
+    renderSkins();
+    updateMuteBtn();
+    hubEls.mute.textContent = snowAudio.muted ? 'sound off' : 'sound on';
+    snowAudio.play('fanfare', { volume: 0.35 });
+    hubShowBanner('Bienvenue à Shovel Snow', 'dig euros & flags · restore the village · E interact · J ledger · M map', 5);
+    hubHudTick = 0; hubSlowTick = 0;
+    updateHubHud(0, true);
+    saveHub();
+  }
+
+  function TrailClear() { trail.length = 0; }
+
+  function leaveHub() {
+    if (!hub_running) return;
+    saveHub();
+    saveQuests();
+    snowAudio.setLoop('dig-loop', false);
+    snowAudio.stopLoops();
+    closeLedger(); closeHubMap(); closeFred(); closeCrateSpin();
+    setShop(false); setSkins(false); setSettings(false);
+    hub_running = false; gameMode = 'standard';
+    document.body.classList.remove('hub-mode');
+    hubEls.banner.hidden = true;
+    pointerDown = false; activePointer = null; keys.clear();
+    snowAudio.play('whoosh', { volume: 0.5 });
+    resetHourLocals();
+    showLobbyJoin();
+    updateMuteBtn();
+    updateHud(0);
+  }
+
+  // ── Hub interactions ───────────────────────────────────────────────────────
+
+  function hubNearbyInfo() {
+    if (!hub_running || !hubSave) return null;
+    const px = shovel.x, py = shovel.y;
+    if (Math.hypot(px - Village.FRED.x, py - Village.FRED.y) < 170) return { type: 'fred' };
+    let best = null, bestD = Infinity;
+    for (const b of Village.BUILDINGS) {
+      const d = Math.max(0, Math.abs(px - b.x) - b.w / 2) + Math.max(0, Math.abs(py - b.y) - b.h / 2);
+      if (d < 74 && d < bestD) { bestD = d; best = b; }
+    }
+    if (best) {
+      const st = hubSave.buildings[best.id];
+      const now = Date.now();
+      const state = !st ? 'broken' : now >= st.doneAt ? 'done' : 'building';
+      return { type: 'building', b: best, state, progress: Hub.buildingProgress(hubSave, best.id, now) };
+    }
+    return null;
+  }
+
+  function hubPromptText(near) {
+    if (near && near.type === 'fred') return '<b>E</b> — talk to Uncle Fred · emporium &amp; snowmobile upgrades';
+    if (near && near.type === 'building') {
+      const b = near.b;
+      if (near.state === 'broken') return '<b>E</b> — restore ' + escHtml(b.name) + ' · €' + fmtNum(b.cost) + ' · ' + escHtml(b.perk.name);
+      if (near.state === 'building') return escHtml(b.name) + ' — workers restoring… ' + Math.round(near.progress * 100) + '%';
+      return escHtml(b.name) + ' ✓ ' + escHtml(b.perk.name) + ' — ' + escHtml(b.perk.desc);
+    }
+    return '';
+  }
+
+  function hubInteract() {
+    if (!hub_running || !hubSave) return;
+    const near = hubNearbyInfo();
+    if (!near) {
+      if (sweepOwned) hubSweep();
+      return;
+    }
+    if (near.type === 'fred') { openFred(); return; }
+    const b = near.b;
+    if (near.state === 'done') { showToast(b.name + ' — ' + b.perk.name + ': ' + b.perk.desc, 4.5); return; }
+    if (near.state === 'building') { showToast(b.name + ' — the workers are on it (' + Math.round(near.progress * 100) + '%)', 2.5); return; }
+    const res = Hub.startRestore(hubSave, b.id, Date.now());
+    if (!res.ok) {
+      if (res.reason === 'euros') {
+        snowAudio.play('bell', { volume: 0.35 });
+        showToast('need €' + fmtNum(res.cost - (Number(hubSave.euros) || 0)) + ' more — ' + b.name + ' costs €' + fmtNum(res.cost), 3.5);
+      }
+      return;
+    }
+    hubEvent(Quests.EVENTS.eurosSpent(res.building.cost));
+    snowAudio.play('coin', { volume: 0.75 });
+    hubShowBanner('Restoring ' + b.name, '−€' + fmtNum(res.building.cost) + ' · workers are walking over from home · ' + b.perk.name, 4);
+    hubSaveTick = 5; // save on next tick
+    saveHub(); updateHubTop(); hubHudTick = 0;
+  }
+
+  function hubSweep() {
+    if (!sweepOwned || sweepCooldown > 0 || inputLocked() || !hub_running) return false;
+    const sr = R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult;
+    const res = Hub.clearCapsule(hubSnow, shovel.x, shovel.y, shovel.x, shovel.y, sr);
+    if (res.cells > 0) {
+      for (let i = 0; i < 36 && puffs.length < 420; i++) {
+        const a = rnd(0, TAU), d = sr * rnd(0.3, 1);
+        const life = rnd(0.3, 0.7);
+        puffs.push({ x: shovel.x + Math.cos(a) * d, y: shovel.y + Math.sin(a) * d, vx: Math.cos(a) * rnd(60, 190), vy: Math.sin(a) * rnd(60, 190) - rnd(20, 70), r: rnd(1.6, 4), life, max: life });
+      }
+    }
+    sweepsFx.push({ x: shovel.x, y: shovel.y, r: sr, life: 0.55, max: 0.55 });
+    snowAudio.play('swoosh');
+    sweepCooldown = sweepCooldownMax;
+    return true;
+  }
+
+  function hubPlow() {
+    if (!plowerOwned || hubPlowCd > 0 || inputLocked() || !hub_running) return false;
+    const pr = R * 3.4;
+    const res = Hub.clearCapsule(hubSnow, shovel.x, shovel.y, shovel.x, shovel.y, pr);
+    for (let i = 0; i < 60 && puffs.length < 420; i++) {
+      const a = rnd(0, TAU), d = pr * rnd(0.25, 1);
+      const life = rnd(0.4, 0.9);
+      puffs.push({ x: shovel.x + Math.cos(a) * d, y: shovel.y + Math.sin(a) * d, vx: Math.cos(a) * rnd(120, 360), vy: Math.sin(a) * rnd(120, 360) - rnd(30, 110), r: rnd(2, 4.6), life, max: life });
+    }
+    sweepsFx.push({ x: shovel.x, y: shovel.y, r: pr, life: 0.7, max: 0.7 });
+    sweepsFx.push({ x: shovel.x, y: shovel.y, r: pr * 0.6, life: 0.5, max: 0.5 });
+    hubPlowCd = 45;
+    snowAudio.play('whoosh', { volume: 0.8 });
+    if (res.cells > 0) addFloater(shovel.x, shovel.y - 64, 'plowed!', '#ffe17a');
+    return true;
+  }
+
+  // ── Collectables, coin caches, hidden spots, crates ────────────────────────
+
+  function hubCollect(nowMs) {
+    const px = shovel.x, py = shovel.y;
+    const reach = R * 0.95 + 14;
+    const reach2 = reach * reach;
+    const perks = hubPerksCache;
+    const bestBoost = (() => { if (!boostColorId) return null; return Cosmetics.BOOST_COLORS.find((b) => b.id === boostColorId) || null; })();
+
+    for (let i = 0; i < hubItems.coins.length; i++) {
+      const c = hubItems.coins[i];
+      const dx = c.x - px, dy = c.y - py;
+      if (dx * dx + dy * dy > reach2) continue;
+      if (Hub.snowAt(hubSnow, c.x, c.y) > 0.42) continue;
+      const euros = Math.max(1, Math.round(c.value * (perks.euroMult || 1)));
+      hubAddEuros(euros, 'coin');
+      addFloater(c.x, c.y - 26, '+€' + euros, '#ffe08a');
+      snowAudio.play('coin', { volume: 0.65, throttleMs: 60, rate: rnd(0.95, 1.15) });
+      if (bestBoost) hubBurst(c.x, c.y - 20, bestBoost.color, 4, 60);
+      const cache = Hub.rollCoinCache();
+      if (cache) hubCoinCache(cache, c.x, c.y);
+      hubItems.coins[i] = makeHubCoin();
+    }
+
+    for (let i = 0; i < hubItems.flags.length; i++) {
+      const f = hubItems.flags[i];
+      const dx = f.x - px, dy = f.y - py;
+      if (dx * dx + dy * dy > reach2) continue;
+      if (Hub.snowAt(hubSnow, f.x, f.y) > 0.42) continue;
+      hubSave.flagsDug = (Number(hubSave.flagsDug) || 0) + 1;
+      Hub.recordDaily(hubSave, 'flags', 1);
+      const euros = Math.max(1, Math.round((f.bonus ? 42 : 14) * (perks.euroMult || 1)));
+      hubAddEuros(euros, 'flag');
+      addFloater(f.x, f.y - 26, (f.bonus ? '★ golden flag ' : 'flag found ') + '+€' + euros, f.bonus ? '#ffd75e' : '#bfe9ff');
+      addFlagFx(f.x, f.y, f.bonus);
+      snowAudio.play('found', { volume: 0.6, throttleMs: 80 });
+      hubEvent(Quests.EVENTS.flagDug(1));
+      if (f.bonus) hubEvent(Quests.EVENTS.goldenFlag(1));
+      const cache = Hub.rollCoinCache();
+      if (cache) hubCoinCache(cache, f.x, f.y);
+      hubItems.flags[i] = makeHubFlag();
+    }
+  }
+
+  function hubCoinCache(cache, x, y) {
+    addFrost(cache.frost);
+    hubAddEuros(cache.euros, 'cache');
+    hubShowBanner(cache.name + '!', '+' + fmtNum(cache.euros) + ' € · +' + cache.frost + ' ✦ · ' + cache.chanceText + ' — ' + cache.desc, 6);
+    snowAudio.play('fanfare', { volume: 0.8 });
+    hubBurst(x, y - 30, '#ffd75e', 26, 220);
+    addFloater(x, y - 70, cache.name + '!', '#ffd75e');
+  }
+
+  function hubCheckHidden(nowMs) {
+    for (const spot of Village.HIDDEN_SPOTS) {
+      if (hubSave.hiddenFound.includes(spot.id)) continue;
+      const dx = spot.x - shovel.x, dy = spot.y - shovel.y;
+      if (dx * dx + dy * dy > 88 * 88) continue;
+      if (Hub.snowAt(hubSnow, spot.x, spot.y) > 0.4) continue;
+      hubSave.hiddenFound.push(spot.id);
+      const qBiome = HUB_QUEST_BIOME[spot.biome] || spot.biome;
+      if (spot.kind === 'note') {
+        hubSave.notesFound = (Number(hubSave.notesFound) || 0) + 1;
+        hubAddEuros(24, 'note');
+        addFloater(spot.x, spot.y - 30, 'Caretaker note!', '#f4f9ff');
+        hubShowBanner('Caretaker note found', 'a damp page for the Ledger — ' + (hubSave.notesFound) + ' found so far', 3.5);
+        snowAudio.play('found', { volume: 0.6 });
+        hubEvent(Quests.EVENTS.noteFound(NOTE_ALIAS[spot.id] || spot.id, qBiome));
+      } else {
+        hubSave.coinsFound = (Number(hubSave.coinsFound) || 0) + 1;
+        hubAddEuros(45, 'oddcoin');
+        addFloater(spot.x, spot.y - 30, 'odd coin!', '#ffe08a');
+        hubShowBanner('Odd coin found', 'worth a pretty euro — ' + (hubSave.coinsFound) + ' dug up so far', 3.5);
+        snowAudio.play('coin', { volume: 0.75 });
+        hubEvent(Quests.EVENTS.oddCoin(COIN_ALIAS[spot.id] || spot.id, qBiome));
+      }
+      hubBurst(spot.x, spot.y - 20, '#bfe9ff', 10, 120);
+      hubSaveTick = 5;
+    }
+  }
+
+  function hubCheckBiome() {
+    const id = Village.biomeAt(shovel.x, shovel.y);
+    if (id && id !== hubLastBiome) {
+      const first = !hubSeenBiomes[id];
+      hubLastBiome = id;
+      hubSeenBiomes[id] = 1;
+      const b = Village.BIOMES.find((x) => x.id === id);
+      if (first) showToast('entering ' + (b ? b.name : id), 2.2);
+      hubEvent(Quests.EVENTS.biomeVisited(HUB_QUEST_BIOME[id] || id));
+      hubTravelTick = 0;
+    }
+  }
+
+  function hubCheckMonuments() {
+    for (const m of Village.MONUMENTS) {
+      if (hubSave.monumentsSeen[m.id]) continue;
+      if (Math.hypot(m.x - shovel.x, m.y - shovel.y) > m.r * 0.72 + 64) continue;
+      hubSave.monumentsSeen[m.id] = 1;
+      hubEvent(Quests.EVENTS.monumentSeen(MON_QUEST_REF[m.id] || m.id));
+      hubShowBanner('monument discovered — ' + m.name, m.desc + (m.note ? ' · ' + m.note : ''), 4);
+      snowAudio.play('bell', { volume: 0.55 });
+      hubBurst(m.x, m.y - 40, '#ffd75e', 12, 130);
+      hubSaveTick = 5;
+    }
+  }
+
+  function hubCheckFred() {
+    if (Math.hypot(Village.FRED.x - shovel.x, Village.FRED.y - shovel.y) > 240) return;
+    if (!hubSave.metFred) {
+      hubSave.metFred = true;
+      hubEvent(Quests.EVENTS.npcMet('uncle_fred'));
+      hubShowBanner('you met Uncle Fred', 'retired snowmobile racer · emporium owner · owes everyone money', 4);
+      hubSaveTick = 5;
+    }
+  }
+
+  function hubFinishBuildings(nowMs) {
+    const done = Hub.finishRestores(hubSave, nowMs);
+    for (const id of done) {
+      const b = Village.BUILDINGS.find((x) => x.id === id);
+      if (!b) continue;
+      hubEvent(Quests.EVENTS.buildingRestored(id));
+      hubShowBanner('restored — ' + b.name, b.perk.name + ': ' + b.perk.desc, 5);
+      snowAudio.play('fanfare', { volume: 0.75 });
+      hubBurst(b.x, b.y, '#ffd75e', 30, 200);
+      addFloater(b.x, b.y - 70, b.name + ' restored!', '#ffe17a');
+      // workers head home happy: leave a little sparkle trail near the new building
+      for (let i = 0; i < 14; i++) {
+        hubParticles.push({ x: b.x + rnd(-b.w / 2, b.w / 2), y: b.y + rnd(-b.h / 2, b.h / 2), vx: rnd(-20, 20), vy: rnd(-70, -20), life: 1.6, max: 1.6, size: rnd(2, 4), color: '#ffe9a8', kind: 'spark' });
+      }
+      hubPerksCache = Hub.hubPerks(hubSave, nowMs);
+      saveHub(); updateHubTop(); hubHudTick = 0;
+      if (fredOpen) renderFred();
+    }
+  }
+
+  function hubBurst(x, y, color, n, speed) {
+    for (let i = 0; i < n && hubParticles.length < 260; i++) {
+      const a = rnd(0, TAU), sp = rnd(speed * 0.3, speed);
+      hubParticles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rnd(10, 50),
+        life: rnd(0.45, 1.0), max: 1.0, size: rnd(2.2, 4.4),
+        color: i % 3 === 0 ? '#ffffff' : color, kind: 'confetti',
+      });
+    }
+  }
+
+  function spawnHubCrate() {
+    let x = shovel.x, y = shovel.y;
+    for (let tries = 0; tries < 30; tries++) {
+      const a = rnd(0, TAU), d = rnd(240, 700);
+      x = clamp(shovel.x + Math.cos(a) * d, 80, Village.HUB_W - 80);
+      y = clamp(shovel.y + Math.sin(a) * d, 100, Village.HUB_H - 80);
+      if (Math.hypot(x - shovel.x, y - shovel.y) > 220) break;
+    }
+    crate = { x, y, opening: -1, expiresAt: time + 95 };
+    showToast('a crate is buried nearby — dig around to find it!', 6);
+    snowAudio.play('bell', { volume: 0.32 });
+  }
+
+  function openHubCrate() {
+    if (!crate || crate.opening >= 0) return;
+    crate.opening = 0;
+    snowAudio.play('crate');
+    for (let i = 0; i < 18 && puffs.length < 420; i++) {
+      const life = rnd(0.35, 0.8);
+      puffs.push({ x: crate.x + rnd(-26, 26), y: crate.y - rnd(6, 42), vx: rnd(-90, 90), vy: -rnd(40, 170), r: rnd(1.6, 4), life, max: life });
+    }
+    hubSave.cratesOpened = (Number(hubSave.cratesOpened) || 0) + 1;
+    const roll = Cosmetics.rollCrate();
+    const item = Cosmetics.itemByRef(roll.kind, roll.id);
+    if (item) {
+      const isNew = grantItem(roll.kind, roll.id);
+      let refund = 0;
+      if (isNew) {
+        const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
+        addFloater(crate.x, crate.y - 60, item.name + '!', rar.color || '#ffd75e');
+        showToast('crate opened! new ' + roll.kind + ': ' + item.name, 6);
+        snowAudio.play('fanfare', { volume: 0.7 });
+      } else {
+        refund = Cosmetics.duplicateFrost(item.rarity);
+        addFrost(refund);
+        addFloater(crate.x, crate.y - 60, '+' + refund + ' ✦', '#c08bff');
+        showToast('crate opened! duplicate → +' + refund + ' Frost ✦', 6);
+        snowAudio.play('coin', { volume: 0.8 });
+      }
+      renderSkins();
+      showCrateSpin({ kind: roll.kind, id: roll.id, rarity: item.rarity, name: item.name, desc: item.desc || '', isNew, frost: refund });
+    }
+    hubEvent(Quests.EVENTS.crateOpened());
+    saveHub();
+  }
+
+  // ── Caretaker's Ledger (quests, dailies, weeklies, hidden, milestones, Snow Pass) ──
+
+  const LEDGER_TABS = [['story', 'story'], ['daily', 'dailies'], ['weekly', 'weeklies'], ['hidden', 'hidden'], ['milestones', 'milestones'], ['pass', 'snow pass']];
+
+  function openLedger() {
+    if (!hub_running || !hubSave) return;
+    ledgerOpen = true;
+    hubEls.ledgerEl.hidden = false;
+    pointerDown = false; activePointer = null; keys.clear();
+    snowAudio.play('whoosh', { volume: 0.45, throttleMs: 120 });
+    renderLedger();
+  }
+  function closeLedger() {
+    ledgerOpen = false;
+    if (hubEls.ledgerEl) hubEls.ledgerEl.hidden = true;
+  }
+
+  function ledgerCard(cls, title, body, meta, progressPct) {
+    return '<div class="ledger-card ' + cls + '"><h4>' + title + '</h4>' + (body ? '<p>' + body + '</p>' : '') +
+      (progressPct != null ? '<div class="ledger-progress"><i style="width:' + progressPct + '%"></i></div>' : '') +
+      (meta ? '<div class="meta">' + meta + '</div>' : '') + '</div>';
+  }
+
+  function renderLedger() {
+    if (!ledgerOpen || !hubQuests) return;
+    if (!LEDGER_TABS.some(([id]) => id === hubUi.ledgerTab)) hubUi.ledgerTab = 'story';
+    hubEls.ledgerFrost.textContent = fmtNum(frost);
+    hubEls.ledgerEuros.textContent = fmtNum(hubSave ? hubSave.euros : 0);
+    let tabs = '';
+    for (const [id, label] of LEDGER_TABS) {
+      tabs += '<button class="dur-chip' + (hubUi.ledgerTab === id ? ' leading' : '') + '" type="button" data-ltab="' + id + '">' + label + '</button>';
+    }
+    hubEls.ledgerTabs.innerHTML = tabs;
+
+    const stats = hubQuests.stats;
+    let html = '';
+    if (hubUi.ledgerTab === 'story') {
+      const doneCount = Quests.storyProgress(hubQuests);
+      html += '<div class="ledger-hint" style="margin:0 0 8px">main story — ' + doneCount + '/36 done · one main quest is active at a time</div>';
+      for (const ch of Quests.CHAPTERS) {
+        const unlocked = Quests.chapterUnlocked(hubQuests, ch.number);
+        html += '<div class="ledger-card' + (unlocked ? '' : ' done') + '"><h4>Chapter ' + ch.number + ' — ' + escHtml(ch.title) + '</h4><p>' + escHtml(ch.blurb) + '</p>';
+        if (!unlocked) { html += '<div class="meta"><span>locked — finish the previous chapter</span></div></div>'; continue; }
+        for (const q of Quests.STORY_QUESTS.filter((x) => x.chapter === ch.number)) {
+          if (hubQuests.storyDone.includes(q.id)) {
+            html += '<div style="font-size:10px;color:rgba(143,227,255,.85);margin-top:3px">✓ ' + escHtml(q.title) + '</div>';
+          } else if (hubQuests.storyActive === q.id) {
+            const gp = goalProgress(q.goal, stats);
+            const pct = Math.min(100, Math.round((gp.cur / Math.max(1, gp.target)) * 100));
+            html += ledgerCard('active', escHtml(q.title) + ' <span style="font-weight:400;color:rgba(255,255,255,.5)">· ' + escHtml(q.giver || '') + '</span>',
+              escHtml(q.text), '<span>' + escHtml(q.goal.label) + ' · ' + gp.cur + '/' + gp.target + '</span><span>' + escHtml(rewardSummary(q.rewards)) + '</span>', pct);
+          } else {
+            html += '<div style="font-size:10px;color:rgba(232,236,255,.42);margin-top:3px">· ' + escHtml(q.title) + '</div>';
+          }
+        }
+        html += '</div>';
+      }
+    } else if (hubUi.ledgerTab === 'daily' || hubUi.ledgerTab === 'weekly') {
+      const scope = hubUi.ledgerTab;
+      const cycle = scope === 'daily' ? hubQuests.daily : hubQuests.weekly;
+      html += '<div class="ledger-hint" style="margin:0 0 8px">' + (scope === 'daily' ? 'daily quests · reset every day (' + escHtml(cycle.key) + ')' : 'weekly quests · reset every week (' + escHtml(cycle.key) + ')') + ' — progress counts automatically, rewards paid on completion</div>';
+      for (const entry of cycle.entries) {
+        const tpl = QUEST_TEMPLATES[entry.id];
+        if (!tpl) continue;
+        const target = tpl.goal.target || tpl.goal.value || 1;
+        const pct = entry.done ? 100 : Math.min(100, Math.round((entry.progress / Math.max(1, target)) * 100));
+        html += ledgerCard(entry.done ? 'done' : '', escHtml(tpl.title) + (entry.done ? ' ✓' : ''), escHtml(tpl.text),
+          '<span>' + escHtml(tpl.goal.label) + ' · ' + (entry.done ? target : entry.progress) + '/' + target + '</span><span>' + escHtml(rewardSummary(tpl.rewards)) + '</span>', pct);
+      }
+    } else if (hubUi.ledgerTab === 'hidden') {
+      const found = hubQuests.hiddenFound || [];
+      html += '<div class="ledger-hint" style="margin:0 0 8px">' + found.length + '/' + Quests.HIDDEN_QUESTS.length + ' hidden quests found — dig out Caretaker notes &amp; odd coins, visit monuments, meet people, roam biomes</div>';
+      for (const hq of Quests.HIDDEN_QUESTS) {
+        if (!found.includes(hq.id)) continue;
+        const done = hubQuests.hiddenDone.includes(hq.id);
+        const gp = goalProgress(hq.goal, stats);
+        const pct = done ? 100 : Math.min(100, Math.round((gp.cur / Math.max(1, gp.target)) * 100));
+        html += ledgerCard(done ? 'done' : '', escHtml(hq.title) + (done ? ' ✓' : ''), '<b style="color:rgba(255,255,255,.6)">clue:</b> ' + escHtml(hq.hint || '') + ' — ' + escHtml(hq.goal.label),
+          '<span>' + gp.cur + '/' + gp.target + '</span><span>' + escHtml(rewardSummary(hq.rewards)) + '</span>', pct);
+      }
+      const left = Quests.HIDDEN_QUESTS.length - found.length;
+      if (left > 0) html += '<div class="ledger-hint">' + left + ' secrets still buried out there…</div>';
+    } else if (hubUi.ledgerTab === 'milestones') {
+      let ready = 0;
+      let list = '';
+      for (const m of Quests.MILESTONES) {
+        const claimed = hubQuests.claimedMilestones.includes(m.id);
+        const cur = statNum(stats, m.stat);
+        const done = cur >= m.target;
+        if (done && !claimed) ready++;
+        const pct = claimed ? 100 : Math.min(100, Math.round((cur / Math.max(1, m.target)) * 100));
+        list += ledgerCard(claimed ? 'done' : done ? 'active' : '', escHtml(m.title) + (claimed ? ' ✓' : ''), escHtml(m.desc),
+          '<span>' + Math.min(cur, m.target) + '/' + m.target + '</span><span>' + escHtml(rewardSummary(m.reward)) + '</span>', pct);
+      }
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
+        '<span class="ledger-hint" style="margin:0">lifetime milestones · ' + hubQuests.claimedMilestones.length + '/' + Quests.MILESTONES.length + ' claimed</span>' +
+        '<button class="shop-btn buy" type="button" data-claim="milestones"' + (ready ? '' : ' disabled') + '>' + (ready ? 'claim ' + ready + ' reward' + (ready === 1 ? '' : 's') : 'nothing ready') + '</button></div>' + list;
+    } else if (hubUi.ledgerTab === 'pass') {
+      const xp = Number(hubQuests.passXp) || 0;
+      const tier = Quests.passTierFor(xp);
+      const next = Quests.SNOW_PASS.find((t) => t.tier === tier + 1);
+      const curXp = tier > 0 ? Quests.SNOW_PASS[tier - 1].xp : 0;
+      const span = next ? Math.max(1, next.xp - curXp) : 1;
+      const pct = next ? Math.min(100, Math.round(((xp - curXp) / span) * 100)) : 100;
+      let claimable = 0;
+      for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !hubQuests.passClaimed.includes(t.tier)) claimable++;
+      html += ledgerCard('active', 'Snow Pass · tier ' + tier + '/80',
+        next ? fmtNum(xp) + ' XP · ' + fmtNum(Math.max(0, next.xp - xp)) + ' XP to tier ' + next.tier + ' (' + escHtml(next.reward.name) + ')'
+             : fmtNum(xp) + ' XP · every tier unlocked — the Ledger is proud of you, which is unsettling.',
+        '<span>claimed ' + hubQuests.passClaimed.length + '/80</span><span>every tier pays a reward</span>', pct);
+      html += '<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="shop-btn buy" type="button" data-claim="pass"' + (claimable ? '' : ' disabled') + '>' + (claimable ? 'claim ' + claimable + ' tier' + (claimable === 1 ? '' : 's') : 'no tiers to claim') + '</button></div>';
+      let grid = '';
+      for (const t of Quests.SNOW_PASS) {
+        const claimed = hubQuests.passClaimed.includes(t.tier);
+        const open = t.xp <= xp;
+        const cls = claimed ? 'done' : open ? 'active' : '';
+        grid += ledgerCard(cls, 'Tier ' + t.tier + ' · ' + escHtml(t.reward.name),
+          claimed ? 'claimed ✓' : open ? 'ready to claim' : escHtml(fmtNum(t.xp) + ' XP'),
+          '', null);
+      }
+      html += '<div class="ledger-grid">' + grid + '</div>';
+    }
+    hubEls.ledgerContent.innerHTML = html;
+  }
+
+  function claimHubMilestones() {
+    const res = Quests.claimMilestones(hubQuests);
+    hubQuests = res.state;
+    if (!res.claimed.length) { showToast('nothing ready to claim yet', 2.5); return; }
+    const names = [];
+    for (const c of res.claimed) {
+      const m = Quests.MILESTONES.find((x) => x.id === c.id);
+      names.push(m ? m.title : c.id);
+      grantReward(c.reward, true);
+    }
+    hubEvent(q_noopEvent());
+    syncPass(); saveQuests(); updateHubTop();
+    snowAudio.play('fanfare', { volume: 0.65 });
+    hubShowBanner('milestones claimed', names.join(' · '), 4.5);
+    renderLedger();
+  }
+
+  // Snow Pass tiers use their own reward shape: {kind, id?, name, amount?}.
+  function grantPassReward(rw, quiet) {
+    if (!rw || typeof rw !== 'object') return;
+    const kind = rw.kind;
+    if (kind === 'frost') {
+      const n = Number(rw.amount) || 0;
+      addFrost(n);
+      if (!quiet) addFloater(shovel.x, shovel.y - 70, '+' + n + ' ✦', '#c08bff');
+    } else if (kind === 'euros') {
+      hubAddEuros(Number(rw.amount) || 0, 'reward');
+    } else if (kind === 'xp') {
+      hubQuests = Quests.addPassXp(hubQuests, Number(rw.amount) || 0);
+    } else if (kind === 'techTier') {
+      // ◆ budget only exists in Standard rounds; in Free Play it banks as euros at 5 € / ◆
+      hubSave.euros = (Number(hubSave.euros) || 0) + Math.round((Number(rw.amount) || 100) * 5);
+    } else if (kind === 'boostColor') {
+      if (rw.id && Cosmetics.BOOST_COLORS.some((b) => b.id === rw.id) && !ownedBoost.has(rw.id)) {
+        ownedBoost.add(rw.id);
+        saveBoost();
+      }
+    } else if (kind === 'title') {
+      if (rw.id && Cosmetics.itemByRef('title', rw.id)) {
+        if (grantItem('title', rw.id) && !quiet) showToast('title earned: ' + rw.name + ' — equip it in the wardrobe', 4);
+      }
+    } else if (kind === 'cosmetic') {
+      grantCosmeticRef(rw.id, quiet);
+    } else if (kind === 'unlock') {
+      hubApplyUnlock(rw.id);
+    }
+  }
+
+  function claimHubPass() {
+    const res = Quests.claimPass(hubQuests);
+    hubQuests = res.state;
+    if (!res.claimed.length) { showToast('no Snow Pass tiers ready to claim', 2.5); return; }
+    for (const c of res.claimed) grantPassReward(c.reward, true);
+    hubEvent(q_noopEvent());
+    syncPass(); saveQuests(); updateHubTop();
+    snowAudio.play('fanfare', { volume: 0.7 });
+    hubShowBanner('Snow Pass rewards claimed', res.claimed.length + ' tier' + (res.claimed.length === 1 ? '' : 's') + ' — check your wardrobe & boost colours', 4.5);
+    renderLedger();
+  }
+
+  // A harmless event that lets the quest engine re-evaluate without changing stats.
+  function q_noopEvent() { return { type: 'biome', biome: hubLastBiome ? (HUB_QUEST_BIOME[hubLastBiome] || hubLastBiome) : 'village' }; }
+
+  // ── Village map & minimap ──────────────────────────────────────────────────
+
+  function openHubMap() {
+    if (!hub_running || !hubSave) return;
+    hubMapOpen = true;
+    hubEls.mapEl.hidden = false;
+    pointerDown = false; activePointer = null; keys.clear();
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 100 });
+    renderHubMap();
+  }
+  function closeHubMap() {
+    hubMapOpen = false;
+    if (hubEls.mapEl) hubEls.mapEl.hidden = true;
+  }
+  function renderHubMap() {
+    if (!hubMapOpen || !hubSave) return;
+    drawHubMapInto(hubEls.mapCanvas, true, false);
+    const biome = Village.BIOMES.find((b) => b.id === hubLastBiome);
+    hubEls.mapCoord.textContent = Math.round(shovel.x) + ', ' + Math.round(shovel.y) + ' · ' + (biome ? biome.name : 'Village');
+    let seen = 0;
+    for (let i = 0; i < hubFog.length; i++) if (hubFog[i]) seen++;
+    const pct = Math.round((seen / Math.max(1, hubFog.length)) * 100);
+    const rest = Hub.hubPerks(hubSave, Date.now()).restored;
+    const monSeen = Object.keys(hubSave.monumentsSeen || {}).length;
+    hubEls.mapNote.textContent = 'explored ' + pct + '% · monuments ' + monSeen + '/' + Village.MONUMENTS.length +
+      ' · buildings restored ' + rest + '/' + Village.BUILDINGS.length +
+      ' · blue dashed = ski trails (skis ×' + Village.SKIS.trailSpeedMult + ' on them) · gold = restored, grey = waiting';
+  }
+
+  // Shared renderer for the full map and corner minimap.
+  function drawHubMapInto(canvas, full, mini) {
+    if (!canvas || !hubFog || !hubSave) return;
+    const g = canvas.getContext('2d');
+    const cw = canvas.width, ch = canvas.height;
+    const sx = cw / Village.HUB_W, sy = ch / Village.HUB_H;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, cw, ch);
+    g.fillStyle = '#0d1530';
+    g.fillRect(0, 0, cw, ch);
+    // biome patches
+    for (const b of Village.BIOMES) {
+      const rx = b.rx * sx, ry = b.ry * sy;
+      g.save();
+      g.translate(b.cx * sx, b.cy * sy);
+      g.scale(1, ry / Math.max(1, rx));
+      g.globalAlpha = mini ? 0.55 : 0.72;
+      g.fillStyle = b.palette.ground;
+      g.beginPath();
+      g.arc(0, 0, rx, 0, TAU);
+      g.fill();
+      g.restore();
+    }
+    // ski trails
+    if (!mini) {
+      g.strokeStyle = 'rgba(120, 210, 255, 0.65)';
+      g.lineWidth = Math.max(1, cw / 520);
+      g.setLineDash([cw / 130, cw / 170]);
+      for (const tr of Village.SKI_TRAILS) {
+        g.beginPath();
+        tr.points.forEach(([x, y], i) => { if (i) g.lineTo(x * sx, y * sy); else g.moveTo(x * sx, y * sy); });
+        g.stroke();
+      }
+      g.setLineDash([]);
+    }
+    // buildings
+    const now = Date.now();
+    for (const b of Village.BUILDINGS) {
+      const st = hubSave.buildings[b.id];
+      const done = st && now >= st.doneAt;
+      const building = st && now < st.doneAt;
+      const r = mini ? 2.2 : 5;
+      g.fillStyle = done ? '#ffd75e' : building ? '#ff9a4a' : 'rgba(170, 184, 210, 0.65)';
+      g.beginPath();
+      g.arc(b.x * sx, b.y * sy, r, 0, TAU);
+      g.fill();
+    }
+    // monuments seen
+    for (const m of Village.MONUMENTS) {
+      if (!hubSave.monumentsSeen || !hubSave.monumentsSeen[m.id]) continue;
+      g.fillStyle = '#ffe9a8';
+      g.beginPath();
+      g.arc(m.x * sx, m.y * sy, mini ? 1.8 : 4, 0, TAU);
+      g.fill();
+      if (!mini) {
+        g.strokeStyle = 'rgba(255, 233, 168, 0.5)';
+        g.lineWidth = 1.2;
+        g.beginPath();
+        g.arc(m.x * sx, m.y * sy, 7, 0, TAU);
+        g.stroke();
+      }
+    }
+    // fog of war
+    const fw = cw / Hub.FOG_COLS, fh = ch / Hub.FOG_ROWS;
+    g.fillStyle = 'rgba(6, 10, 24, 0.9)';
+    for (let gy = 0; gy < Hub.FOG_ROWS; gy++) {
+      const row = gy * Hub.FOG_COLS;
+      for (let gx = 0; gx < Hub.FOG_COLS; gx++) {
+        if (!hubFog[row + gx]) g.fillRect(gx * fw, gy * fh, Math.ceil(fw) + 0.5, Math.ceil(fh) + 0.5);
+      }
+    }
+    // Uncle Fred: pinned once met (or seen)
+    if (hubSave.metFred) {
+      g.fillStyle = '#ff9a6a';
+      g.beginPath();
+      g.arc(Village.FRED.x * sx, Village.FRED.y * sy, mini ? 2.4 : 5.5, 0, TAU);
+      g.fill();
+      if (!mini) {
+        g.fillStyle = '#1c2440';
+        g.font = '700 8px ui-monospace, Consolas, monospace';
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('F', Village.FRED.x * sx, Village.FRED.y * sy + 0.5);
+      }
+    }
+    // player
+    const px = shovel.x * sx, py = shovel.y * sy;
+    g.fillStyle = '#ffffff';
+    g.beginPath();
+    g.arc(px, py, mini ? 3 : 6, 0, TAU);
+    g.fill();
+    g.strokeStyle = '#36c5ff';
+    g.lineWidth = mini ? 1.6 : 2.4;
+    g.stroke();
+    // biome names on the full map
+    if (full) {
+      g.font = '600 11px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      for (const b of Village.BIOMES) {
+        if (!Hub.fogAt(hubFog, b.cx, b.cy)) continue;
+        g.fillStyle = 'rgba(16, 24, 48, 0.72)';
+        const tw = g.measureText(b.name).width;
+        const tx = b.cx * sx, ty = b.cy * sy - b.ry * sy * 0.15;
+        g.fillRect(tx - tw / 2 - 4, ty - 7, tw + 8, 14);
+        g.fillStyle = 'rgba(240, 246, 255, 0.9)';
+        g.fillText(b.name, tx, ty);
+      }
+    }
+  }
+
+  // ── Uncle Fred's emporium ──────────────────────────────────────────────────
+
+  function openFred() {
+    if (!hub_running || !hubSave) return;
+    fredOpen = true;
+    hubEls.fredEl.hidden = false;
+    pointerDown = false; activePointer = null; keys.clear();
+    snowAudio.play('bell', { volume: 0.45, throttleMs: 150 });
+    renderFred();
+  }
+  function closeFred() {
+    fredOpen = false;
+    if (hubEls.fredEl) hubEls.fredEl.hidden = true;
+  }
+
+  function fredCard(title, desc, foot, btn) {
+    return '<div class="fred-item"><h4>' + escHtml(title) + '</h4><p>' + escHtml(desc) + '</p><div class="fred-foot"><span class="price">' + foot + '</span>' + btn + '</div></div>';
+  }
+
+  function renderFred() {
+    if (!fredOpen || !hubSave) return;
+    const now = Date.now();
+    const perks = Hub.hubPerks(hubSave, now);
+    const euros = Number(hubSave.euros) || 0;
+    const lines = Village.FRED.lines || [];
+    hubEls.fredEuros.textContent = fmtNum(euros);
+    hubEls.fredLine.textContent = '"' + (lines[Math.floor(time / 5) % Math.max(1, lines.length)] || Village.FRED.desc) + '"';
+    hubEls.fredNote.textContent = 'euros € only · Forge restored = −' + Math.round((perks.discount || 0) * 100) + '% on everything here · current travel: ' +
+      (hubTravelMode === 'boots' ? 'boots ×' + (hubSave.travelTier > 0 ? Village.TRAVEL_TIERS[hubSave.travelTier - 1].mult : 1) : hubTravelMode + ' ×' + hubTravel.mult);
+    const html = [];
+
+    // travel tiers
+    const next = Hub.nextTravelTier(hubSave);
+    if (!next) {
+      html.push(fredCard('Travel — maxed out', 'Chemin du Roy: nothing on foot is faster.', '✓ owned', '<button disabled>maxed</button>'));
+    } else {
+      let foot = '', can = false, extra = '';
+      if (next.cost != null) {
+        const cost = Hub.applyDiscount(next.cost, perks);
+        foot = '€' + fmtNum(cost);
+        can = euros >= cost;
+        if (perks.discount) extra = ' Forge discount applied (was €' + fmtNum(next.cost) + ').';
+      } else if (next.unlock && next.unlock.type === 'quest') {
+        const done = hubHasQuest(next.unlock.id);
+        const qd = Quests.STORY_QUESTS.find((q) => q.id === next.unlock.id);
+        foot = done ? 'free' : 'locked';
+        can = done;
+        if (!done) extra = ' Needs story quest: ' + (qd ? qd.title : next.unlock.id) + '.';
+      } else if (next.unlock && next.unlock.type === 'xp') {
+        const lvl = Number(next.unlock.level) || 15;
+        can = passTier >= lvl;
+        foot = can ? 'free' : 'tier ' + lvl;
+        if (!can) extra = ' Needs Snow Pass tier ' + lvl + ' (you are tier ' + passTier + ').';
+      }
+      html.push(fredCard('Travel tier ' + next.tier + ' — ' + next.name + ' ×' + next.mult,
+        next.desc + extra, foot,
+        '<button type="button" data-fred="travel"' + (can ? '' : ' disabled') + '>' + (next.cost != null ? 'buy' : 'claim') + '</button>'));
+    }
+
+    // skis
+    if (hubSave.skis) {
+      html.push(fredCard(Village.SKIS.name + ' — equipped on trails', Village.SKIS.desc, '✓ owned', '<button type="button" disabled>owned</button>'));
+    } else {
+      const done = hubHasQuest(Village.SKIS.unlockQuest);
+      const qd = Quests.STORY_QUESTS.find((q) => q.id === Village.SKIS.unlockQuest);
+      html.push(fredCard(Village.SKIS.name + ' — ×' + Village.SKIS.trailSpeedMult + ' on ski trails', Village.SKIS.desc + (done ? '' : ' Free with story quest: ' + (qd ? qd.title : Village.SKIS.unlockQuest) + '.'),
+        done ? 'free' : 'locked', '<button type="button" data-fred="claimSkis"' + (done ? '' : ' disabled') + '>' + (done ? 'claim' : 'quest locked') + '</button>'));
+    }
+
+    // sleds
+    for (const sled of Village.VEHICLES.sleds) {
+      const owned = hubSave.sledId === sled.id;
+      const cost = Hub.applyDiscount(sled.price, perks);
+      const can = !owned && euros >= cost;
+      html.push(fredCard(sled.name + ' — ×' + sled.speedMult + ' anywhere', sled.desc, owned ? '✓ riding it' : '€' + fmtNum(cost),
+        '<button type="button" data-fred="sled" data-arg="' + sled.id + '"' + (can ? '' : ' disabled') + '>' + (owned ? 'equipped' : 'buy') + '</button>'));
+    }
+
+    // snowmobile
+    const smQuestDone = hubHasQuest('s3_4');
+    if (!hubSave.snowmobile) {
+      html.push(fredCard(Village.VEHICLES.snowmobile.name + ' — ×2.4 anywhere', Village.VEHICLES.snowmobile.desc + (smQuestDone ? ' Fred owes you a favour — take the keys.' : ' Earn Fred\'s trust: finish "The Ledger Closes" chapter 3 quest chain (s3_4).'),
+        smQuestDone ? 'free' : 'quest locked', '<button type="button" data-fred="claimSm"' + (smQuestDone ? '' : ' disabled') + '>' + (smQuestDone ? 'claim keys' : 'locked') + '</button>'));
+    } else {
+      const up = Hub.snowmobileUpgradeCost(hubSave, now);
+      const lvl = clamp(Math.round(Number(hubSave.snowmobileLevel) || 0), 0, 5);
+      if (!up) {
+        html.push(fredCard(Village.VEHICLES.snowmobile.name + ' — full racing rebuild', 'Stage 5/5: ×' + (2.4 + 0.15 * lvl).toFixed(2) + ' anywhere. It does not go faster than the wind; it negotiates.', '✓ maxed', '<button type="button" disabled>maxed</button>'));
+      } else {
+        html.push(fredCard(Village.VEHICLES.snowmobile.name + ' — stage ' + up.level + '/5 (×' + (2.4 + 0.15 * up.level).toFixed(2) + ')',
+          up.desc + ' Currently stage ' + lvl + '/5 (×' + (2.4 + 0.15 * lvl).toFixed(2) + ').', '€' + fmtNum(up.cost),
+          '<button type="button" data-fred="smUp"' + (euros >= up.cost ? '' : ' disabled') + '>tune up</button>'));
+      }
+    }
+
+    // gadgets (tech nodes bought with euros here or in the workshop)
+    for (const id of ['gadget_sweep', 'gadget_plow', 'gadget_uav']) {
+      const node = Tech.nodeById(id);
+      if (!node) continue;
+      const st = Tech.nodeState(techOwned, id, techCtx());
+      const cost = Hub.techEuroCost(node, now, hubSave);
+      const can = st === 'available' && euros >= cost;
+      let foot = '✓ owned';
+      if (st !== 'owned') foot = st === 'locked' ? 'previous tier' : st === 'gated' ? 'pass tier ' + node.gate.tier : '€' + fmtNum(cost);
+      html.push(fredCard(node.name, node.desc + (st === 'locked' ? ' Needs the previous Gadgets tier first (workshop).' : ''), foot,
+        '<button type="button" data-fred="tech" data-arg="' + id + '"' + (can ? '' : ' disabled') + '>' + (st === 'owned' ? 'owned' : 'buy') + '</button>'));
+    }
+
+    hubEls.fredList.innerHTML = html.join('');
+  }
+
+  function fredAction(action, arg) {
+    if (!hub_running || !hubSave) return;
+    const now = Date.now();
+    if (action === 'tech') { hubTechPurchase(arg); renderFred(); return; }
+    let okMsg = null, failMsg = null, snd = 'coin';
+    if (action === 'travel') {
+      const res = Hub.buyTravelTier(hubSave, { passXp, passTier }, now, hubQuests.storyDone);
+      if (res.ok) {
+        if (res.cost) hubEvent(Quests.EVENTS.eurosSpent(res.cost));
+        okMsg = ['travel upgraded — ' + res.tier.name, '×' + res.tier.mult + ' on foot · ' + res.tier.desc];
+      } else failMsg = res.reason === 'euros' ? 'need €' + fmtNum((res.cost || 0) - (Number(hubSave.euros) || 0)) + ' more' : res.reason === 'max' ? 'already maxed' : 'that tier is still locked';
+    } else if (action === 'sled') {
+      const res = Hub.buySled(hubSave, arg, now);
+      if (res.ok) {
+        hubEvent(Quests.EVENTS.eurosSpent(res.cost));
+        hubEvent(Quests.EVENTS.vehicleOwned(arg));
+        okMsg = [res.sled.name + ' bought', '×' + res.sled.speedMult + ' anywhere — ' + res.sled.desc]; snd = 'fanfare';
+      } else failMsg = res.reason === 'euros' ? 'not enough euros for that sled' : res.reason === 'owned' ? 'you already ride that one' : 'Fred squints at the paperwork';
+    } else if (action === 'smUp') {
+      const res = Hub.buySnowmobileUpgrade(hubSave, now);
+      if (res.ok) {
+        hubEvent(Quests.EVENTS.eurosSpent(res.cost));
+        okMsg = ['snowmobile tuned — stage ' + res.level, 'now ×' + (2.4 + 0.15 * res.level).toFixed(2) + ' anywhere'];
+      } else failMsg = res.reason === 'euros' ? 'not enough euros for that upgrade' : res.reason === 'locked' ? 'you need the snowmobile first' : 'already fully tuned';
+    } else if (action === 'claimSm') {
+      if (hubHasQuest('s3_4')) {
+        hubSave.snowmobile = true;
+        hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile'));
+        okMsg = ["Fred's old snowmobile is yours", '×2.4 anywhere · tune it up in five stages below']; snd = 'fanfare';
+      } else failMsg = 'finish the s3_4 story quest first';
+    } else if (action === 'claimSkis') {
+      if (hubHasQuest(Village.SKIS.unlockQuest)) {
+        hubSave.skis = true;
+        hubEvent(Quests.EVENTS.vehicleOwned('skis'));
+        okMsg = ['cross-country skis claimed', Village.SKIS.desc];
+      } else failMsg = 'finish the s2_4 story quest first';
+    }
+    if (failMsg) { showToast(failMsg, 3); snowAudio.play('bell', { volume: 0.3 }); return; }
+    if (okMsg) { hubShowBanner(okMsg[0], okMsg[1], 4); snowAudio.play(snd, { volume: 0.7 }); }
+    hubTravelTick = 0;
+    hubPerksCache = Hub.hubPerks(hubSave, now);
+    saveHub(); updateHubTop(); hubHudTick = 0;
+    renderFred();
+  }
+
+  // ── Hub simulation loop ────────────────────────────────────────────────────
+
+  function updateHub(dt) {
+    if (!hub_running || !hubSave) return;
+    const nowMs = Date.now();
+    hubClock += dt;
+    hubCycle = Hub.cycleAt(hubClock);
+    hubSave.playSeconds = (Number(hubSave.playSeconds) || 0) + dt;
+    const lock = inputLocked();
+
+    const tcx = clampViewCenter(shovel.x, W, Village.HUB_W);
+    const tcy = clampViewCenter(shovel.y, H, Village.HUB_H);
+    if (dt > 0) {
+      const kc = 1 - Math.exp(-dt * 6.5);
+      viewCX += (tcx - viewCX) * kc;
+      viewCY += (tcy - viewCY) * kc;
+    } else { viewCX = tcx; viewCY = tcy; }
+    zoom = 1;
+    viewCamX = viewCX - W / 2;
+    viewCamY = viewCY - H / 2;
+
+    let steerX = 0, steerY = 0, digHeld = false;
+    if (!lock) {
+      if (moveMode === 'mouse') {
+        if (pointer.has) {
+          const anchorX = clamp(shovel.x - viewCamX, 0, W);
+          const anchorY = clamp(shovel.y - viewCamY, 0, H);
+          const dx = pointer.x - anchorX, dy = pointer.y - anchorY;
+          const mag = Math.hypot(dx, dy);
+          if (mag > 14) {
+            const sp = Math.min(1, mag / 230);
+            steerX += (dx / mag) * sp;
+            steerY += (dy / mag) * sp;
+          }
+        }
+      } else {
+        let kx = 0, ky = 0;
+        if (keys.has('left')) kx -= 1;
+        if (keys.has('right')) kx += 1;
+        if (keys.has('up')) ky -= 1;
+        if (keys.has('down')) ky += 1;
+        const km = Math.hypot(kx, ky);
+        if (km > 0) { steerX += (kx / km) * 1.05; steerY += (ky / km) * 1.05; }
+      }
+      const sm = Math.hypot(steerX, steerY);
+      if (sm > 1) { steerX /= sm; steerY /= sm; }
+      digHeld = pointerDown;
+    }
+
+    hubTravelTick -= dt;
+    if (hubTravelTick <= 0) {
+      hubTravelTick = 0.16;
+      hubTravel = Hub.travelInfo(hubSave, shovel.x, shovel.y, nowMs);
+      hubPerksCache = Hub.hubPerks(hubSave, nowMs);
+      hubSpeedMult = hubTravel.mult * fxDerived.speedMult;
+      hubTravelMode = hubTravel.mode;
+      hubOnTrail = hubTravel.onTrail;
+    }
+
+    const prevX = shovel.x, prevY = shovel.y;
+    const ks = dt > 0 ? 1 - Math.exp(-dt * SHOVEL_ACCEL) : 1;
+    const moveSpeed = HUB_BASE_SPEED * hubSpeedMult;
+    shovel.sx += (steerX * moveSpeed - shovel.sx) * ks;
+    shovel.sy += (steerY * moveSpeed - shovel.sy) * ks;
+    if (dt > 0) {
+      shovel.x = clamp(shovel.x + shovel.sx * dt, 36, Village.HUB_W - 36);
+      shovel.y = clamp(shovel.y + shovel.sy * dt, 36, Village.HUB_H - 36);
+    }
+    shovel.vx = dt > 0 ? (shovel.x - prevX) / dt : 0;
+    const targetAngle = digHeld ? clamp(shovel.vx * 0.0009, -0.3, 0.3) : 0;
+    shovel.angle += (targetAngle - shovel.angle) * Math.min(1, dt * 14);
+    const speedNow = dt > 0 ? Math.hypot(shovel.x - prevX, shovel.y - prevY) / dt : 0;
+
+    // equipped trail ribbon
+    const trailKind = loadout.trail || TRAIL_KINDS[currentSkin] || null;
+    if (trailKind && !lock && dt > 0 && speedNow > 25) {
+      const last = trail.length ? trail[trail.length - 1] : null;
+      if (!last || last.kind !== trailKind) {
+        trail.length = 0;
+        trail.push(makeTrailNode(shovel.x, shovel.y, trailKind));
+      } else {
+        const gx = shovel.x - last.x, gy = shovel.y - last.y;
+        const dist = Math.hypot(gx, gy);
+        if (dist > 140) trail.length = 0;
+        else if (dist >= 10) {
+          const steps = Math.min(6, Math.floor(dist / 10));
+          for (let i = 1; i <= steps; i++) {
+            const t = i / steps;
+            trail.push(makeTrailNode(last.x + gx * t, last.y + gy * t, trailKind));
+          }
+        }
+      }
+    }
+    for (let i = trail.length - 1; i >= 0; i--) {
+      const node = trail[i];
+      node.life -= node.kind === trailKind ? dt : dt * 6;
+      if (node.life <= 0) trail.splice(i, 1);
+    }
+    if (trail.length > 80) trail.splice(0, trail.length - 80);
+
+    // equipped boost colour sparks while moving
+    const boostItem = boostColorId ? Cosmetics.BOOST_COLORS.find((b) => b.id === boostColorId) : null;
+    if (boostItem && speedNow > 45 && dt > 0) {
+      hubBoostAccum += dt;
+      if (hubBoostAccum >= 0.035 && hubParticles.length < 240) {
+        hubBoostAccum = 0;
+        hubParticles.push({
+          x: prevX + rnd(-9, 9), y: prevY + rnd(-9, 9),
+          vx: -shovel.sx * 0.12 + rnd(-18, 18), vy: -shovel.sy * 0.12 - rnd(4, 26),
+          life: 0.45, max: 0.45, size: rnd(1.8, 3.4),
+          color: Math.random() < 0.5 ? boostItem.color : boostItem.color2, kind: 'spark',
+        });
+      }
+    }
+
+    // dig: clear a capsule in the hub snow grid (stays clear; more snow never refills)
+    if (digHeld && dt > 0) {
+      let res = Hub.clearCapsule(hubSnow, prevX, prevY, shovel.x, shovel.y, R);
+      if (res.cells === 0) res = Hub.clearCapsule(hubSnow, shovel.x, shovel.y, shovel.x, shovel.y, R);
+      if (res.cells > 0) {
+        const n = Math.min(10, 1 + ((res.cells * 0.7) | 0));
+        for (let i = 0; i < n && puffs.length < 420; i++) {
+          const a = rnd(0, TAU), d = R * rnd(0.4, 1.05);
+          const life = rnd(0.3, 0.75);
+          const sp = rnd(40, 160);
+          puffs.push({
+            x: shovel.x + Math.cos(a) * d, y: shovel.y + Math.sin(a) * d,
+            vx: Math.cos(a) * sp + rnd(-25, 25), vy: Math.sin(a) * sp - rnd(30, 120),
+            r: rnd(1.6, 4.2), life, max: life,
+          });
+        }
+      }
+    }
+    snowAudio.setLoop('dig-loop', !!(digHeld && !lock && hub_running));
+
+    // snow spray puffs
+    for (let i = puffs.length - 1; i >= 0; i--) {
+      const p = puffs[i];
+      p.life -= dt;
+      if (p.life <= 0) { puffs[i] = puffs[puffs.length - 1]; puffs.pop(); continue; }
+      p.vy += 340 * dt;
+      const drag = Math.pow(0.93, dt * 60);
+      p.vx *= drag;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+
+    // floating texts & bursts
+    for (let i = floaters.length - 1; i >= 0; i--) {
+      floaters[i].life -= dt;
+      if (floaters[i].life <= 0) floaters.splice(i, 1);
+    }
+    for (let i = flagFx.length - 1; i >= 0; i--) {
+      flagFx[i].life -= dt;
+      if (flagFx[i].life <= 0) flagFx.splice(i, 1);
+    }
+    for (let i = sweepsFx.length - 1; i >= 0; i--) {
+      sweepsFx[i].life -= dt;
+      if (sweepsFx[i].life <= 0) sweepsFx.splice(i, 1);
+    }
+    for (let i = hubParticles.length - 1; i >= 0; i--) {
+      const p = hubParticles[i];
+      p.life -= dt;
+      if (p.life <= 0) { hubParticles.splice(i, 1); continue; }
+      if (p.kind === 'confetti') p.vy += 140 * dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= Math.pow(0.96, dt * 60);
+    }
+
+    if (sweepCooldown > 0) sweepCooldown = Math.max(0, sweepCooldown - dt);
+    if (hubPlowCd > 0) hubPlowCd = Math.max(0, hubPlowCd - dt);
+
+    // crates (Free Play only)
+    if (crate) {
+      if (crate.opening >= 0) {
+        crate.opening += dt;
+        if (crate.opening >= 0.8) {
+          crate = null;
+          nextCrateAt = time + rnd(60, 120);
+        }
+      } else if (time > crate.expiresAt) {
+        crate = null;
+        nextCrateAt = time + rnd(40, 80);
+        showToast('the crate sank back under the snow — another will turn up', 3);
+      } else if (dt > 0 && !lock && Hub.snowClearedRatio(hubSnow, crate.x, crate.y - 16, 40) >= 0.55) {
+        openHubCrate();
+      }
+    } else if (dt > 0 && !lock && time >= nextCrateAt) {
+      spawnHubCrate();
+    }
+
+    if (dt > 0 && !lock) hubCollect(nowMs);
+
+    hubSlowTick -= dt;
+    if (hubSlowTick <= 0) {
+      hubSlowTick = 0.28;
+      hubCheckBiome();
+      hubCheckMonuments();
+      hubCheckFred();
+      hubFinishBuildings(nowMs);
+      hubCheckHidden(nowMs);
+      Hub.revealFog(hubFog, shovel.x, shovel.y, 460);
+    }
+
+    hubSaveTick -= dt;
+    if (hubSaveTick <= 0) {
+      hubSaveTick = 1.6;
+      saveHub();
+    }
+
+    updateHubHud(dt, false);
+  }
+
+  function updateHubHud(dt, force) {
+    if (!hub_running || !hubSave) return;
+    hubHudTick -= dt || 0;
+    if (hubHudTick > 0 && !force) return;
+    hubHudTick = 0.12;
+    hubEls.euros.textContent = fmtNum(hubSave.euros);
+    hubEls.frost.textContent = fmtNum(frost);
+    const biome = Village.BIOMES.find((b) => b.id === hubLastBiome) || Village.BIOMES[0];
+    hubEls.biome.textContent = biome ? biome.name : 'Village Centre';
+    const hoursF = (6 + hubCycle.progress * 24) % 24;
+    const hh = Math.floor(hoursF), mm = Math.floor((hoursF - hh) * 60);
+    hubEls.clock.textContent = 'Day ' + (1 + Math.floor((Number(hubSave.playSeconds) || 0) / Hub.HUB_DAY_SECONDS)) +
+      ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
+    const modeLabel = HUB_FLAVOR[hubTravelMode] || hubTravelMode;
+    hubEls.sub.textContent = hubCycle.name + ' · ' + modeLabel + ' ×' + hubSpeedMult.toFixed(2) +
+      (hubOnTrail ? ' · on trail' : '') + (hubPlowCd > 0 ? ' · plow ' + Math.ceil(hubPlowCd) + 's' : '');
+    hubEls.phase.classList.toggle('phase-night', hubCycle.id === 'night');
+    hubEls.banner.hidden = time > hubBannerUntil;
+    const near = hubNearbyInfo();
+    hubNearby = near;
+    const prompt = hubPromptText(near);
+    hubEls.hint.innerHTML = prompt || ((moveMode === 'mouse' ? 'mouse steers' : 'WASD steer') + ' · hold click to dig · E interact · J ledger · M map · 1–8 emotes');
+    hubEls.hint.style.borderColor = prompt ? 'rgba(255, 215, 94, 0.55)' : '';
+    const claim = hubClaimableCount();
+    hubEls.ledger.innerHTML = 'ledger' + (claim > 0 ? ' (' + claim + ')' : '') + '<kbd>J</kbd>';
+    hubMiniTick -= 0.12;
+    if (hubMiniTick <= 0) {
+      hubMiniTick = 0.24;
+      if (hubEls.mini && hubFog && hubSave) drawHubMapInto(hubEls.mini, false, true);
+    }
+  }
+
+  // ── Hub rendering ──────────────────────────────────────────────────────────
+
+  function renderHub() {
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    if (W === 0 || H === 0 || !hubSnow || !hubSave) return;
+    ctx.scale(zoom, zoom);
+
+    const vw = W / zoom, vh = H / zoom;
+    drawHubGround(ctx, vw, vh);
+    drawHubItems(ctx, vw, vh);
+    if (crate && crate.opening < 0) drawHubCrate(ctx);
+    drawHubSnow(ctx);
+    drawHubHints(ctx);
+    if (trail.length) drawShovelTrail(ctx);
+    drawHubStructures(ctx, vw, vh);
+    if (crate && crate.opening >= 0) drawHubCrate(ctx);
+
+    // snow spray
+    for (const p of puffs) {
+      const t = p.life / p.max;
+      const sz = p.r * 5 * (0.6 + 0.4 * t);
+      ctx.globalAlpha = t * 0.85;
+      ctx.drawImage(flakeSprite, p.x - viewCamX - sz / 2, p.y - viewCamY - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+
+    // burst rings (sweep, plow, flag finds)
+    for (const fx of sweepsFx) {
+      const t = 1 - fx.life / fx.max;
+      const rad = fx.r * (0.35 + 0.65 * Math.sqrt(t));
+      ctx.save();
+      ctx.globalAlpha = (1 - t) * 0.85;
+      ctx.strokeStyle = 'rgba(255, 240, 175, 0.95)';
+      ctx.lineWidth = 1.5 + 5 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(fx.x - viewCamX, fx.y - viewCamY, rad, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    for (const fx of flagFx) {
+      const t = 1 - fx.life / fx.max;
+      const rad = 40 + 120 * t;
+      ctx.save();
+      ctx.globalAlpha = (1 - t) * 0.9;
+      ctx.strokeStyle = fx.bonus ? 'rgba(255, 214, 92, 0.95)' : 'rgba(255, 244, 200, 0.9)';
+      ctx.lineWidth = 3 + 4 * (1 - t);
+      ctx.beginPath();
+      ctx.arc(fx.x - viewCamX, fx.y - viewCamY, rad, 0, TAU);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.globalAlpha = 1;
+
+    // sparks & confetti
+    for (const p of hubParticles) {
+      const t = Math.max(0, p.life / p.max);
+      const sx = p.x - viewCamX, sy = p.y - viewCamY;
+      if (sx < -30 || sx > vw + 30 || sy < -30 || sy > vh + 30) continue;
+      ctx.globalAlpha = Math.min(1, t * 1.4);
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      if (p.kind === 'confetti') ctx.fillRect(sx - p.size / 2, sy - p.size / 2, p.size, p.size * 1.6);
+      else ctx.arc(sx, sy, p.size * (0.5 + 0.5 * t), 0, TAU);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    drawHubSelf(ctx);
+    drawFloaters(ctx);
+
+    // screen-space night lantern & snowflakes in front
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    drawHubNight();
+    for (const f of flakes) {
+      const sz = f.r * 5;
+      ctx.globalAlpha = f.a;
+      ctx.drawImage(flakeSprite, f.x - sz / 2, f.y - sz / 2, sz, sz);
+    }
+    ctx.globalAlpha = 1;
+    drawSnowflakeCursor();
+  }
+
+  function drawHubGround(g, vw, vh) {
+    const x0 = viewCamX - 200, y0 = viewCamY - 200, x1 = viewCamX + vw + 200, y1 = viewCamY + vh + 200;
+    g.fillStyle = '#9aabbe';
+    g.fillRect(viewCamX - 4, viewCamY - 4, vw + 8, vh + 8);
+    for (const b of Village.BIOMES) {
+      if (b.cx + b.rx < x0 || b.cx - b.rx > x1 || b.cy + b.ry < y0 || b.cy - b.ry > y1) continue;
+      g.save();
+      g.translate(b.cx, b.cy);
+      g.scale(1, b.ry / b.rx);
+      const edge = g.createRadialGradient(0, 0, b.rx * 0.55, 0, 0, b.rx);
+      edge.addColorStop(0, b.palette.ground);
+      edge.addColorStop(0.72, b.palette.ground);
+      edge.addColorStop(1, 'rgba(154, 171, 190, 0)');
+      g.fillStyle = edge;
+      g.globalAlpha = 0.95;
+      g.beginPath();
+      g.arc(0, 0, b.rx, 0, TAU);
+      g.fill();
+      const core = g.createRadialGradient(0, 0, 0, 0, 0, b.rx * 0.72);
+      core.addColorStop(0, b.palette.accent + 'a6');
+      core.addColorStop(0.55, b.palette.accent + '40');
+      core.addColorStop(1, b.palette.accent + '00');
+      g.fillStyle = core;
+      g.globalAlpha = 0.62;
+      g.beginPath();
+      g.arc(0, 0, b.rx * 0.72, 0, TAU);
+      g.fill();
+      g.restore();
+    }
+    // village square cobble ring
+    g.save();
+    g.globalAlpha = 0.5;
+    g.strokeStyle = 'rgba(120, 134, 152, 0.6)';
+    g.lineWidth = 16;
+    g.beginPath();
+    g.arc(Village.VILLAGE_CENTER.x, Village.VILLAGE_CENTER.y, 470, 0, TAU);
+    g.stroke();
+    g.restore();
+    // ski trails
+    g.save();
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    for (const tr of Village.SKI_TRAILS) {
+      const pts = tr.points;
+      let any = false;
+      for (const [px, py] of pts) if (px > x0 && px < x1 && py > y0 && py < y1) { any = true; break; }
+      if (!any) continue;
+      for (const pass of [0, 1]) {
+        g.beginPath();
+        pts.forEach(([px, py], i) => { if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+        if (pass === 0) {
+          g.strokeStyle = 'rgba(96, 142, 190, 0.35)';
+          g.lineWidth = 20;
+          g.setLineDash([]);
+        } else {
+          g.strokeStyle = 'rgba(140, 220, 255, 0.85)';
+          g.lineWidth = 3;
+          g.setLineDash([14, 16]);
+          g.lineDashOffset = 0;
+        }
+        g.stroke();
+      }
+    }
+    g.setLineDash([]);
+    g.restore();
+  }
+
+  function drawHubItems(g, vw, vh) {
+    const mx = 60;
+    for (const c of hubItems.coins) {
+      const sx = c.x - viewCamX, sy = c.y - viewCamY;
+      if (sx < -mx || sx > vw + mx || sy < -mx || sy > vh + mx) continue;
+      const r = c.big ? 11 : 8;
+      g.save();
+      g.translate(sx, sy);
+      g.fillStyle = c.big ? '#ffcf4a' : '#f2c14a';
+      g.strokeStyle = '#8a5a12';
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(0, 0, r, 0, TAU);
+      g.fill();
+      g.stroke();
+      g.fillStyle = '#8a5a12';
+      g.font = '700 ' + Math.round(r * 1.2) + 'px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText('€', 0, 1);
+      g.restore();
+    }
+    for (const f of hubItems.flags) {
+      const sx = f.x - viewCamX, sy = f.y - viewCamY;
+      if (sx < -mx || sx > vw + mx || sy < -mx || sy > vh + mx) continue;
+      g.save();
+      g.translate(sx, sy);
+      g.strokeStyle = '#39425c';
+      g.lineWidth = 2.6;
+      g.beginPath();
+      g.moveTo(0, 6);
+      g.lineTo(0, -22);
+      g.stroke();
+      g.fillStyle = f.bonus ? '#ffd75e' : '#3f8fe6';
+      g.strokeStyle = '#1c2440';
+      g.lineWidth = 1.4;
+      g.beginPath();
+      g.moveTo(0, -22);
+      g.lineTo(20, -15);
+      g.lineTo(0, -8);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+  }
+
+  function drawHubSnow(g) {
+    const vw = W / zoom, vh = H / zoom;
+    const gx0 = Math.max(0, Math.floor(viewCamX / Hub.HUB_CELL) - 1);
+    const gy0 = Math.max(0, Math.floor(viewCamY / Hub.HUB_CELL) - 1);
+    const gx1 = Math.min(Hub.HUB_COLS - 1, Math.floor((viewCamX + vw) / Hub.HUB_CELL) + 1);
+    const gy1 = Math.min(Hub.HUB_ROWS - 1, Math.floor((viewCamY + vh) / Hub.HUB_CELL) + 1);
+    const cw = gx1 - gx0 + 1, ch = gy1 - gy0 + 1;
+    if (cw <= 0 || ch <= 0) return;
+    if (cw !== hubSnowVW || ch !== hubSnowVH) {
+      hubSnowVW = cw; hubSnowVH = ch;
+      hubSnowCanvas = document.createElement('canvas');
+      hubSnowCanvas.width = cw;
+      hubSnowCanvas.height = ch;
+      hubSnowCtx = hubSnowCanvas.getContext('2d');
+      hubSnowImg = hubSnowCtx.createImageData(cw, ch);
+      hubSnowData = hubSnowImg.data;
+    }
+    const snow = hubSnow.snow, cols = Hub.HUB_COLS, rows = Hub.HUB_ROWS;
+    const biome = Village.BIOMES.find((x) => x.id === hubLastBiome) || Village.BIOMES[0];
+    const snowRgb = hexToRgb(biome.palette.snow || '#f3f7fc');
+    const data = hubSnowData;
+    let p = 0;
+    for (let gy = gy0; gy <= gy1; gy++) {
+      const row = gy * cols;
+      for (let gx = gx0; gx <= gx1; gx++) {
+        const i = row + gx;
+        const d = snow[i];
+        if (d <= 0.02) { data[p + 3] = 0; p += 4; continue; }
+        const right = gx === cols - 1 ? d : snow[i + 1];
+        const below = gy === rows - 1 ? d : snow[i + cols];
+        const edge = Math.max(Math.abs(d - right), Math.abs(d - below));
+        let shade = 1 + (d - right) * 0.12 + (d - below) * 0.1;
+        if (edge > 0.08) shade -= 0.08;
+        if (shade < 0.8) shade = 0.8; else if (shade > 1.06) shade = 1.06;
+        const a = Math.min(0.82, 0.16 + Math.max(0, d - 0.15) * 0.34 + edge * 0.5 + hubCycle.night * 0.08);
+        const tex = 0.5 + 0.5 * Math.sin((gx * 12.9898 + gy * 78.233) * 0.37);
+        const r = (snowRgb[0] - 6 + 12 * tex) * shade;
+        const gg = (snowRgb[1] - 4 + 10 * tex) * shade;
+        const bb = (snowRgb[2] + 2) * shade;
+        data[p] = r > 255 ? 255 : r;
+        data[p + 1] = gg > 255 ? 255 : gg;
+        data[p + 2] = bb > 255 ? 255 : bb;
+        data[p + 3] = 255 * a;
+        p += 4;
+      }
+    }
+    hubSnowCtx.putImageData(hubSnowImg, 0, 0);
+    g.imageSmoothingEnabled = true;
+    g.drawImage(hubSnowCanvas, 0, 0, cw, ch, gx0 * Hub.HUB_CELL - viewCamX, gy0 * Hub.HUB_CELL - viewCamY, cw * Hub.HUB_CELL, ch * Hub.HUB_CELL);
+  }
+
+  function drawHubHints(g) {
+    const px = shovel.x, py = shovel.y, digR = R * 1.8;
+    const reach = 820, reach2 = reach * reach;
+    const strengthAt = (x, y) => {
+      let a = clamp((Hub.snowAt(hubSnow, x, y) - 0.35) / 0.55, 0, 1);
+      if (a > 0 && pointerDown && Math.hypot(x - px, y - py) < digR) a *= 0.25;
+      return a;
+    };
+    for (const c of hubItems.coins) {
+      const dx = c.x - px, dy = c.y - py;
+      if (dx * dx + dy * dy > reach2) continue;
+      const a = strengthAt(c.x, c.y);
+      if (a > 0.01) drawBuriedHint(g, c.x, c.y, c.big ? 'epic' : 'rare', c.seed, a);
+    }
+    for (const f of hubItems.flags) {
+      const dx = f.x - px, dy = f.y - py;
+      if (dx * dx + dy * dy > reach2) continue;
+      const a = strengthAt(f.x, f.y);
+      if (a > 0.01) drawBuriedHint(g, f.x, f.y, f.bonus ? 'legendary' : 'common', f.seed, a);
+    }
+    if (crate && crate.opening < 0) {
+      const a = strengthAt(crate.x, crate.y);
+      if (a > 0.01) drawBuriedHint(g, crate.x, crate.y, 'epic', 907, a);
+    }
+    // hidden notes & odd coins: a faint clue only when fairly close
+    for (const spot of Village.HIDDEN_SPOTS) {
+      if (hubSave.hiddenFound.includes(spot.id)) continue;
+      const dx = spot.x - px, dy = spot.y - py;
+      if (dx * dx + dy * dy > 620 * 620) continue;
+      const a = strengthAt(spot.x, spot.y);
+      if (a > 0.01) drawBuriedHint(g, spot.x, spot.y, spot.kind === 'note' ? 'common' : 'rare', (spot.x * 0.013) % 50, a * 0.85);
+    }
+  }
+
+  function drawHubCrate(g) {
+    if (!crate) return;
+    const sx = crate.x - viewCamX, sy = crate.y - viewCamY;
+    const vw = W / zoom, vh = H / zoom;
+    if (sx < -80 || sx > vw + 80 || sy < -80 || sy > vh + 80) return;
+    g.save();
+    g.translate(sx, sy);
+    if (crate.opening >= 0) {
+      const t = Math.min(1, crate.opening / 0.8);
+      g.globalAlpha = 1 - t * 0.7;
+      g.translate(0, -t * 70);
+    }
+    g.rotate(-0.08);
+    // soft glow so an uncovered crate reads
+    const glow = g.createRadialGradient(0, 0, 4, 0, 0, 58);
+    glow.addColorStop(0, 'rgba(255, 215, 120, 0.4)');
+    glow.addColorStop(1, 'rgba(255, 215, 120, 0)');
+    g.fillStyle = glow;
+    g.beginPath();
+    g.arc(0, 0, 58, 0, TAU);
+    g.fill();
+    g.fillStyle = '#b9793c';
+    g.strokeStyle = '#4a2a12';
+    g.lineWidth = 3;
+    roundRect(g, -26, -24, 52, 48, 6);
+    g.fill();
+    g.stroke();
+    g.fillStyle = '#d99a55';
+    g.fillRect(-26, -8, 52, 8);
+    g.fillStyle = '#ffd75e';
+    g.fillRect(-5, -8, 10, 12);
+    g.strokeStyle = 'rgba(74, 42, 18, 0.6)';
+    g.lineWidth = 2;
+    g.beginPath();
+    g.moveTo(-26, 12);
+    g.lineTo(26, 12);
+    g.moveTo(-10, -24);
+    g.lineTo(-10, 24);
+    g.moveTo(10, -24);
+    g.lineTo(10, 24);
+    g.stroke();
+    g.restore();
+  }
+
+  function drawHubStructures(g, vw, vh) {
+    const x0 = viewCamX - 220, y0 = viewCamY - 220, x1 = viewCamX + vw + 220, y1 = viewCamY + vh + 220;
+    const visible = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
+
+    // trees (emoji glyphs read clearly over snow)
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    for (const t of hubTrees) {
+      if (!visible(t.x, t.y)) continue;
+      const sx = t.x - viewCamX, sy = t.y - viewCamY;
+      g.save();
+      g.fillStyle = 'rgba(18, 34, 60, 0.3)';
+      g.beginPath();
+      g.ellipse(sx + t.size * 0.14, sy + t.size * 0.3, t.size * 0.46, t.size * 0.19, 0, 0, TAU);
+      g.fill();
+      // snow mound under the trunk, tinted by the biome's tree palette
+      g.fillStyle = t.tint || '#2f6b4a';
+      g.globalAlpha = 0.28;
+      g.beginPath();
+      g.ellipse(sx, sy + t.size * 0.26, t.size * 0.34, t.size * 0.13, 0, 0, TAU);
+      g.fill();
+      g.globalAlpha = 0.94;
+      g.font = Math.round(t.size) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(t.glyph, sx, sy - t.size * 0.34 + Math.sin(time * 1.4 + t.sway) * 1.8);
+      g.restore();
+    }
+
+    // monuments
+    for (const m of Village.MONUMENTS) {
+      if (!visible(m.x, m.y)) continue;
+      const sx = m.x - viewCamX, sy = m.y - viewCamY;
+      const seen = !!hubSave.monumentsSeen[m.id];
+      g.save();
+      g.fillStyle = 'rgba(24, 42, 70, 0.22)';
+      g.beginPath();
+      g.ellipse(sx, sy + 10, 54, 22, 0, 0, TAU);
+      g.fill();
+      g.strokeStyle = seen ? 'rgba(255, 220, 140, 0.5)' : 'rgba(255, 255, 255, 0.35)';
+      g.lineWidth = 2;
+      g.setLineDash(seen ? [] : [6, 8]);
+      g.beginPath();
+      g.ellipse(sx, sy + 8, m.r * 0.5, m.r * 0.22, 0, 0, TAU);
+      g.stroke();
+      g.setLineDash([]);
+      g.font = '58px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(MON_EMOJI[m.id] || '🏔️', sx, sy - 32 + Math.sin(time * 1.1 + m.x * 0.01) * 2.5);
+      g.font = '700 11px ui-monospace, Consolas, monospace';
+      const label = m.name;
+      const tw = g.measureText(label).width;
+      g.fillStyle = 'rgba(12, 18, 40, 0.66)';
+      roundRect(g, sx - tw / 2 - 7, sy + 14, tw + 14, 18, 8);
+      g.fill();
+      g.fillStyle = seen ? '#ffe9a8' : 'rgba(240, 246, 255, 0.86)';
+      g.fillText(label, sx, sy + 24);
+      g.restore();
+    }
+
+    // buildings
+    for (const b of Village.BUILDINGS) {
+      if (!visible(b.x, b.y)) continue;
+      drawHubBuilding(g, b);
+    }
+
+    // Uncle Fred
+    drawHubFred(g);
+  }
+
+  function drawHubBuilding(g, b) {
+    const sx = b.x - viewCamX, sy = b.y - viewCamY;
+    const now = Date.now();
+    const st = hubSave.buildings[b.id];
+    const done = !!(st && now >= st.doneAt);
+    const building = !!(st && now < st.doneAt);
+    const w = b.w, h = b.h, rad = 18;
+    const emoji = BUILDING_EMOJI[b.id] || '🏠';
+    g.save();
+
+    // footprint shadow
+    g.fillStyle = 'rgba(22, 36, 64, 0.2)';
+    roundRect(g, sx - w / 2 + 4, sy - h / 2 + 8, w, h, rad);
+    g.fill();
+
+    if (done) {
+      // restored: warm glowing shell, roof tint, lit windows at night
+      const glowR = Math.max(w, h) * 0.95;
+      const gr = g.createRadialGradient(sx, sy, 10, sx, sy, glowR);
+      gr.addColorStop(0, 'rgba(255, 214, 130, ' + (0.16 + hubCycle.night * 0.26).toFixed(3) + ')');
+      gr.addColorStop(1, 'rgba(255, 214, 130, 0)');
+      g.fillStyle = gr;
+      g.beginPath();
+      g.arc(sx, sy, glowR, 0, TAU);
+      g.fill();
+      g.fillStyle = 'rgba(246, 232, 204, 0.92)';
+      g.strokeStyle = 'rgba(120, 84, 44, 0.85)';
+      g.lineWidth = 3;
+      roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
+      g.fill();
+      g.stroke();
+      // roof stripe
+      g.fillStyle = 'rgba(190, 84, 60, 0.72)';
+      roundRect(g, sx - w / 2 + 6, sy - h / 2 + 6, w - 12, 18, 9);
+      g.fill();
+      // warm windows
+      g.fillStyle = hubCycle.night > 0.25 ? 'rgba(255, 214, 110, 0.95)' : 'rgba(255, 236, 190, 0.55)';
+      roundRect(g, sx - w / 2 + 14, sy - 8, 22, 20, 5);
+      g.fill();
+      roundRect(g, sx + w / 2 - 36, sy - 8, 22, 20, 5);
+      g.fill();
+      g.font = '42px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(emoji, sx, sy - 6);
+    } else if (building) {
+      // under construction: hoarding + workers walking in from home
+      g.fillStyle = 'rgba(40, 48, 76, 0.38)';
+      roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
+      g.fill();
+      g.strokeStyle = 'rgba(255, 215, 94, 0.85)';
+      g.lineWidth = 3;
+      g.setLineDash([10, 8]);
+      g.lineDashOffset = -time * 20;
+      roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 0.78;
+      g.font = '36px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(emoji, sx, sy - 10);
+      g.globalAlpha = 1;
+      const p = Hub.buildingProgress(hubSave, b.id, now);
+      // crew walking from home, then hammering around the site
+      const crew = clamp(Math.round(Number(b.workers) || 2), 1, 5);
+      for (let i = 0; i < crew; i++) {
+        const lag = i * 0.07;
+        const walk = clamp((p - lag) / 0.45, 0, 1);
+        const t = walk * walk * (3 - 2 * walk);
+        const hx = b.workerHome ? b.workerHome.x : b.x + w;
+        const hy = b.workerHome ? b.workerHome.y : b.y + h;
+        const tgtA = (i / crew) * TAU;
+        const tx = b.x + Math.cos(tgtA) * (w * 0.34);
+        const ty = b.y + Math.sin(tgtA) * (h * 0.34);
+        const wx = hx + (tx - hx) * t + (walk >= 1 ? Math.sin(time * 2.4 + i * 2) * 6 : 0);
+        const wy = hy + (ty - hy) * t + (walk >= 1 ? Math.cos(time * 2.8 + i * 1.7) * 5 : 0);
+        const wsx = wx - viewCamX, wsy = wy - viewCamY;
+        g.fillStyle = 'rgba(16, 22, 46, 0.55)';
+        g.beginPath();
+        g.ellipse(wsx, wsy + 7, 7, 4, 0, 0, TAU);
+        g.fill();
+        g.fillStyle = i % 2 ? '#ffd75e' : '#8fe3ff';
+        g.strokeStyle = '#1c2440';
+        g.lineWidth = 2;
+        g.beginPath();
+        g.arc(wsx, wsy - Math.abs(Math.sin(time * 9 + i)) * (walk < 1 ? 3 : 1), 6, 0, TAU);
+        g.fill();
+        g.stroke();
+      }
+      // progress bar
+      const bw = 132, bh = 7;
+      g.fillStyle = 'rgba(10, 16, 38, 0.72)';
+      roundRect(g, sx - bw / 2, sy - h / 2 - 24, bw, bh, 4);
+      g.fill();
+      g.fillStyle = '#ffd75e';
+      roundRect(g, sx - bw / 2, sy - h / 2 - 24, Math.max(6, bw * p), bh, 4);
+      g.fill();
+      g.font = '700 10px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#fff';
+      g.fillText(b.name + ' · ' + Math.round(p * 100) + '%', sx, sy - h / 2 - 36);
+    } else {
+      // unrestored shell: frosted, cracked, waiting for a caretaker with euros
+      g.fillStyle = 'rgba(30, 40, 68, 0.36)';
+      roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
+      g.fill();
+      g.strokeStyle = 'rgba(210, 222, 240, 0.42)';
+      g.lineWidth = 2;
+      g.setLineDash([4, 7]);
+      roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
+      g.stroke();
+      g.setLineDash([]);
+      // snow drift on the roof line
+      g.fillStyle = 'rgba(244, 248, 255, 0.72)';
+      g.beginPath();
+      g.ellipse(sx, sy - h / 2 + 2, w * 0.42, 12, 0, 0, TAU);
+      g.fill();
+      g.globalAlpha = 0.48;
+      g.font = '36px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillText(emoji, sx, sy - 10);
+      g.globalAlpha = 1;
+      g.font = '700 10px ui-monospace, Consolas, monospace';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      const label = b.name;
+      const tw = g.measureText(label).width;
+      g.fillStyle = 'rgba(12, 18, 40, 0.72)';
+      roundRect(g, sx - tw / 2 - 8, sy + 12, tw + 16, 18, 8);
+      g.fill();
+      g.fillStyle = 'rgba(240, 246, 255, 0.92)';
+      g.fillText(label, sx, sy + 22);
+      const price = '€' + fmtNum(b.cost);
+      g.font = '700 10px ui-monospace, Consolas, monospace';
+      const pw = g.measureText(price).width;
+      const can = (Number(hubSave.euros) || 0) >= b.cost;
+      g.fillStyle = can ? 'rgba(255, 215, 94, 0.96)' : 'rgba(200, 210, 228, 0.62)';
+      g.fillText(price, sx, sy + 38);
+      if (can) {
+        g.strokeStyle = 'rgba(255, 215, 94, ' + (0.45 + 0.3 * Math.sin(time * 3 + b.x)).toFixed(3) + ')';
+        g.lineWidth = 2.4;
+        g.setLineDash([5, 6]);
+        roundRect(g, sx - w / 2 - 6, sy - h / 2 - 6, w + 12, h + 12, rad + 4);
+        g.stroke();
+        g.setLineDash([]);
+      }
+    }
+    g.restore();
+  }
+
+  function wrapCanvasLines(g, text, maxW) {
+    const words = String(text || '').split(/\s+/);
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const next = cur ? cur + ' ' + w : w;
+      if (g.measureText(next).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = next;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function drawHubFred(g) {
+    const sx = Village.FRED.x - viewCamX, sy = Village.FRED.y - viewCamY;
+    const vw = W / zoom, vh = H / zoom;
+    if (sx < -420 || sx > vw + 420 || sy < -360 || sy > vh + 300) return;
+    const near = Math.hypot(shovel.x - Village.FRED.x, shovel.y - Village.FRED.y);
+    g.save();
+    // shadow + lantern warm glow
+    const gr = g.createRadialGradient(sx, sy, 6, sx, sy, 130);
+    gr.addColorStop(0, 'rgba(255, 190, 120, 0.22)');
+    gr.addColorStop(1, 'rgba(255, 190, 120, 0)');
+    g.fillStyle = gr;
+    g.beginPath();
+    g.arc(sx, sy, 130, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(24, 42, 70, 0.25)';
+    g.beginPath();
+    g.ellipse(sx, sy + 10, 34, 14, 0, 0, TAU);
+    g.fill();
+    g.font = '52px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText('🧔', sx, sy - 14 + Math.sin(time * 1.8) * 2.4);
+    g.font = '700 12px ui-monospace, Consolas, monospace';
+    const label = 'Uncle Fred';
+    const tw = g.measureText(label).width;
+    g.fillStyle = 'rgba(12, 18, 40, 0.7)';
+    roundRect(g, sx - tw / 2 - 8, sy + 20, tw + 16, 19, 9);
+    g.fill();
+    g.fillStyle = '#ffb27a';
+    g.fillText(label, sx, sy + 31);
+
+    // speech bubble with rotating Fred-isms when the player is in earshot
+    if (near < 640) {
+      const lines = Village.FRED.lines || [];
+      const raw = lines.length ? lines[Math.floor(time / 6.5) % lines.length] : '';
+      if (raw) {
+        const alpha = clamp((640 - near) / 140, 0, 1);
+        g.globalAlpha = alpha;
+        g.font = '600 11px ui-monospace, Consolas, monospace';
+        const wrapped = wrapCanvasLines(g, raw, 250).slice(0, 5);
+        let bw = 0;
+        for (const ln of wrapped) bw = Math.max(bw, g.measureText(ln).width);
+        const bx = sx - bw / 2 - 12, by = sy - 122 - wrapped.length * 15, bh = wrapped.length * 15 + 16;
+        g.fillStyle = 'rgba(255, 250, 236, 0.95)';
+        g.strokeStyle = 'rgba(30, 40, 70, 0.55)';
+        g.lineWidth = 1.6;
+        roundRect(g, bx, by, bw + 24, bh, 12);
+        g.fill();
+        g.stroke();
+        g.beginPath();
+        g.moveTo(sx - 7, by + bh - 1);
+        g.lineTo(sx, by + bh + 10);
+        g.lineTo(sx + 7, by + bh - 1);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#1c2440';
+        g.textAlign = 'left';
+        g.textBaseline = 'top';
+        wrapped.forEach((ln, i) => g.fillText(ln, bx + 12, by + 9 + i * 15));
+        g.globalAlpha = 1;
+      }
+    }
+    g.restore();
+  }
+
+  function drawHubNight() {
+    const night = hubCycle.night || 0;
+    if (night <= 0.01) return;
+    const cx = clamp(shovel.x - viewCamX, 0, W);
+    const cy = clamp(shovel.y - viewCamY, 0, H);
+    const r = (280 + (fxDerived.lanternBonus || 0)) * (hubPerksCache.lanternMult || 1) * 1.12 + Math.sin(time * 2.1) * 8;
+    const gr = ctx.createRadialGradient(cx, cy, r * 0.16, cx, cy, r * 1.65);
+    gr.addColorStop(0, 'rgba(5, 9, 32, 0)');
+    gr.addColorStop(0.42, 'rgba(5, 9, 32, ' + (0.1 * night).toFixed(3) + ')');
+    gr.addColorStop(0.78, 'rgba(5, 9, 32, ' + (0.62 * night).toFixed(3) + ')');
+    gr.addColorStop(1, 'rgba(5, 9, 32, ' + (0.82 * night).toFixed(3) + ')');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, W, H);
+    // warm lantern hue (equipped lantern glow sets it)
+    const lg = loadout.lanternGlow ? Cosmetics.itemByRef('lanternGlow', loadout.lanternGlow) : null;
+    let lr = [255, 214, 150];
+    try { if (lg && lg.color) lr = hexToRgb(lg.color); } catch (_) {}
+    const warm = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 0.95);
+    warm.addColorStop(0, 'rgba(' + lr.join(',') + ',' + (0.16 * night).toFixed(3) + ')');
+    warm.addColorStop(1, 'rgba(' + lr.join(',') + ',0)');
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, W, H);
+    // restored windows glow through the dark
+    for (const b of Village.BUILDINGS) {
+      const st = hubSave.buildings[b.id];
+      if (!st || Date.now() < st.doneAt) continue;
+      const sx = b.x - viewCamX, sy = b.y - viewCamY;
+      if (sx < -80 || sx > W + 80 || sy < -80 || sy > H + 80) continue;
+      const d = Math.hypot(sx - cx, sy - cy);
+      if (d > r * 1.75) continue;
+      const bglow = ctx.createRadialGradient(sx, sy, 2, sx, sy, 92);
+      bglow.addColorStop(0, 'rgba(255, 206, 120, ' + (0.34 * night).toFixed(3) + ')');
+      bglow.addColorStop(1, 'rgba(255, 206, 120, 0)');
+      ctx.fillStyle = bglow;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 92, 0, TAU);
+      ctx.fill();
+    }
+  }
+
+  function drawHubSelf(g) {
+    const s = R / 300;
+    g.save();
+    g.translate(shovel.x - viewCamX, shovel.y - viewCamY);
+    if (pointerDown && hub_running) {
+      g.strokeStyle = 'rgba(230, 240, 255, 0.22)';
+      g.lineWidth = 1.8;
+      g.beginPath();
+      g.arc(0, 0, R, 0, TAU);
+      g.stroke();
+    }
+    if (sweepOwned && sweepCooldown <= 0) {
+      g.save();
+      g.strokeStyle = 'rgba(255, 214, 90, 0.24)';
+      g.lineWidth = 1.4;
+      g.setLineDash([5, 7]);
+      g.lineDashOffset = -time * 10;
+      g.beginPath();
+      g.arc(0, 0, R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
+    g.strokeStyle = myColor;
+    g.globalAlpha = 0.85;
+    g.lineWidth = 2.4;
+    g.beginPath();
+    g.arc(0, 0, Math.max(22, R * 0.7), 0, TAU);
+    g.stroke();
+    g.globalAlpha = 1;
+    if (loadout.bladeGlow) {
+      const glow = Cosmetics.itemByRef('bladeGlow', loadout.bladeGlow);
+      if (glow) {
+        const bgr = g.createRadialGradient(0, 12 * s, 2, 0, 12 * s, 150 * s);
+        bgr.addColorStop(0, glow.color + '88');
+        bgr.addColorStop(1, glow.color + '00');
+        g.fillStyle = bgr;
+        g.beginPath();
+        g.arc(0, 12 * s, 150 * s, 0, TAU);
+        g.fill();
+      }
+    }
+    g.rotate(shovel.angle);
+    g.drawImage(shovelSprites[currentSkin] || shovelSprites.classic, -190 * s, -360 * s, 380 * s, 430 * s);
+    g.rotate(-shovel.angle);
+    if (loadout.topper) drawTopper(g, loadout.topper, 0, -360 * s - 46, 24);
+    g.font = '700 12px ui-monospace, Consolas, monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'bottom';
+    const nw = g.measureText(myName).width;
+    const ny = -360 * s - 12;
+    g.fillStyle = 'rgba(8, 12, 28, 0.62)';
+    roundRect(g, -nw / 2 - 6, ny - 15, nw + 12, 17, 7);
+    g.fill();
+    g.fillStyle = lookNameColor(myLook(), myColor);
+    g.fillText(myName, 0, ny);
+    const myTitle = loadout.title ? Cosmetics.itemByRef('title', loadout.title) : null;
+    if (myTitle) {
+      g.font = '600 9px ui-monospace, Consolas, monospace';
+      g.fillStyle = 'rgba(255, 240, 190, 0.8)';
+      g.fillText(myTitle.name, 0, ny + 12);
+    }
+    if (ownEmote && ownEmote.until > time) {
+      drawEmoteBubble(g, ownEmote.text, 0, -360 * s - (myTitle ? 82 : 70), Math.min(1, (ownEmote.until - time) * 2));
+    }
+    g.restore();
+  }
+
+  // Workshop / Fred gadget purchase in Free Play (euros instead of ◆)
+  function hubTechPurchase(id) {
+    if (!hub_running || !hubSave) return false;
+    const node = Tech.nodeById(id);
+    if (!node) return false;
+    const st = Tech.nodeState(techOwned, id, techCtx());
+    if (st === 'owned') { showToast('already unlocked in the workshop', 2.5); return false; }
+    if (st === 'locked') { showToast('unlock the previous tier first', 3); return false; }
+    if (st === 'gated') { showToast('needs Snow Pass tier ' + (node.gate ? node.gate.tier : '?') + ' (you are tier ' + passTier + ')', 3); return false; }
+    const cost = Hub.techEuroCost(node, Date.now(), hubSave);
+    if ((Number(hubSave.euros) || 0) < cost) {
+      snowAudio.play('bell', { volume: 0.3 });
+      showToast('need €' + fmtNum(cost - (Number(hubSave.euros) || 0)) + ' more for ' + node.name, 3);
+      return false;
+    }
+    hubSave.euros = Number(hubSave.euros) - cost;
+    hubEvent(Quests.EVENTS.eurosSpent(cost));
+    techOwned = [...techOwned, id];
+    hubSave.techOwned = [...techOwned];
+    applyUpgrades();
+    selectedTechId = id;
+    saveHub(); updateHubTop(); hubHudTick = 0;
+    renderShop();
+    snowAudio.play('coin', { volume: 0.8 });
+    let extra = '';
+    if (id === 'gadget_sweep') extra = ' — press E in the village to sweep';
+    else if (id === 'gadget_plow') extra = ' — press P to call the plow (45 s cooldown)';
+    else if (id === 'gadget_uav') extra = ' — radar ring now marks the nearest buried flag';
+    showToast(node.name + ' unlocked' + extra, 4.5);
+    if (fredOpen) renderFred();
+    return true;
+  }
+
+
   /* ---------- main loop ---------- */
 
   function frame(now) {
@@ -3940,8 +6413,13 @@ import { snowAudio } from './js/audio.js';
     const dt = dtMs / 1000;
     time += dt;
 
-    update(dt);
-    render();
+    if (hub_running) {
+      updateHub(dt);
+      renderHub();
+    } else {
+      update(dt);
+      render();
+    }
     snowAudio.update(dt);
 
     requestAnimationFrame(frame);
@@ -3964,16 +6442,23 @@ import { snowAudio } from './js/audio.js';
   }
 
   // Snow Pass: XP earned in any mode pushes a persistent cosmetic/gate pass
-  function passTierForXp(xp) { return Math.min(80, Math.floor(Math.max(0, xp) / 600)); }
+  function passTierForXp(xp) { return Quests.passTierFor(xp); }
+  function saveQuests() {
+    try { localStorage.setItem('snowgame.quests', JSON.stringify(hubQuests)); localStorage.setItem('snowgame.passXp', String(passXp)); } catch (_) {}
+  }
+  function syncPass() {
+    passXp = Math.max(0, Number(hubQuests.passXp) || 0);
+    passTier = passTierForXp(passXp);
+  }
   function awardPassXp(n) {
     const add = Math.max(0, Math.round(Number(n) || 0));
     if (!add) return;
-    passXp += add;
-    try { localStorage.setItem('snowgame.passXp', String(passXp)); } catch (_) {}
     const before = passTier;
-    passTier = passTierForXp(passXp);
+    hubQuests = Quests.addPassXp(hubQuests, add);
+    syncPass();
+    saveQuests();
     if (passTier > before) {
-      showToast('Snow Pass tier ' + passTier + ' reached!', 4);
+      showToast('Snow Pass tier ' + passTier + ' reached! Open the ledger to claim rewards', 4);
       snowAudio.play('fanfare', { volume: 0.6 });
     }
     if (shopOpen) renderShop();
@@ -4630,7 +7115,7 @@ import { snowAudio } from './js/audio.js';
   /* ---------- input ---------- */
 
   function inputLocked() {
-    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || !crateSpinEl.hidden || !!plower;
+    return lobbyOpen() || resultsOpen() || shopOpen || skinsOpen || settingsOpen || ledgerOpen || hubMapOpen || fredOpen || !crateSpinEl.hidden || !!plower;
   }
 
   window.addEventListener('pointermove', (e) => {
@@ -4642,7 +7127,8 @@ import { snowAudio } from './js/audio.js';
 
   canvas.addEventListener('pointerdown', (e) => {
     snowAudio.unlock();
-    if (inputLocked() || roomStatus !== 'running' || !myId) { e.preventDefault(); return; }
+    const playing = hub_running || (roomStatus === 'running' && !!myId);
+    if (inputLocked() || !playing) { e.preventDefault(); return; }
     if (activePointer !== null) return;
     activePointer = e.pointerId;
     pointerDown = true;
@@ -4672,12 +7158,41 @@ import { snowAudio } from './js/audio.js';
   window.addEventListener('keydown', (e) => {
     snowAudio.unlock();
     if (e.key === 'Escape') {
+      if (ledgerOpen) { closeLedger(); return; }
+      if (fredOpen) { closeFred(); return; }
+      if (hubMapOpen) { closeHubMap(); return; }
       if (settingsOpen) { setSettings(false); return; }
       if (shopOpen) { setShop(false); return; }
       if (skinsOpen) { setSkins(false); return; }
     }
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+    if (hub_running) {
+      if (inputLocked()) return;
+      const key = e.key.toLowerCase();
+      if (key === 'j') { if (!e.repeat) { openLedger(); e.preventDefault(); } return; }
+      if (key === 'm') { if (!e.repeat) { openHubMap(); e.preventDefault(); } return; }
+      if (key >= '1' && key <= '8') {
+        if (!e.repeat && time >= emoteCooldownUntil) {
+          const em = Cosmetics.EMOTES.find((x) => x.key === key);
+          if (em) {
+            emoteCooldownUntil = time + 1.2;
+            ownEmote = { text: em.text, until: time + 3.2 };
+            snowAudio.play('bell', { volume: 0.35, rate: 1.35, throttleMs: 200 });
+          }
+          e.preventDefault();
+        }
+        return;
+      }
+      if (key === 'e') { if (!e.repeat) { hubInteract(); e.preventDefault(); } return; }
+      if (key === 'p') { if (!e.repeat) { hubPlow(); e.preventDefault(); } return; }
+      const hdir = KEY_DIRS[key];
+      if (hdir) {
+        if (moveMode === 'keys') keys.add(hdir);
+        if (moveMode === 'keys' || key.startsWith('arrow')) e.preventDefault();
+      }
+      return;
+    }
     if (inputLocked() || roomStatus !== 'running' || !myId) return;
     const key = e.key.toLowerCase();
     if (key >= '1' && key <= '8') {
@@ -4815,6 +7330,53 @@ import { snowAudio } from './js/audio.js';
       connectToRoom('SOLO');
     }
   });
+
+  // Free Play hub wiring
+  if (hubEls.freeBtn) hubEls.freeBtn.addEventListener('click', () => { snowAudio.unlock(); enterHub(); });
+  if (hubEls.leave) hubEls.leave.addEventListener('click', leaveHub);
+  if (hubEls.ledger) hubEls.ledger.addEventListener('click', openLedger);
+  if (hubEls.mapBtn) hubEls.mapBtn.addEventListener('click', openHubMap);
+  if (hubEls.techBtn) hubEls.techBtn.addEventListener('click', () => {
+    if (!hub_running) return;
+    setShop(true);
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 120 });
+  });
+  if (hubEls.wardrobeBtn) hubEls.wardrobeBtn.addEventListener('click', () => {
+    if (!hub_running) return;
+    setSkins(true);
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 120 });
+  });
+  if (hubEls.mute) hubEls.mute.addEventListener('click', () => {
+    snowAudio.unlock(); snowAudio.toggleMuted();
+    hubEls.mute.textContent = snowAudio.muted ? 'sound off' : 'sound on';
+    updateMuteBtn();
+    if (!snowAudio.muted) snowAudio.play('bell', { volume: 0.5, throttleMs: 120 });
+  });
+  if (hubEls.closeLedger) hubEls.closeLedger.addEventListener('click', closeLedger);
+  if (hubEls.ledgerEl) hubEls.ledgerEl.addEventListener('click', (e) => { if (e.target === hubEls.ledgerEl) closeLedger(); });
+  if (hubEls.ledgerTabs) hubEls.ledgerTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-ltab]');
+    if (!btn) return;
+    hubUi.ledgerTab = btn.dataset.ltab;
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 90 });
+    renderLedger();
+  });
+  if (hubEls.ledgerContent) hubEls.ledgerContent.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-claim]');
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.claim === 'milestones') claimHubMilestones();
+    else if (btn.dataset.claim === 'pass') claimHubPass();
+  });
+  if (hubEls.closeMap) hubEls.closeMap.addEventListener('click', closeHubMap);
+  if (hubEls.mapEl) hubEls.mapEl.addEventListener('click', (e) => { if (e.target === hubEls.mapEl) closeHubMap(); });
+  if (hubEls.closeFred) hubEls.closeFred.addEventListener('click', closeFred);
+  if (hubEls.fredEl) hubEls.fredEl.addEventListener('click', (e) => { if (e.target === hubEls.fredEl) closeFred(); });
+  if (hubEls.fredList) hubEls.fredList.addEventListener('click', (e) => {
+    const btn = e.target.closest('button[data-fred]');
+    if (!btn || btn.disabled) return;
+    snowAudio.unlock();
+    fredAction(btn.dataset.fred, btn.dataset.arg || '');
+  });
   copyLinkBtnEl.addEventListener('click', async () => {
     const u = new URL(location.href);
     u.searchParams.set('room', roomCode);
@@ -4914,6 +7476,7 @@ import { snowAudio } from './js/audio.js';
   lastPhaseId = '';
   updateHud(0);
   resetPrompt();
+  if (qs.get('freeplay') === '1') enterHub();
 
   // first gesture anywhere unlocks audio (the join button does too)
   window.addEventListener('pointerdown', () => snowAudio.unlock(), { capture: true });
@@ -4950,6 +7513,34 @@ import { snowAudio } from './js/audio.js';
         upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, sweepCooldownMax, uavOwned, plowerOwned, plowUsed, plowerBonus, plowerPending },
         moveMode,
         ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, settings: settingsOpen, results: !resultsEl.hidden },
+        hub: hub_running && hubSave ? {
+          euro: hubSave.euros, travelTier: hubSave.travelTier, skis: !!hubSave.skis, sledId: hubSave.sledId,
+          snowmobile: !!hubSave.snowmobile, snowmobileLevel: hubSave.snowmobileLevel,
+          mode: hubTravelMode, mult: Number(hubSpeedMult.toFixed(3)), onTrail: !!hubOnTrail,
+          biome: hubLastBiome, cycle: { id: hubCycle.id, night: hubCycle.night, progress: Number(hubCycle.progress.toFixed(3)) },
+          buildings: Object.keys(hubSave.buildings || {}),
+          buildingsDone: Village.BUILDINGS.filter((b) => { const st = hubSave.buildings[b.id]; return st && Date.now() >= st.doneAt; }).map((b) => b.id),
+          buildingsActive: Village.BUILDINGS.filter((b) => { const st = hubSave.buildings[b.id]; return st && Date.now() < st.doneAt; }).map((b) => b.id),
+          monumentsSeen: Object.keys(hubSave.monumentsSeen || {}), hiddenFound: (hubSave.hiddenFound || []).slice(),
+          metFred: !!hubSave.metFred, notes: hubSave.notesFound, coins: hubSave.coinsFound, flagsDug: hubSave.flagsDug, cratesOpened: hubSave.cratesOpened,
+          items: { coins: hubItems.coins.length, flags: hubItems.flags.length,
+            coinPts: hubItems.coins.slice(0, 5).map((c) => ({ x: Math.round(c.x), y: Math.round(c.y), v: c.value, big: c.big })),
+            flagPts: hubItems.flags.slice(0, 5).map((f) => ({ x: Math.round(f.x), y: Math.round(f.y), bonus: f.bonus })) },
+          fogPct: Math.round((hubFog.reduce((a, v) => a + (v ? 1 : 0), 0) / Math.max(1, hubFog.length)) * 100),
+          nearby: hubNearby ? (hubNearby.type === 'fred' ? { type: 'fred' } : { type: 'building', id: hubNearby.b.id, state: hubNearby.state }) : null,
+          overlays: { ledger: ledgerOpen, map: hubMapOpen, fred: fredOpen, shop: shopOpen, skins: skinsOpen, crateSpin: !crateSpinEl.hidden, ledgerTab: hubUi.ledgerTab },
+          perks: { ...hubPerksCache },
+          plowCd: hubPlowCd,
+          emote: ownEmote && ownEmote.until > time ? ownEmote.text : null,
+        } : null,
+        quests: {
+          storyDone: hubQuests.storyDone.slice(), storyActive: hubQuests.storyActive, passXp: hubQuests.passXp, passTier,
+          passClaimed: hubQuests.passClaimed.slice(), claimedMilestones: hubQuests.claimedMilestones.slice(),
+          hiddenFound: hubQuests.hiddenFound.slice(), hiddenDone: hubQuests.hiddenDone.slice(),
+          daily: hubQuests.daily.entries.map((e) => ({ id: e.id, progress: e.progress, done: e.done })),
+          weekly: hubQuests.weekly.entries.map((e) => ({ id: e.id, progress: e.progress, done: e.done })),
+          stats: JSON.parse(JSON.stringify(hubQuests.stats)),
+        },
       };
     },
     teleport(x, y) {
@@ -4964,6 +7555,65 @@ import { snowAudio } from './js/audio.js';
     setPassTier(n) { passTier = clamp(Math.round(Number(n) || 0), 0, 80); renderShop(); return passTier; },
     buyTech(id) { return buyTech(id); },
     soloRoom() { return net && net.room ? net.room : null; },
+    enterHub, leaveHub, hubInteract, hubSweep, hubPlow, openLedger, closeLedger, openHubMap, closeHubMap, openFred, closeFred, hubTechPurchase,
+    hubTeleport(x, y) {
+      if (!hub_running) return;
+      shovel.x = clamp(Number(x) || 0, 40, Village.HUB_W - 40);
+      shovel.y = clamp(Number(y) || 0, 40, Village.HUB_H - 40);
+      shovel.sx = 0; shovel.sy = 0; shovel.vx = 0; shovel.vy = 0;
+      viewCX = clampViewCenter(shovel.x, W, Village.HUB_W);
+      viewCY = clampViewCenter(shovel.y, H, Village.HUB_H);
+      viewCamX = viewCX - W / 2; viewCamY = viewCY - H / 2;
+      hubSlowTick = 0; hubTravelTick = 0; hubHudTick = 0;
+      hubCheckBiome();
+      Hub.revealFog(hubFog, shovel.x, shovel.y, 460);
+    },
+    hubSetEuros(n) {
+      if (!hubSave) return 0;
+      hubSave.euros = Math.max(0, Math.round(Number(n) || 0));
+      updateHubTop(); renderShop(); if (fredOpen) renderFred(); hubHudTick = 0; saveHub();
+      return hubSave.euros;
+    },
+    hubAddEuros(n) { if (!hubSave) return 0; hubAddEuros(n, 'coin'); updateHubTop(); hubHudTick = 0; return hubSave.euros; },
+    hubSetItem(kind, id, on = true) {
+      if (kind === 'boostColor') { if (on) ownedBoost.add(id); else ownedBoost.delete(id); saveBoost(); renderSkins(); return; }
+      if (on) grantItem(kind, id); renderSkins();
+    },
+    hubSnapshot() { return hubSave ? JSON.parse(JSON.stringify(hubSave)) : null; },
+    hubQuests() { return JSON.parse(JSON.stringify(hubQuests)); },
+    hubSetBuildingDone(id) {
+      if (!hubSave) return;
+      hubSave.buildings[id] = { startedAt: Date.now() - 10000, doneAt: Date.now() - 1000 };
+      hubPerksCache = Hub.hubPerks(hubSave, Date.now());
+      saveHub(); updateHubTop(); hubHudTick = 0;
+    },
+    hubReset() {
+      try { localStorage.removeItem('snowgame.hub'); } catch (_) {}
+      if (hub_running) { hub_running = false; document.body.classList.remove('hub-mode'); }
+      hubSave = null; enterHub();
+    },
+    hubFillSnow(x, y, r) { if (hubSnow) { Hub.clearCapsule(hubSnow, x, y, x, y, r || 300); hubHudTick = 0; } },
+    hubSim(sec) {
+      if (!hub_running) return false;
+      const n = Math.max(1, Math.min(3600, Math.round((Number(sec) || 0) * 60)));
+      for (let i = 0; i < n; i++) { time += 1 / 60; updateHub(1 / 60); }
+      renderHub();
+      return true;
+    },
+    hubSetClock(sec) {
+      hubClock = Math.max(0, Number(sec) || 0);
+      if (hubSave) hubSave.clock = hubClock;
+      hubCycle = Hub.cycleAt(hubClock);
+      hubHudTick = 0;
+    },
+    get hubDom() {
+      return {
+        euros: hubEls.euros ? hubEls.euros.textContent : null, frost: hubEls.frost ? hubEls.frost.textContent : null,
+        biome: hubEls.biome ? hubEls.biome.textContent : null, clock: hubEls.clock ? hubEls.clock.textContent : null,
+        sub: hubEls.sub ? hubEls.sub.textContent : null, hint: hubEls.hint ? hubEls.hint.textContent : null,
+        banner: hubEls.banner && !hubEls.banner.hidden ? hubEls.banner.textContent : null,
+      };
+    },
   };
 
   last = performance.now();
