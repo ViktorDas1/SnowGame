@@ -290,6 +290,46 @@ test('daily board resets on a new day and records totals', () => {
   assert.equal(save.daily.flags, 0);
 });
 
+test('dailyLeaderboard: deterministic per day, includes you, sorted, modest regulars, tracks live daily totals', () => {
+  const save = Hub.newHubSave();
+  const day = new Date(2026, 11, 23, 15, 0, 0);
+  const first = Hub.dailyLeaderboard(save, 'dj', day);
+  assert.equal(first.key, '2026-12-23');
+  assert.equal(first.rows.length, 9);
+  assert.equal(first.rows.filter((r) => r.you).length, 1);
+  const you = first.rows.find((r) => r.you);
+  assert.deepEqual([you.name, you.euros, you.flags, you.quests], ['dj', 0, 0, 0]);
+  assert.equal(first.rank, first.rows.findIndex((r) => r.you) + 1);
+  for (let i = 1; i < first.rows.length; i++) {
+    assert.ok(first.rows[i - 1].score >= first.rows[i].score, 'rows must be sorted by score');
+    assert.equal(first.rows[i].score, first.rows[i].euros + first.rows[i].flags * 15 + first.rows[i].quests * 80);
+  }
+  // Regulars are modest: catchable in a short session, never zero/negative.
+  for (const r of first.rows.filter((x) => !x.you)) {
+    assert.equal(r.you, false);
+    assert.ok(r.euros >= 35 && r.euros <= 354, `regular euros ${r.euros}`);
+    assert.ok(r.flags >= 1 && r.flags <= 13, `regular flags ${r.flags}`);
+    assert.ok(r.quests >= 0 && r.quests <= 2, `regular quests ${r.quests}`);
+    assert.ok(r.score >= 35 + 15, 'regular score has a floor');
+  }
+  // Same day + same save → identical board; next day → different regular draws.
+  assert.deepEqual(Hub.dailyLeaderboard(save, 'dj', day), first);
+  const nextDay = Hub.dailyLeaderboard(save, 'dj', new Date(2026, 11, 24, 15, 0, 0));
+  assert.equal(nextDay.key, '2026-12-24');
+  assert.notDeepEqual(nextDay.rows.map((r) => r.score), first.rows.map((r) => r.score));
+  // Recording daily activity moves your row and rank without touching the regulars.
+  Hub.recordDaily(save, 'euros', 900, day);
+  Hub.recordDaily(save, 'flags', 12, day);
+  Hub.recordDaily(save, 'quests', 2, day);
+  const later = Hub.dailyLeaderboard(save, 'dj', day);
+  assert.equal(later.rank, 1, '900 euros + 12 flags + 2 quests should top the soft board');
+  assert.equal(later.rows[0].you, true);
+  assert.deepEqual([later.rows[0].euros, later.rows[0].flags, later.rows[0].quests], [900, 12, 2]);
+  // Ties put you above the regular; missing name falls back to "You".
+  const blank = Hub.dailyLeaderboard(save, '', day);
+  assert.equal(blank.rows.find((r) => r.you).name, 'You');
+});
+
 test('hubSummary lists content counts and the spawn biome', () => {
   const s = Hub.hubSummary();
   assert.equal(s.biomes, 12);

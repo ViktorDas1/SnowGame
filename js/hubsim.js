@@ -426,6 +426,42 @@ export function recordDaily(save, field, amount, now = new Date()) {
   return save.daily;
 }
 
+// Deterministic village regulars on the soft daily board. Their numbers are
+// seeded from the date so the board is stable for the whole day, modest enough
+// to catch up with in one short session, and purely for flavour — no rewards.
+const DAILY_REGULARS = ['Madame Thibodeau', 'Ti-Guy', 'Rosalie', 'Jean-Guy', 'Sylvie', 'Ti-Paul', 'Josée', 'Marcel'];
+
+function hashString(text) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < text.length; i++) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+}
+
+export function dailyLeaderboard(save, name = 'You', now = new Date()) {
+  const key = dayKeyOf(now);
+  const mine = dailyBoard(save, now);
+  const rows = [];
+  for (let i = 0; i < DAILY_REGULARS.length; i++) {
+    const euros = 35 + (hashString(key + '|e|' + i) % 320);
+    const flags = 1 + (hashString(key + '|f|' + i) % 13);
+    const quests = hashString(key + '|q|' + i) % 3;
+    rows.push({ name: DAILY_REGULARS[i], euros, flags, quests, score: euros + flags * 15 + quests * 80, you: false });
+  }
+  rows.push({
+    name: String(name || 'You').slice(0, 24) || 'You',
+    euros: mine.euros,
+    flags: mine.flags,
+    quests: mine.quests,
+    score: mine.euros + mine.flags * 15 + mine.quests * 80,
+    you: true,
+  });
+  rows.sort((a, b) => b.score - a.score || (a.you === b.you ? a.name.localeCompare(b.name) : (a.you ? -1 : 1)));
+  return { key, rows, rank: rows.findIndex((r) => r.you) + 1 };
+}
+
 // ── Hub save default ────────────────────────────────────────────────────────
 
 export function newHubSave() {

@@ -4273,7 +4273,7 @@ import { snowAudio } from './js/audio.js';
   };
   const NOTE_ALIAS = { note_7: 'note_fred_iou', note_24: 'note_hydro_memo', note_48: 'note_caretaker_last' };
   const COIN_ALIAS = { coin_12: 'coin_toonie_1996', coin_24: 'coin_fountain_wish' };
-  const UNLOCK_SKINS = { carnival_crown: 'bonhomme', caretakers_mantle: 'milice' };
+  const UNLOCK_SKINS = { skis_questline: 'horse', carnival_crown: 'bonhomme', caretakers_mantle: 'milice' };
   const MAP_STATS = new Set(['biomes', 'buildings', 'vehicles', 'monuments', 'npcs', 'questTags']);
   const QUEST_TEMPLATES = {};
   for (const tpl of [...Quests.DAILY_TEMPLATES, ...Quests.WEEKLY_TEMPLATES]) QUEST_TEMPLATES[tpl.id] = tpl;
@@ -4294,7 +4294,7 @@ import { snowAudio } from './js/audio.js';
   // ── Hub persistence ────────────────────────────────────────────────────────
 
   // Fields the client keeps on the save beyond Hub.newHubSave()'s base shape.
-  const HUB_SAVE_EXTRA = ['clock', 'metFred'];
+  const HUB_SAVE_EXTRA = ['clock', 'metFred', 'fredRevealed'];
 
   function loadHubSave() {
     const base = Hub.newHubSave();
@@ -4318,6 +4318,7 @@ import { snowAudio } from './js/audio.js';
     base.skis = !!base.skis;
     base.snowmobile = !!base.snowmobile;
     base.metFred = !!base.metFred;
+    base.fredRevealed = !!base.fredRevealed;
     base.x = Number.isFinite(Number(base.x)) ? clamp(Number(base.x), 60, Village.HUB_W - 60) : Hub.HUB_SPAWN.x;
     base.y = Number.isFinite(Number(base.y)) ? clamp(Number(base.y), 60, Village.HUB_H - 60) : Hub.HUB_SPAWN.y;
     base.clock = Number.isFinite(Number(base.clock)) ? Number(base.clock) : 0;
@@ -4338,6 +4339,34 @@ import { snowAudio } from './js/audio.js';
 
   function hubHasQuest(id) {
     return !!(hubQuests && Array.isArray(hubQuests.storyDone) && hubQuests.storyDone.includes(id));
+  }
+
+  // Uncle Fred stays hidden out in the tundra until the story points him out
+  // (Village.FRED.revealQuest, the reveal unlock tokens, or a save that has already met him).
+  function hubFredRevealed() {
+    if (!hubSave) return false;
+    return !!(hubSave.fredRevealed || hubSave.metFred) ||
+      hubHasQuest(Village.FRED.revealQuest) || hubHasQuest('s3_6') || hubHasQuest('s4_3');
+  }
+
+  // Skis come from the chapter-2 questline: quest s2_3's reward token grants them,
+  // while Village.SKIS.unlockQuest (s2_4) and Fred's claim button are the safety net.
+  function hubSkisUnlocked() {
+    if (!hubSave) return false;
+    return !!hubSave.skis || hubHasQuest('s2_3') || hubHasQuest('s2_4') || hubHasQuest(Village.SKIS.unlockQuest);
+  }
+
+  function hubSnowmobileUnlocked() {
+    if (!hubSave) return false;
+    return !!hubSave.snowmobile || hubHasQuest(Village.VEHICLES.snowmobile.unlockQuest) || hubHasQuest('s4_3');
+  }
+
+  // Bring hub flags in line with already-finished quests (legacy saves / content drift).
+  function reconcileHubUnlocks() {
+    if (!hubSave) return;
+    if (hubSkisUnlocked()) hubSave.skis = true;
+    if (hubHasQuest(Village.FRED.revealQuest) || hubHasQuest('s3_6') || hubHasQuest('s4_3')) hubSave.fredRevealed = true;
+    if (hubHasQuest('s4_3') && !hubSave.snowmobile) hubSave.snowmobile = true;
   }
 
   function statNum(stats, stat) {
@@ -4469,9 +4498,10 @@ import { snowAudio } from './js/audio.js';
     if (t === 'skis') {
       if (!hubSave.skis) { hubSave.skis = true; hubEvent(Quests.EVENTS.vehicleOwned('skis')); }
     } else if (t === 'snowmobile') {
-      if (!hubSave.snowmobile) { hubSave.snowmobile = true; hubSave.metFred = true; hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile')); }
-    } else if (t === 'uncle_fred_reveal' || t === 'snowmobile_teaser' || t === 'uncle_fred_reveal_full') {
-      hubSave.metFred = true;
+      hubSave.fredRevealed = true;
+      if (!hubSave.snowmobile) { hubSave.snowmobile = true; hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile')); }
+    } else if (t === 'uncle_fred_reveal' || t === 'uncle_fred_reveal_full') {
+      hubSave.fredRevealed = true;
     }
     if (UNLOCK_SKINS[t] && grantItem('skin', UNLOCK_SKINS[t])) {
       showToast('shovel skin unlocked — ' + UNLOCK_SKINS[t] + ' (equip in the wardrobe)', 4.5);
@@ -4599,6 +4629,7 @@ import { snowAudio } from './js/audio.js';
     document.body.classList.add('hub-mode');
     hubEls.ledgerEl.hidden = true;
     hubSave = loadHubSave();
+    reconcileHubUnlocks();
     hubFog = Hub.deserializeFog(hubSave.fog);
     hubSnow = Hub.makeHubSnow();
     // windblown bare patches: deterministic cleared ground so biomes read through the snow
@@ -4670,7 +4701,7 @@ import { snowAudio } from './js/audio.js';
   function hubNearbyInfo() {
     if (!hub_running || !hubSave) return null;
     const px = shovel.x, py = shovel.y;
-    if (Math.hypot(px - Village.FRED.x, py - Village.FRED.y) < 170) return { type: 'fred' };
+    if (hubFredRevealed() && Math.hypot(px - Village.FRED.x, py - Village.FRED.y) < 170) return { type: 'fred' };
     let best = null, bestD = Infinity;
     for (const b of Village.BUILDINGS) {
       const d = Math.max(0, Math.abs(px - b.x) - b.w / 2) + Math.max(0, Math.abs(py - b.y) - b.h / 2);
@@ -4864,6 +4895,7 @@ import { snowAudio } from './js/audio.js';
   }
 
   function hubCheckFred() {
+    if (!hubFredRevealed()) return;
     if (Math.hypot(Village.FRED.x - shovel.x, Village.FRED.y - shovel.y) > 240) return;
     if (!hubSave.metFred) {
       hubSave.metFred = true;
@@ -4952,7 +4984,7 @@ import { snowAudio } from './js/audio.js';
 
   // ── Caretaker's Ledger (quests, dailies, weeklies, hidden, milestones, Snow Pass) ──
 
-  const LEDGER_TABS = [['story', 'story'], ['daily', 'dailies'], ['weekly', 'weeklies'], ['hidden', 'hidden'], ['milestones', 'milestones'], ['pass', 'snow pass']];
+  const LEDGER_TABS = [['story', 'story'], ['daily', 'dailies'], ['weekly', 'weeklies'], ['hidden', 'hidden'], ['milestones', 'milestones'], ['pass', 'snow pass'], ['today', 'today board']];
 
   function openLedger() {
     if (!hub_running || !hubSave) return;
@@ -5071,6 +5103,20 @@ import { snowAudio } from './js/audio.js';
           '', null);
       }
       html += '<div class="ledger-grid">' + grid + '</div>';
+    } else if (hubUi.ledgerTab === 'today') {
+      const day = Hub.dailyBoard(hubSave, new Date());
+      const board = Hub.dailyLeaderboard(hubSave, myName, new Date());
+      html += ledgerCard('active', 'Today in the village · ' + escHtml(board.key),
+        'euros dug today: €' + fmtNum(day.euros) + ' · flags: ' + fmtNum(day.flags) + ' · quests closed: ' + fmtNum(day.quests),
+        '<span>you are #' + board.rank + ' of ' + board.rows.length + '</span><span>soft daily board — resets at midnight, no rewards</span>', null);
+      html += '<div class="ledger-hint" style="margin:0 0 8px">a friendly daily leaderboard for euros, flags and quests dug today — the regulars are mostly here for the gossip</div>';
+      let boardCards = '';
+      board.rows.forEach((row, i) => {
+        boardCards += ledgerCard(row.you ? 'active' : '', '#' + (i + 1) + ' · ' + escHtml(row.name) + (row.you ? ' (you)' : ''),
+          '€' + fmtNum(row.euros) + ' dug · ' + fmtNum(row.flags) + ' flags · ' + fmtNum(row.quests) + ' quests',
+          '<span>' + fmtNum(row.score) + ' pts</span>', null);
+      });
+      html += '<div class="ledger-grid">' + boardCards + '</div>';
     }
     hubEls.ledgerContent.innerHTML = html;
   }
@@ -5238,8 +5284,8 @@ import { snowAudio } from './js/audio.js';
         if (!hubFog[row + gx]) g.fillRect(gx * fw, gy * fh, Math.ceil(fw) + 0.5, Math.ceil(fh) + 0.5);
       }
     }
-    // Uncle Fred: pinned once met (or seen)
-    if (hubSave.metFred) {
+    // Uncle Fred: pinned once the story reveals him (and met when you reach his cabin)
+    if (hubFredRevealed()) {
       g.fillStyle = '#ff9a6a';
       g.beginPath();
       g.arc(Village.FRED.x * sx, Village.FRED.y * sy, mini ? 2.4 : 5.5, 0, TAU);
@@ -5336,14 +5382,15 @@ import { snowAudio } from './js/audio.js';
         '<button type="button" data-fred="travel"' + (can ? '' : ' disabled') + '>' + (next.cost != null ? 'buy' : 'claim') + '</button>'));
     }
 
-    // skis
-    if (hubSave.skis) {
+    // skis — granted by the chapter-2 questline (s2_3), claimable if s2_4 finished first
+    if (hubSkisUnlocked()) {
+      if (!hubSave.skis) hubSave.skis = true;
       html.push(fredCard(Village.SKIS.name + ' — equipped on trails', Village.SKIS.desc, '✓ owned', '<button type="button" disabled>owned</button>'));
     } else {
-      const done = hubHasQuest(Village.SKIS.unlockQuest);
-      const qd = Quests.STORY_QUESTS.find((q) => q.id === Village.SKIS.unlockQuest);
-      html.push(fredCard(Village.SKIS.name + ' — ×' + Village.SKIS.trailSpeedMult + ' on ski trails', Village.SKIS.desc + (done ? '' : ' Free with story quest: ' + (qd ? qd.title : Village.SKIS.unlockQuest) + '.'),
-        done ? 'free' : 'locked', '<button type="button" data-fred="claimSkis"' + (done ? '' : ' disabled') + '>' + (done ? 'claim' : 'quest locked') + '</button>'));
+      const qd = Quests.STORY_QUESTS.find((q) => q.id === 's2_3');
+      html.push(fredCard(Village.SKIS.name + ' — ×' + Village.SKIS.trailSpeedMult + ' on ski trails',
+        Village.SKIS.desc + ' Free with story quest: ' + (qd ? qd.title : 's2_3') + ' (Chapter 2).',
+        'quest locked', '<button type="button" data-fred="claimSkis" disabled>quest locked</button>'));
     }
 
     // sleds
@@ -5356,9 +5403,10 @@ import { snowAudio } from './js/audio.js';
     }
 
     // snowmobile
-    const smQuestDone = hubHasQuest('s3_4');
+    const smQuestDone = hubSnowmobileUnlocked();
     if (!hubSave.snowmobile) {
-      html.push(fredCard(Village.VEHICLES.snowmobile.name + ' — ×2.4 anywhere', Village.VEHICLES.snowmobile.desc + (smQuestDone ? ' Fred owes you a favour — take the keys.' : ' Earn Fred\'s trust: finish "The Ledger Closes" chapter 3 quest chain (s3_4).'),
+      const smQd = Quests.STORY_QUESTS.find((q) => q.id === Village.VEHICLES.snowmobile.unlockQuest);
+      html.push(fredCard(Village.VEHICLES.snowmobile.name + ' — ×2.4 anywhere', Village.VEHICLES.snowmobile.desc + (smQuestDone ? ' Fred owes you a favour — take the keys.' : ' Meet Fred once the story points him out: ' + (smQd ? smQd.title : 's3_4') + ' (Chapter 3).'),
         smQuestDone ? 'free' : 'quest locked', '<button type="button" data-fred="claimSm"' + (smQuestDone ? '' : ' disabled') + '>' + (smQuestDone ? 'claim keys' : 'locked') + '</button>'));
     } else {
       const up = Hub.snowmobileUpgradeCost(hubSave, now);
@@ -5413,17 +5461,18 @@ import { snowAudio } from './js/audio.js';
         okMsg = ['snowmobile tuned — stage ' + res.level, 'now ×' + (2.4 + 0.15 * res.level).toFixed(2) + ' anywhere'];
       } else failMsg = res.reason === 'euros' ? 'not enough euros for that upgrade' : res.reason === 'locked' ? 'you need the snowmobile first' : 'already fully tuned';
     } else if (action === 'claimSm') {
-      if (hubHasQuest('s3_4')) {
+      if (hubSnowmobileUnlocked()) {
         hubSave.snowmobile = true;
+        hubSave.fredRevealed = true;
         hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile'));
         okMsg = ["Fred's old snowmobile is yours", '×2.4 anywhere · tune it up in five stages below']; snd = 'fanfare';
-      } else failMsg = 'finish the s3_4 story quest first';
+      } else failMsg = 'finish the Chapter 3 story quest first';
     } else if (action === 'claimSkis') {
-      if (hubHasQuest(Village.SKIS.unlockQuest)) {
+      if (hubSkisUnlocked()) {
         hubSave.skis = true;
         hubEvent(Quests.EVENTS.vehicleOwned('skis'));
         okMsg = ['cross-country skis claimed', Village.SKIS.desc];
-      } else failMsg = 'finish the s2_4 story quest first';
+      } else failMsg = 'finish the chapter 2 ski questline first';
     }
     if (failMsg) { showToast(failMsg, 3); snowAudio.play('bell', { volume: 0.3 }); return; }
     if (okMsg) { hubShowBanner(okMsg[0], okMsg[1], 4); snowAudio.play(snd, { volume: 0.7 }); }
@@ -6244,6 +6293,7 @@ import { snowAudio } from './js/audio.js';
   }
 
   function drawHubFred(g) {
+    if (!hubFredRevealed()) return;
     const sx = Village.FRED.x - viewCamX, sy = Village.FRED.y - viewCamY;
     const vw = W / zoom, vh = H / zoom;
     if (sx < -420 || sx > vw + 420 || sy < -360 || sy > vh + 300) return;
