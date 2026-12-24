@@ -1174,6 +1174,21 @@ import { snowAudio } from './js/audio.js';
   let sweepsFx = [];           // expanding sweep shockwave rings
   // cosmetic trails that only some skins leave behind the moving shovel
   const TRAIL_KINDS = { frost: 'ice', candy: 'candy' };
+  // ribbon / sparkle palette per trail id (candy and ice keep their custom art)
+  const TRAIL_STYLES = {
+    ice: { halo: 'rgba(116, 196, 255,', core: 'rgba(236, 250, 255,', spark: '#cfefff' },
+    maple: { halo: 'rgba(255, 140, 60,', core: 'rgba(255, 214, 130,', spark: '#ff9a4a' },
+    gold: { halo: 'rgba(255, 215, 94,', core: 'rgba(255, 246, 190,', spark: '#ffd75e' },
+    flurries: { halo: 'rgba(200, 232, 255,', core: 'rgba(255, 255, 255,', spark: '#ffffff' },
+    ink_streak: { halo: 'rgba(64, 84, 168,', core: 'rgba(24, 32, 70,', spark: '#ffd75e' },
+    frozen_light: { halo: 'rgba(160, 226, 255,', core: 'rgba(246, 253, 255,', spark: '#dff4ff' },
+    northern_lights: { halo: 'rgba(104, 255, 178,', core: 'rgba(190, 158, 255,', spark: '#b48cff' },
+    woodsmoke: { halo: 'rgba(140, 154, 172,', core: 'rgba(214, 222, 234,', spark: '#ffb06a' },
+    maple_sap: { halo: 'rgba(255, 166, 66,', core: 'rgba(255, 226, 150,', spark: '#ffb84a' },
+    snow_angel: { halo: 'rgba(214, 238, 255,', core: 'rgba(255, 255, 255,', spark: '#f2fbff' },
+    sugar_moon: { halo: 'rgba(255, 230, 168,', core: 'rgba(255, 250, 224,', spark: '#ffe9a8' },
+    blackout_sparks: { halo: 'rgba(48, 54, 78,', core: 'rgba(255, 224, 90,', spark: '#ffe25a' },
+  };
   let trail = [];              // trail nodes: frost = ice crystals, candy = peppermints
   let flakes = [];
 
@@ -3184,13 +3199,12 @@ import { snowAudio } from './js/audio.js';
           }
         } else {
           g.setLineDash([]);
-          const halo = a.kind === 'maple' ? 'rgba(255, 140, 60, ' : a.kind === 'gold' ? 'rgba(255, 215, 94, ' : a.kind === 'flurries' ? 'rgba(200, 232, 255, ' : 'rgba(116, 196, 255, ';
-          const core = a.kind === 'maple' ? 'rgba(255, 214, 130, ' : a.kind === 'gold' ? 'rgba(255, 246, 190, ' : a.kind === 'flurries' ? 'rgba(255, 255, 255, ' : 'rgba(236, 250, 255, ';
+          const style = TRAIL_STYLES[a.kind] || TRAIL_STYLES.ice;
           if (pass === 0) {
-            g.strokeStyle = halo + (0.4 * t).toFixed(3) + ')';
+            g.strokeStyle = style.halo + (0.4 * t).toFixed(3) + ')';
             g.lineWidth = 12 * (0.45 + 0.55 * t);
           } else {
-            g.strokeStyle = core + (0.62 * t).toFixed(3) + ')';
+            g.strokeStyle = style.core + (0.62 * t).toFixed(3) + ')';
             g.lineWidth = 3 * (0.45 + 0.55 * t);
           }
         }
@@ -3304,6 +3318,32 @@ import { snowAudio } from './js/audio.js';
           g.lineTo(Math.cos(ang) * rr, Math.sin(ang) * rr);
           g.stroke();
         }
+        g.restore();
+        continue;
+      }
+      if (p.kind !== 'ice' && TRAIL_STYLES[p.kind]) {
+        // reward trails: tinted glow + twinkling four-point sparkle
+        const style = TRAIL_STYLES[p.kind];
+        const tw = 0.5 + 0.5 * Math.sin(time * 5 + p.spark);
+        g.fillStyle = style.halo + (0.18 * a).toFixed(3) + ')';
+        g.beginPath();
+        g.arc(sx, sy, p.r * 1.45, 0, TAU);
+        g.fill();
+        g.save();
+        g.translate(sx, sy);
+        g.rotate(p.rot + time * 0.6);
+        const sr = rr * (0.55 + 0.25 * tw);
+        g.fillStyle = style.spark;
+        g.globalAlpha *= (0.55 + 0.4 * tw);
+        g.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = (k * Math.PI) / 4;
+          const rad = k % 2 === 0 ? sr : sr * 0.38;
+          const px2 = Math.cos(ang) * rad, py2 = Math.sin(ang) * rad;
+          if (k === 0) g.moveTo(px2, py2); else g.lineTo(px2, py2);
+        }
+        g.closePath();
+        g.fill();
         g.restore();
         continue;
       }
@@ -3822,7 +3862,11 @@ import { snowAudio } from './js/audio.js';
     };
   }
 
-  const TOPPER_GLYPH = { beaver: '🦫', snowman: '⛄', maple_leaf: '🍁', star: '⭐', tuque: '🧶' };
+  const TOPPER_GLYPH = {
+    beaver: '🦫', snowman: '⛄', maple_leaf: '🍁', star: '⭐', tuque: '🧶',
+    ledger_book: '📒', archive_rat: '🐀', curd_crown: '🧀', bakers_hat: '🍞', bonhomme_sash: '🧣',
+    snow_globe: '🔮', poutine_crown: '🍟', ice_crown: '🧊', cast_iron_pan: '🍳', plow_halo: '💡', northern_throne: '👑',
+  };
 
   function hexToRgb(hex) {
     const h = String(hex || '').replace('#', '');
