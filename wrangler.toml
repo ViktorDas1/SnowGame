@@ -1,4 +1,5 @@
 # Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
 name = "snowgame"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
@@ -15,6 +16,13 @@ class_name = "RoomDO"
 [[durable_objects.bindings]]
 name = "HUBS"
 class_name = "HubDO"
+
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+# Google sign-in accounts + sessions (D1). Tables are created on first auth request.
+[[d1_databases]]
+binding = "DB"
+database_name = "snowgame-auth"
+database_id = "b1fda2dc-0195-4835-9ff2-e19c842e90ac"
 
 [[migrations]]
 tag = "v1"
