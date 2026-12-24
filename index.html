@@ -4303,6 +4303,11 @@ import { snowAudio } from './js/audio.js';
     boots: 'boots', skis: 'skis', sled: 'sled', snowmobile: 'snowmobile',
   };
 
+  // Hub day/night cycle → music phase (dawn reuses the day track).
+  function hubMusicPhase(cycleId) {
+    return cycleId === 'dawn' ? 'day' : cycleId;
+  }
+
   // ── Hub persistence ────────────────────────────────────────────────────────
 
   // Fields the client keeps on the save beyond Hub.newHubSave()'s base shape.
@@ -4808,6 +4813,7 @@ import { snowAudio } from './js/audio.js';
     }
     hubClock = Number(hubSave.clock) || 0;
     hubCycle = Hub.cycleAt(hubClock);
+    snowAudio.setPhase(hubMusicPhase(hubCycle.id));
     shovel.x = clamp(Number(hubSave.x), 60, Village.HUB_W - 60);
     shovel.y = clamp(Number(hubSave.y), 60, Village.HUB_H - 60);
     shovel.sx = 0; shovel.sy = 0; shovel.vx = 0; shovel.vy = 0; shovel.angle = 0;
@@ -4826,9 +4832,8 @@ import { snowAudio } from './js/audio.js';
     renderShop();
     renderSkins();
     updateMuteBtn();
-    hubEls.mute.textContent = snowAudio.muted ? 'sound off' : 'sound on';
     snowAudio.play('fanfare', { volume: 0.35 });
-    hubShowBanner('Bienvenue à Shovel Snow', 'dig euros & flags · restore the village · E interact · J ledger · M map', 5);
+    hubShowBanner('Bienvenue à Shovel Snow', 'dig euros &amp; flags · restore the village · E interact · J ledger · M map', 5);
     hubHudTick = 0; hubSlowTick = 0;
     updateHubHud(0, true);
     // prime travel so the hello packet announces the right mode/vehicle
@@ -4850,6 +4855,7 @@ import { snowAudio } from './js/audio.js';
     hubStopNet();
     snowAudio.setLoop('dig-loop', false);
     snowAudio.stopLoops();
+    snowAudio.setPhase('lobby');
     closeLedger(); closeHubMap(); closeFred(); closeCrateSpin();
     setShop(false); setSkins(false); setSettings(false);
     hub_running = false; gameMode = 'standard';
@@ -5668,6 +5674,7 @@ import { snowAudio } from './js/audio.js';
     const nowMs = Date.now();
     hubClock += dt;
     hubCycle = Hub.cycleAt(hubClock);
+    snowAudio.setPhase(hubMusicPhase(hubCycle.id));
     hubSave.playSeconds = (Number(hubSave.playSeconds) || 0) + dt;
     const lock = inputLocked();
 
@@ -7810,8 +7817,10 @@ import { snowAudio } from './js/audio.js';
 
   // sound toggle
   function updateMuteBtn() {
-    muteBtn.textContent = snowAudio.muted ? 'sound off' : 'sound on';
+    const label = snowAudio.muted ? 'sound off' : 'sound on';
+    muteBtn.textContent = label;
     muteBtn.classList.toggle('muted', snowAudio.muted);
+    if (hubEls && hubEls.mute) hubEls.mute.textContent = label;
   }
   muteBtn.addEventListener('click', () => {
     snowAudio.unlock();
@@ -7852,7 +7861,6 @@ import { snowAudio } from './js/audio.js';
   });
   if (hubEls.mute) hubEls.mute.addEventListener('click', () => {
     snowAudio.unlock(); snowAudio.toggleMuted();
-    hubEls.mute.textContent = snowAudio.muted ? 'sound off' : 'sound on';
     updateMuteBtn();
     if (!snowAudio.muted) snowAudio.play('bell', { volume: 0.5, throttleMs: 120 });
   });
