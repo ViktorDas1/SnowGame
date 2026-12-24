@@ -147,16 +147,18 @@
     z-index: 60;
     max-width: 92vw;
     padding: 7px 15px;
-    border-radius: 999px;
+    border-radius: 14px;
+    box-sizing: border-box;
     background: rgba(10, 14, 32, 0.74);
     border: 1px solid rgba(255, 215, 94, 0.55);
     color: #fff3c4;
     font-size: 10px;
-    line-height: 1.3;
-    letter-spacing: 0.16em;
+    line-height: 1.35;
+    letter-spacing: 0.14em;
     text-transform: uppercase;
     text-align: center;
-    white-space: nowrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
     pointer-events: none;
     opacity: 0;
     transition: opacity 0.3s ease, transform 0.3s ease;
@@ -243,6 +245,7 @@
     margin-bottom: 10px;
   }
   .shop-title {
+    margin: 0;
     font-size: 12px;
     letter-spacing: 0.28em;
     text-transform: uppercase;
@@ -296,8 +299,8 @@
   .skin-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
   .skin-btn.on { background: rgba(70, 100, 220, 0.85); border-color: rgba(255, 255, 255, 0.75); color: #fff; }
   .skin-btn:disabled { opacity: 0.32; cursor: default; }
-  .skins-note { align-self: center; font-size: 9.5px; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.55); line-height: 1.4; }
-  .shop-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; }
+  .skins-note { align-self: center; font-size: 10px; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.72); line-height: 1.4; }
+  .shop-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 0 4px; position: sticky; bottom: -12px; z-index: 2; background: rgba(14, 18, 40, 0.97); }
   /* settings: movement mode */
   .settings-wrap { z-index: 35; }
   .mode-list { display: flex; flex-direction: column; gap: 8px; }
@@ -455,8 +458,8 @@
   .lb-score { color: #ffd75e; }
   .lobby-wrap { z-index: 30; }
   .lobby-panel { width: min(94vw, 470px); }
-  .lobby-title { font-size: 22px; letter-spacing: 0.32em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 18px rgba(120, 160, 255, 0.5); }
-  .lobby-sub { font-size: 10px; letter-spacing: 0.14em; color: rgba(232, 236, 255, 0.66); margin-top: 4px; line-height: 1.5; }
+  .lobby-title { margin: 0; font-size: 22px; letter-spacing: 0.32em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 18px rgba(120, 160, 255, 0.5); }
+  .lobby-sub { font-size: 10px; letter-spacing: 0.14em; color: rgba(232, 236, 255, 0.72); margin-top: 4px; line-height: 1.5; }
   .lobby-section { margin-top: 13px; }
   .lobby-label { display: block; font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase; color: rgba(232, 236, 255, 0.55); margin-bottom: 5px; }
   .lobby-input {
@@ -502,11 +505,19 @@
   .lobby-player.me { border-color: rgba(255, 215, 94, 0.5); }
   .lobby-player .tag { margin-left: auto; font-size: 8.5px; letter-spacing: 0.14em; text-transform: uppercase; color: #ffd75e; }
   .lobby-player .tag.host { color: #9fe8ff; }
-  .lobby-note { margin-top: 10px; font-size: 9.5px; line-height: 1.55; letter-spacing: 0.05em; color: rgba(232, 236, 255, 0.62); }
+  .lobby-note { margin-top: 10px; font-size: 10px; line-height: 1.55; letter-spacing: 0.05em; color: rgba(232, 236, 255, 0.72); }
   .lobby-note b { color: #fff; }
   .lobby-err { margin-top: 8px; font-size: 10px; letter-spacing: 0.05em; line-height: 1.5; color: #ffb0b0; }
   .lobby-err:empty { display: none; }
-  .lobby-controls { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 9px; line-height: 1.6; letter-spacing: 0.08em; color: rgba(232, 236, 255, 0.55); }
+  .lobby-controls { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 10px; line-height: 1.55; letter-spacing: 0.06em; color: rgba(232, 236, 255, 0.72); }
+  @media (max-width: 560px), (max-height: 600px) {
+    .lobby-panel { padding: 11px 13px 9px; }
+    .lobby-title { font-size: 19px; }
+    .lobby-section { margin-top: 9px; }
+    .lobby-btn.wide { margin-top: 9px; padding: 9px 16px; }
+    .lobby-controls { margin-top: 7px; padding-top: 6px; font-size: 8.5px; line-height: 1.45; letter-spacing: 0.04em; }
+    .lobby-note { margin-top: 7px; font-size: 9px; line-height: 1.45; }
+  }
   .results-list { display: flex; flex-direction: column; gap: 4px; max-height: 46vh; overflow-y: auto; margin-top: 10px; }
   .results-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.05); font-size: 11px; letter-spacing: 0.06em; }
   .results-row.me { border: 1px solid rgba(255, 215, 94, 0.55); background: rgba(255, 215, 94, 0.08); }
@@ -570,10 +581,18 @@
   .dur-chip:hover { background: rgba(255, 255, 255, 0.14); }
   .dur-chip b { color: #ffd75e; font-weight: 700; margin-left: 4px; }
   .dur-chip.leading { border-color: rgba(255, 215, 94, 0.6); }
+  .dur-chip.voted { background: rgba(255, 215, 94, 0.22); border-color: rgba(255, 215, 94, 0.9); color: #fff; }
+  .dur-chip.voted::after { content: ' ✓'; color: #ffd75e; }
   /* buttons: subtle hover lift + click press */
   .lobby-btn, .shop-btn, .shop-open, .skin-btn, .mode-btn, .dur-chip { transition: filter 0.15s, transform 0.12s, background 0.15s, border-color 0.15s; }
   .lobby-btn:hover:not(:disabled), .shop-btn:hover:not(:disabled), .dur-chip:hover:not(:disabled), .skin-btn:hover:not(:disabled), .mode-btn:hover:not(:disabled) { transform: translateY(-1px); }
   .lobby-btn:active:not(:disabled), .shop-btn:active:not(:disabled), .dur-chip:active:not(:disabled), .skin-btn:active:not(:disabled), .mode-btn:active:not(:disabled) { transform: translateY(0) scale(0.97); }
+  .shop-open:focus-visible, .shop-btn:focus-visible, .lobby-btn:focus-visible, .dur-chip:focus-visible,
+  .wardrobe-tab:focus-visible, .skin-btn:focus-visible, .mode-btn:focus-visible, .tech-node:focus-visible,
+  .fred-item button:focus-visible, .lobby-input:focus-visible, .cheat input:focus-visible {
+    outline: 2px solid #ffe17a;
+    outline-offset: 2px;
+  }
   /* wardrobe & Frost gallery */
   .shop-panel.wardrobe-panel { width: min(94vw, 560px); }
   .shop-points .frost-mark { color: #c08bff; }
@@ -602,17 +621,33 @@
   body.hub-mode #hubHud button, body.hub-mode #hubHud .points, body.hub-mode #hubHud canvas { pointer-events: auto; }
   body.hub-mode .hud-left, body.hub-mode .phase-hud, body.hub-mode .hud-right, body.hub-mode .leaderboard,
   body.hub-mode .hint, body.hub-mode .sweep-hint, body.hub-mode .prompt, body.hub-mode .emote-hint { display: none !important; }
-  body.hub-mode #hubPhaseHud { display: flex !important; flex-direction: column; }
-  .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; max-width: calc(100vw - 190px); }
-  .hub-tr { position: fixed; top: 18px; right: 20px; z-index: 5; display: flex; gap: 7px; align-items: center; }
+  body.hub-mode #hubPhaseHud { display: flex; flex-direction: column; }
+  .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; row-gap: 6px; gap: 7px; align-items: center; max-width: calc(100vw - 300px); }
+  .hub-tr { position: fixed; top: 18px; right: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: flex-end; max-width: calc(100vw - 40px); }
   .hub-tl .points, .hub-tr .points { background: rgba(14, 20, 44, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 8px 14px; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: #f2f5ff; backdrop-filter: blur(8px); }
+  #hubOnline { flex: 0 0 auto; }
   .hub-tl .points .euro { color: #ffe08a; } .hub-tl .points .frost { color: #c08bff; }
   .hub-tl .shop-open kbd, .hub-tr .shop-open kbd { color: rgba(255, 255, 255, 0.55); font: inherit; font-size: 8.5px; margin-left: 4px; }
-  .hub-phase { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 5; }
+  .hub-phase { position: fixed; top: 18px; left: 50%; transform: translateX(-50%); z-index: 4; pointer-events: none; }
   .hub-mini { position: fixed; right: 20px; bottom: 20px; z-index: 5; width: 190px; height: 119px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(8, 12, 28, 0.72); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); }
-  .hub-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; font: 600 9px ui-monospace, Consolas, monospace; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(232, 236, 255, 0.78); background: rgba(10, 14, 32, 0.6); border: 1px solid rgba(255, 255, 255, 0.14); padding: 6px 13px; border-radius: 999px; white-space: nowrap; }
-  .hub-banner { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); z-index: 6; padding: 10px 20px; border-radius: 14px; background: rgba(20, 28, 58, 0.92); border: 1px solid rgba(255, 215, 94, 0.55); color: #fff; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; text-align: center; max-width: 72vw; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); }
+  .hub-hint { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 5; font: 600 10px ui-monospace, Consolas, monospace; letter-spacing: 0.12em; text-transform: uppercase; color: rgba(232, 236, 255, 0.84); background: rgba(10, 14, 32, 0.66); border: 1px solid rgba(255, 255, 255, 0.14); padding: 6px 13px; border-radius: 999px; max-width: min(70vw, 760px); white-space: normal; text-align: center; line-height: 1.45; }
+  .hub-banner { position: fixed; left: 50%; top: 124px; transform: translateX(-50%); z-index: 6; padding: 10px 20px; border-radius: 14px; background: rgba(20, 28, 58, 0.92); border: 1px solid rgba(255, 215, 94, 0.55); color: #fff; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; text-align: center; max-width: 72vw; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5); pointer-events: none; }
   .hub-banner small { display: block; margin-top: 4px; font-weight: 400; font-size: 10px; color: rgba(232, 236, 255, 0.72); letter-spacing: 0.04em; }
+  @media (max-width: 1320px) {
+    body.hub-mode #hubPhaseHud { display: none; }
+  }
+  @media (max-width: 980px) {
+    .hub-tl { max-width: calc(100vw - 40px); padding-right: 215px; }
+    .hub-banner { top: 156px; }
+  }
+  @media (max-width: 760px) {
+    .hub-mini { width: 132px; height: 84px; }
+    .hub-hint { display: none; }
+    .hub-tl { padding-right: 0; top: 72px; max-width: calc(100vw - 40px); }
+    .hub-tr { top: 14px; right: 14px; }
+    .hub-tl { left: 14px; }
+    .hub-banner { top: 178px; max-width: 88vw; font-size: 10px; padding: 8px 12px; }
+  }
   .shop-panel.ledger-panel { width: min(94vw, 640px); max-height: 88vh; overflow-y: auto; }
   .shop-panel.map-panel { width: min(96vw, 920px); }
   .ledger-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
@@ -620,15 +655,15 @@
   .ledger-card { border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: rgba(255, 255, 255, 0.035); }
   .ledger-card h4 { margin: 0 0 4px; font-size: 12px; letter-spacing: 0.06em; color: #fff; }
   .ledger-card p { margin: 0 0 6px; color: rgba(232, 236, 255, 0.72); font-size: 10.5px; }
-  .ledger-card .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 224, 138, 0.9); }
+  .ledger-card .meta { display: flex; flex-wrap: wrap; gap: 8px; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 224, 138, 0.92); }
   .ledger-card.done { border-color: rgba(143, 227, 255, 0.4); opacity: 0.8; }
   .ledger-card.active { border-color: rgba(255, 215, 94, 0.6); background: rgba(255, 215, 94, 0.06); }
   .ledger-progress { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; margin: 6px 0 2px; }
   .ledger-progress i { display: block; height: 100%; background: linear-gradient(90deg, #ffd75e, #ff9a4a); border-radius: 999px; }
   .ledger-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
-  .ledger-hint { font-size: 10px; color: rgba(232, 236, 255, 0.55); margin-top: 8px; }
+  .ledger-hint { font-size: 10px; color: rgba(232, 236, 255, 0.72); margin-top: 8px; }
   #hubMapCanvas { width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.18); background: #0d1530; display: block; margin-top: 8px; }
-  .fred-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; }
+  .fred-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 8px; margin-top: 10px; max-height: min(58vh, 520px); overflow-y: auto; padding-right: 2px; }
   .fred-item { border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 12px; padding: 9px 11px; background: rgba(255, 255, 255, 0.04); display: flex; flex-direction: column; gap: 5px; }
   .fred-item h4 { margin: 0; font-size: 11.5px; color: #fff; letter-spacing: 0.04em; }
   .fred-item p { margin: 0; font-size: 9.5px; color: rgba(232, 236, 255, 0.65); line-height: 1.5; flex: 1; }
@@ -669,10 +704,10 @@
 
   <!-- starting lobby / connect overlay -->
   <div id="lobby" class="shop-wrap lobby-wrap" hidden>
-    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Shovel Snow lobby">
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-labelledby="lobbyTitle">
       <div class="shop-head">
         <div>
-          <div class="lobby-title">Shovel Snow</div>
+          <h1 class="lobby-title" id="lobbyTitle">Shovel Snow</h1>
           <div class="lobby-sub" id="lobbySub">one hour · free-for-all · every shoveler for themselves</div>
         </div>
       </div>
@@ -740,23 +775,26 @@
 
   <!-- end-of-round results overlay (podium + awards; stays up until the host goes back to lobby) -->
   <div id="results" class="shop-wrap lobby-wrap" hidden>
-    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-label="Round results">
+    <div class="shop-panel lobby-panel" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
       <div class="shop-head">
         <div>
-          <div class="lobby-title">round over</div>
+          <h2 class="lobby-title" id="resultsTitle">round over</h2>
           <div class="results-sub" id="resultsSub"></div>
         </div>
       </div>
       <div class="podium" id="resultsPodium"></div>
       <div class="awards" id="resultsAwards"></div>
       <div class="results-list" id="resultsList"></div>
-      <button id="resultsLobbyBtn" class="lobby-btn gold wide" type="button">back to lobby</button>
+      <div class="results-actions">
+        <button id="resultsRematchBtn" class="lobby-btn gold wide" type="button">start next round</button>
+        <button id="resultsLobbyBtn" class="lobby-btn ghost wide" type="button">back to lobby</button>
+      </div>
       <div class="lobby-note" id="resultsNote"></div>
     </div>
   </div>
 
   <!-- Free Play hub HUD (shown only while roaming the village) -->
-  <div id="hubHud" aria-hidden="true">
+  <div id="hubHud">
     <div class="hub-tl">
       <div class="points" title="Euros € — town restoration, travel, vehicles and the workshop"><span class="euro">€</span> <span id="hubEuros">0</span></div>
       <div class="points" title="Frost ✦ — cosmetics only"><span class="frost">✦</span> <span id="hubFrost">0</span></div>
@@ -774,19 +812,20 @@
       <div class="phase-sub" id="hubSub">dig euros &amp; flags · restore the village</div>
     </div>
     <div class="hub-tr">
+      <button class="shop-open" id="hubSettingsBtn" type="button" aria-haspopup="dialog" title="Movement settings">settings</button>
       <button class="shop-open" id="hubMuteBtn" type="button">sound</button>
       <button class="shop-open" id="hubLeaveBtn" type="button" title="Save and return to the lobby">leave hub</button>
     </div>
     <canvas id="hubMini" class="hub-mini" width="190" height="119" aria-label="Minimap"></canvas>
-    <div class="hub-hint" id="hubHint">hold click to dig · E interact · J ledger · M map · 1–8 emotes</div>
+    <div class="hub-hint" id="hubHint" aria-live="polite">hold click to dig · E interact · J ledger · M map · 1–8 emotes</div>
     <div class="hub-banner" id="hubBanner" hidden></div>
   </div>
 
   <!-- Caretaker's Ledger: story chapters, dailies/weeklies, hidden quests, milestones, Snow Pass -->
   <div id="ledger" class="shop-wrap" hidden>
-    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-label="Caretaker's Ledger">
+    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-labelledby="ledgerTitle">
       <div class="shop-head">
-        <span class="shop-title">caretaker's ledger</span>
+        <h2 class="shop-title" id="ledgerTitle">caretaker's ledger</h2>
         <span class="shop-points"><span class="frost-mark">✦</span> <span id="ledgerFrost">0</span> · € <span id="ledgerEuros">0</span></span>
       </div>
       <div class="ledger-tabs" id="ledgerTabs"></div>
@@ -800,9 +839,9 @@
 
   <!-- full-screen village map (M) -->
   <div id="hubMap" class="shop-wrap" hidden>
-    <div class="shop-panel map-panel" role="dialog" aria-modal="true" aria-label="Village map">
+    <div class="shop-panel map-panel" role="dialog" aria-modal="true" aria-labelledby="mapTitle">
       <div class="shop-head">
-        <span class="shop-title">village map</span>
+        <h2 class="shop-title" id="mapTitle">village map</h2>
         <span class="shop-points" id="mapCoord"></span>
       </div>
       <canvas id="hubMapCanvas" width="1000" height="625"></canvas>
@@ -816,10 +855,10 @@
 
   <!-- Uncle Fred's emporium (vehicles, upgrades, gadgets) -->
   <div id="fredShop" class="shop-wrap" hidden>
-    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-label="Uncle Fred's emporium">
+    <div class="shop-panel ledger-panel" role="dialog" aria-modal="true" aria-labelledby="fredTitle">
       <div class="shop-head">
         <div>
-          <div class="shop-title" id="fredTitle">uncle fred's emporium</div>
+          <h2 class="shop-title" id="fredTitle">uncle fred's emporium</h2>
           <div class="skins-note" id="fredLine" style="margin-top:4px"></div>
         </div>
         <span class="shop-points"><span class="euro" style="color:#ffe08a">€</span> <span id="fredEuros">0</span></span>
@@ -833,9 +872,9 @@
   </div>
 
   <div id="shop" class="shop-wrap" hidden>
-    <div class="shop-panel tech-panel" role="dialog" aria-modal="true" aria-label="Tech tree">
+    <div class="shop-panel tech-panel" role="dialog" aria-modal="true" aria-labelledby="shopTitle">
       <div class="shop-head">
-        <span class="shop-title">tech tree</span>
+        <h2 class="shop-title" id="shopTitle">tech tree</h2>
         <span class="shop-points"><span class="bank">◆</span> <span id="shopPoints">0</span> budget</span>
       </div>
       <div id="shopList" class="tech-grid"></div>
@@ -848,9 +887,9 @@
   </div>
 
   <div id="skins" class="shop-wrap" hidden>
-    <div class="shop-panel wardrobe-panel" role="dialog" aria-modal="true" aria-label="Wardrobe and Frost gallery">
+    <div class="shop-panel wardrobe-panel" role="dialog" aria-modal="true" aria-labelledby="skinsTitle">
       <div class="shop-head">
-        <span class="shop-title">wardrobe &amp; frost gallery</span>
+        <h2 class="shop-title" id="skinsTitle">wardrobe &amp; frost gallery</h2>
         <span class="shop-points"><span class="frost-mark">✦</span> <span id="skinsCount">0</span> frost</span>
       </div>
       <div class="wardrobe-tabs" id="wardrobeTabs"></div>
@@ -865,9 +904,9 @@
 
   <!-- crate opening: quick slot-style spin overlay (Free Play crates) -->
   <div id="crateSpin" class="shop-wrap" hidden>
-    <div class="shop-panel crate-panel" role="dialog" aria-modal="true" aria-label="Crate reward">
+    <div class="shop-panel crate-panel" role="dialog" aria-modal="true" aria-labelledby="crateTitle">
       <div class="shop-head">
-        <span class="shop-title">crate opened</span>
+        <h2 class="shop-title" id="crateTitle">crate opened</h2>
         <span class="shop-points" id="crateRarity"></span>
       </div>
       <div class="crate-reel" id="crateReel">…</div>
@@ -880,9 +919,9 @@
   </div>
 
   <div id="settings" class="shop-wrap settings-wrap" hidden>
-    <div class="shop-panel" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="shop-panel" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
       <div class="shop-head">
-        <span class="shop-title">settings</span>
+        <h2 class="shop-title" id="settingsTitle">settings</h2>
         <span class="shop-points" id="settingsModeView">mouse</span>
       </div>
       <div class="lobby-label">movement</div>
@@ -982,6 +1021,7 @@ import { snowAudio } from './js/audio.js';
   const resultsAwardsEl = document.getElementById('resultsAwards');
   const resultsListEl = document.getElementById('resultsList');
   const resultsLobbyBtnEl = document.getElementById('resultsLobbyBtn');
+const resultsRematchBtnEl = document.getElementById('resultsRematchBtn');
   const resultsNoteEl = document.getElementById('resultsNote');
 
   const TAU = Math.PI * 2;
@@ -1023,6 +1063,7 @@ import { snowAudio } from './js/audio.js';
   let uavRing = null;           // { flagId, x, y, r } ring around the nearest flag area
   let bank = 0;                 // ◆ Budget: earned from finds, spent in the tech tree, resets each round
   let score = 0;                // round score ★ (server-authoritative)
+  let bestMultRound = 0;        // peak effective points multiplier seen this round
   let shopOpen = false;
   let skinsOpen = false;
   let settingsOpen = false;
@@ -1032,10 +1073,9 @@ import { snowAudio } from './js/audio.js';
   let hubQuests = null;
   try {
     const rawQ = JSON.parse(localStorage.getItem('snowgame.quests') || 'null');
-    if (rawQ && typeof rawQ === 'object' && rawQ.stats) hubQuests = rawQ;
+    if (rawQ && typeof rawQ === 'object') hubQuests = rawQ;
   } catch (_) {}
-  if (!hubQuests) hubQuests = Quests.makeState();
-  hubQuests = Quests.ensureCycles(hubQuests, new Date());
+  hubQuests = Quests.ensureCycles(hubQuests || Quests.makeState(), new Date());
   hubQuests = Quests.activateStory(hubQuests);
   let passXp = Math.max(0, Number(hubQuests.passXp) || 0);
   let passTier = Quests.passTierFor(passXp);
@@ -1104,6 +1144,7 @@ import { snowAudio } from './js/audio.js';
   }
   function saveSkins() { saveInventory(); }
   (function loadInventory() {
+    // Each key parses in isolation so one corrupt/legacy value cannot wipe the rest.
     try {
       const raw = JSON.parse(localStorage.getItem('snowgame.inv') || 'null');
       if (raw && typeof raw === 'object') {
@@ -1114,8 +1155,12 @@ import { snowAudio } from './js/audio.js';
         }
         if (Array.isArray(raw.skin)) for (const id of raw.skin) if (Cosmetics.itemByRef('skin', id)) skinsOwned.add(id);
       }
+    } catch (_) {}
+    try {
       const legacy = JSON.parse(localStorage.getItem('snowgame.skins') || '[]');
       if (Array.isArray(legacy)) for (const id of legacy) if (Cosmetics.itemByRef('skin', id)) skinsOwned.add(id);
+    } catch (_) {}
+    try {
       const savedLoadout = JSON.parse(localStorage.getItem('snowgame.loadout') || 'null');
       if (savedLoadout && typeof savedLoadout === 'object') {
         for (const kind of Object.keys(loadout)) {
@@ -1124,10 +1169,12 @@ import { snowAudio } from './js/audio.js';
           else if (typeof id === 'string' && ownsItem(kind, id)) loadout[kind] = id;
         }
       }
+    } catch (_) {}
+    try {
       const cs = localStorage.getItem('snowgame.skin');
       if (cs && ownsItem('skin', cs)) loadout.skin = cs;
-      if (loadout.skin) currentSkin = loadout.skin;
     } catch (_) {}
+    if (loadout.skin) currentSkin = loadout.skin;
   })();
 
   // crates: one personal crate at a time, tucked under the snow near the
@@ -1210,6 +1257,7 @@ import { snowAudio } from './js/audio.js';
   let lateJoin = true;         // host toggle: allow joining a running round
   let catchup = false;         // host toggle: late joiners get 20% of the leader's score (off by default)
   let roomVotes = [];          // [{ seconds, count }] lobby duration votes
+let myDurationVote = 0;      // seconds this client voted for in the current lobby
   let players = new Map();     // id -> { id, name, color, skin, score, streak, finds, golden, bestStreak, plowed }
   let sessionId = 0;
   let startedAt = 0;
@@ -2150,7 +2198,7 @@ import { snowAudio } from './js/audio.js';
       }
       shopListEl.innerHTML = html;
       const hint = document.getElementById('techHint');
-      if (hint) hint.textContent = 'area ×' + fxDerived.areaMult.toFixed(2) + ' · shovel speed ×' + fxDerived.speedMult.toFixed(2) + ' · lantern +' + fxDerived.lanternBonus + 'px · pass tier ' + passTier + ' · tech persists in Free Play · euros (Forge discount applies)';
+      if (hint) hint.textContent = 'area ×' + fxDerived.areaMult.toFixed(2) + ' · speed ×' + fxDerived.speedMult.toFixed(2) + ' · lantern +' + fxDerived.lanternBonus + 'px · Fortune +' + Math.round((hubFortuneMult() - 1) * 100) + '% payouts · pass tier ' + passTier + ' · tech persists in Free Play · euros (Forge discount, deep tiers 20% off)';
       renderTechCard();
       return;
     }
@@ -2321,7 +2369,7 @@ import { snowAudio } from './js/audio.js';
   }
 
   function setSkins(open) {
-    if (open && (plower || (!hub_running && (roomStatus !== 'running' || !myId)))) return;
+    if (open && plower) return; // wardrobe works in the lobby, hub, and during rounds
     skinsOpen = open;
     skinsEl.hidden = !open;
     if (open) {
@@ -2443,7 +2491,7 @@ import { snowAudio } from './js/audio.js';
     if (isNew) {
       const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
       addFloater(crate.x, crate.y - 60, item.name + '!', rar.color || '#ffd75e');
-      showToast('crate opened! new ' + roll.kind + ': ' + item.name, 6);
+      showToast('crate opened! new ' + kindLabel(roll.kind) + ': ' + item.name, 6);
     } else {
       refund = Cosmetics.duplicateFrost(item.rarity);
       addFrost(refund);
@@ -2453,6 +2501,12 @@ import { snowAudio } from './js/audio.js';
     renderSkins();
     showCrateSpin({ kind: roll.kind, id: roll.id, rarity: item.rarity, name: item.name, desc: item.desc || '', isNew, frost: refund });
   }
+
+  const KIND_LABELS = {
+    skin: 'shovel skin', trail: 'trail', topper: 'topper', bladeGlow: 'blade glow',
+    lanternGlow: 'lantern glow', nameColor: 'name colour', title: 'title', boostColor: 'boost theme',
+  };
+  function kindLabel(kind) { return KIND_LABELS[kind] || String(kind || 'cosmetic'); }
 
   // crate spin overlay: cycles the reel then reveals the item / Frost refund
   let crateSpinTimer = null;
@@ -2479,7 +2533,7 @@ import { snowAudio } from './js/audio.js';
         crateReelEl.className = 'crate-reel';
         crateReelEl.innerHTML = '<span class="' + roll.rarity + '">' + escHtml(roll.name) + '</span>';
         if (roll.isNew) {
-          crateResultEl.innerHTML = 'new ' + escHtml(roll.kind) + ' unlocked!<small>' + escHtml(roll.desc) + '</small>';
+          crateResultEl.innerHTML = 'new ' + escHtml(kindLabel(roll.kind)) + ' unlocked!<small>' + escHtml(roll.desc) + '</small>';
           crateNoteEl.textContent = 'added to your wardrobe';
           snowAudio.play('fanfare', { volume: 0.7 });
         } else {
@@ -2497,7 +2551,10 @@ import { snowAudio } from './js/audio.js';
 
   // ✦ Frost: cosmetic-only currency (persisted locally)
   let frost = 0;
-  try { frost = Math.max(0, Number(localStorage.getItem('snowgame.frost')) || 0); } catch (_) {}
+  try {
+    const f = Number(localStorage.getItem('snowgame.frost'));
+    frost = Number.isFinite(f) && f > 0 ? Math.floor(f) : 0;
+  } catch (_) {}
   function saveFrost() { try { localStorage.setItem('snowgame.frost', String(frost)); } catch (_) {} }
   function addFrost(n) { frost = Math.max(0, frost + Math.round(Number(n) || 0)); saveFrost(); }
 
@@ -4268,8 +4325,10 @@ import { snowAudio } from './js/audio.js';
   let ledgerOpen = false, hubMapOpen = false, fredOpen = false;
   let hubEventQueue = [], hubEventRunning = false;
   let hubSeenBiomes = {};
+  let hubLastHintHtml = '';
   let hubNet = null;             // HubNet client for shared village presence
   let hubNetStatus = 'local';    // local | connecting | online | reconnecting | closed
+  let hubNetError = '';          // last fatal hub error (e.g. full) for the HUD pill
   let hubRemotes = new Map();    // id -> remote player + smoothed rx/ry
   let hubStateTick = 0;
 
@@ -4311,45 +4370,83 @@ import { snowAudio } from './js/audio.js';
   // ── Hub persistence ────────────────────────────────────────────────────────
 
   // Fields the client keeps on the save beyond Hub.newHubSave()'s base shape.
-  const HUB_SAVE_EXTRA = ['clock', 'metFred', 'fredRevealed'];
+  const HUB_SAVE_EXTRA = ['clock', 'metFred', 'fredRevealed', 'fredTeaser', 'crateReadyAt'];
 
   function loadHubSave() {
     const base = Hub.newHubSave();
+    let raw = null;
     try {
-      const raw = JSON.parse(localStorage.getItem('snowgame.hub') || 'null');
+      raw = JSON.parse(localStorage.getItem('snowgame.hub') || 'null');
       if (raw && typeof raw === 'object') {
         for (const k of Object.keys(base)) if (raw[k] !== undefined) base[k] = raw[k];
         for (const k of HUB_SAVE_EXTRA) if (raw[k] !== undefined) base[k] = raw[k];
+        if (raw.sledsOwned !== undefined) base.sledsOwned = raw.sledsOwned;
       }
     } catch (_) {}
-    base.metFred = !!base.metFred;
-    base.clock = Number.isFinite(Number(base.clock)) ? Number(base.clock) : 0;
-    base.euros = Math.max(0, Number(base.euros) || 0);
-    base.travelTier = clamp(Math.round(Number(base.travelTier) || 0), 0, Village.TRAVEL_TIERS.length);
-    base.snowmobileLevel = clamp(Math.round(Number(base.snowmobileLevel) || 0), 0, 5);
-    base.techOwned = Array.isArray(base.techOwned) ? base.techOwned.filter((id) => Tech.nodeById(id)) : [];
-    base.buildings = base.buildings && typeof base.buildings === 'object' ? base.buildings : {};
-    base.monumentsSeen = base.monumentsSeen && typeof base.monumentsSeen === 'object' ? base.monumentsSeen : {};
-    base.hiddenFound = Array.isArray(base.hiddenFound) ? base.hiddenFound : [];
-    base.sledId = typeof base.sledId === 'string' ? base.sledId : null;
-    base.skis = !!base.skis;
-    base.snowmobile = !!base.snowmobile;
+    const int = (v, lo, hi) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? clamp(Math.round(n), lo, hi) : lo;
+    };
     base.metFred = !!base.metFred;
     base.fredRevealed = !!base.fredRevealed;
+    base.fredTeaser = !!base.fredTeaser;
+    base.skis = !!base.skis;
+    base.snowmobile = !!base.snowmobile;
+    base.snowmobileEquipped = base.snowmobile
+      ? (raw && raw.snowmobileEquipped === undefined ? true : base.snowmobileEquipped !== false)
+      : false;
+    base.crateReadyAt = Number.isFinite(Number(base.crateReadyAt)) && Number(base.crateReadyAt) > 0 ? Number(base.crateReadyAt) : 0;
+    base.euros = Number.isFinite(Number(base.euros)) ? clamp(Math.round(Number(base.euros)), 0, 1e12) : 0;
+    base.travelTier = int(base.travelTier, 0, Village.TRAVEL_TIERS.length);
+    base.snowmobileLevel = int(base.snowmobileLevel, 0, 5);
+    base.techOwned = Array.isArray(base.techOwned) ? [...new Set(base.techOwned.filter((id) => Tech.nodeById(id)))] : [];
+    const rawBuildings = base.buildings && typeof base.buildings === 'object' && !Array.isArray(base.buildings) ? base.buildings : {};
+    base.buildings = {};
+    for (const b of Village.BUILDINGS) {
+      const st = rawBuildings[b.id];
+      if (!st || typeof st !== 'object') continue;
+      const startedAt = Number(st.startedAt), doneAt = Number(st.doneAt);
+      if (!Number.isFinite(startedAt) || !Number.isFinite(doneAt) || doneAt < startedAt) continue;
+      base.buildings[b.id] = { startedAt, doneAt, ...(st.seenDone ? { seenDone: true } : {}) };
+    }
+    const rawMon = base.monumentsSeen && typeof base.monumentsSeen === 'object' && !Array.isArray(base.monumentsSeen) ? base.monumentsSeen : {};
+    base.monumentsSeen = {};
+    for (const m of Village.MONUMENTS) if (rawMon[m.id]) base.monumentsSeen[m.id] = 1;
+    const spotIds = new Set(Village.HIDDEN_SPOTS.map((s) => s.id));
+    base.hiddenFound = Array.isArray(base.hiddenFound)
+      ? [...new Set(base.hiddenFound.filter((id) => typeof id === 'string' && spotIds.has(id)))]
+      : [];
+    const sledIds = new Set(Village.VEHICLES.sleds.map((s) => s.id));
+    base.sledId = typeof base.sledId === 'string' && sledIds.has(base.sledId) ? base.sledId : null;
+    const ownedSleds = Array.isArray(base.sledsOwned) ? base.sledsOwned.filter((id) => typeof id === 'string' && sledIds.has(id)) : [];
+    if (base.sledId && !ownedSleds.includes(base.sledId)) ownedSleds.push(base.sledId);
+    base.sledsOwned = [...new Set(ownedSleds)];
+    if (base.sledId && !base.sledsOwned.includes(base.sledId)) base.sledId = null;
+    for (const k of ['notesFound', 'coinsFound', 'flagsDug', 'cratesOpened', 'playSeconds']) base[k] = int(base[k], 0, 1e9);
     base.x = Number.isFinite(Number(base.x)) ? clamp(Number(base.x), 60, Village.HUB_W - 60) : Hub.HUB_SPAWN.x;
     base.y = Number.isFinite(Number(base.y)) ? clamp(Number(base.y), 60, Village.HUB_H - 60) : Hub.HUB_SPAWN.y;
-    base.clock = Number.isFinite(Number(base.clock)) ? Number(base.clock) : 0;
+    base.clock = Number.isFinite(Number(base.clock)) && Number(base.clock) > 0 ? Number(base.clock) : 0;
+    const rawDaily = base.daily && typeof base.daily === 'object' && !Array.isArray(base.daily) ? base.daily : null;
+    base.daily = {
+      key: rawDaily && typeof rawDaily.key === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawDaily.key) ? rawDaily.key : '',
+      euros: int(rawDaily && rawDaily.euros, 0, 1e12),
+      flags: int(rawDaily && rawDaily.flags, 0, 1e9),
+      quests: int(rawDaily && rawDaily.quests, 0, 1e9),
+    };
+    base.fog = typeof base.fog === 'string' ? base.fog : '';
     return base;
   }
 
   function saveHub() {
-    if (!hubSave || !hub_running) return;
+    if (!hubSave) return;
     try {
-      hubSave.fog = Hub.serializeFog(hubFog);
-      hubSave.clock = hubClock;
-      hubSave.x = Math.round(shovel.x);
-      hubSave.y = Math.round(shovel.y);
-      hubSave.techOwned = [...techOwned];
+      if (hub_running) {
+        hubSave.fog = Hub.serializeFog(hubFog);
+        hubSave.clock = hubClock;
+        hubSave.x = Math.round(shovel.x);
+        hubSave.y = Math.round(shovel.y);
+        hubSave.techOwned = [...techOwned];
+      }
       localStorage.setItem('snowgame.hub', JSON.stringify(hubSave));
     } catch (_) {}
   }
@@ -4383,7 +4480,7 @@ import { snowAudio } from './js/audio.js';
     if (!hubSave) return;
     if (hubSkisUnlocked()) hubSave.skis = true;
     if (hubHasQuest(Village.FRED.revealQuest) || hubHasQuest('s3_6') || hubHasQuest('s4_3')) hubSave.fredRevealed = true;
-    if (hubHasQuest('s4_3') && !hubSave.snowmobile) hubSave.snowmobile = true;
+    if (hubHasQuest('s4_3') && !hubSave.snowmobile) { hubSave.snowmobile = true; hubSave.snowmobileEquipped = true; }
   }
 
   function statNum(stats, stat) {
@@ -4423,9 +4520,22 @@ import { snowAudio } from './js/audio.js';
 
   function EVENTS_EUROS(n) { return Quests.EVENTS.eurosEarned(n); }
 
+  // Village perks + Fortune tech scale Free Play payouts:
+  //   euroMult / nightMult (night only) / frostMult, plus 3% per Fortune level.
+  function hubFortuneMult() { return 1 + 0.03 * (Number(fxDerived.effLevel) || 0); }
+  function hubNightMult() { return hubCycle && hubCycle.id === 'night' ? (Number(hubPerksCache.nightMult) || 1) : 1; }
+  function hubEuroGain(base) {
+    return Math.max(1, Math.round(Number(base) * (Number(hubPerksCache.euroMult) || 1) * hubNightMult() * hubFortuneMult()));
+  }
+  function hubFrostGain(base) {
+    const n = Math.round(Number(base) * (Number(hubPerksCache.frostMult) || 1) * hubFortuneMult());
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+
   // Fire an event into the quest ledger, resolve completions, grant rewards.
   function hubEvent(ev) {
     if (!ev || !hubQuests) return;
+    if (!hubSave) hubSave = loadHubSave(); // quests also progress in Standard rounds
     hubEventQueue.push(ev);
     if (hubEventRunning) return;
     hubEventRunning = true;
@@ -4437,15 +4547,18 @@ import { snowAudio } from './js/audio.js';
       for (const d of res.discovered) {
         const hq = Quests.HIDDEN_QUESTS.find((h) => h.id === d);
         if (hq) {
-          hubShowBanner('hidden quest discovered — ' + hq.title, hq.hint || hq.goal.label, 4);
+          if (hub_running) hubShowBanner('hidden quest discovered — ' + hq.title, hq.hint || hq.goal.label, 4);
+          else showToast('hidden quest discovered — ' + hq.title + ': ' + (hq.hint || hq.goal.label), 4.5);
           snowAudio.play('bell', { volume: 0.5 });
         }
       }
       for (const c of res.completed) {
         const meta = findQuestDef(c.scope, c.id);
-        hubShowBanner('quest complete — ' + (meta ? meta.title : c.id), rewardSummary(c.rewards), 4.5);
+        const title = 'quest complete — ' + (meta ? meta.title : c.id);
+        if (hub_running) hubShowBanner(title, rewardSummary(c.rewards), 4.5);
+        else showToast(title + ' · ' + rewardSummary(c.rewards), 4.5);
         snowAudio.play('fanfare', { volume: 0.55 });
-        if (c.scope === 'daily' || c.scope === 'weekly') Hub.recordDaily(hubSave, 'quests', 1);
+        Hub.recordDaily(hubSave, 'quests', 1);
         grantReward(c.rewards);
         if (c.scope === 'hidden') {
           const hid = Number(hubQuests.stats.hiddenQuestsDone) || 0;
@@ -4458,7 +4571,7 @@ import { snowAudio } from './js/audio.js';
     syncPass();
     saveQuests();
     if (ledgerOpen) renderLedger();
-    updateHubTop();
+    if (hub_running) updateHubTop();
     hubHudTick = 0;
     saveHub();
   }
@@ -4471,8 +4584,16 @@ import { snowAudio } from './js/audio.js';
       if (!quiet) addFloater(shovel.x, shovel.y - 70, '+' + rw.frost + ' ✦', '#c08bff');
     }
     if (rw.xp) hubQuests = Quests.addPassXp(hubQuests, rw.xp);
-    if (rw.title && Cosmetics.itemByRef('title', rw.title) && grantItem('title', rw.title)) {
-      if (!quiet) showToast('title earned: ' + Cosmetics.itemByRef('title', rw.title).name + ' — equip it in the wardrobe', 4);
+    if (rw.title && Cosmetics.itemByRef('title', rw.title)) {
+      const titleItem = Cosmetics.itemByRef('title', rw.title);
+      const titleName = titleItem.name;
+      if (grantItem('title', rw.title)) {
+        if (!quiet) showToast('title earned: ' + titleName + ' — equip it in the wardrobe', 4);
+      } else {
+        const bonus = Cosmetics.duplicateFrost(titleItem.rarity || 'rare');
+        addFrost(bonus);
+        if (!quiet) showToast('title already owned: ' + titleName + ' → +' + bonus + ' ✦', 3.5);
+      }
     }
     if (rw.cosmetic) grantCosmeticRef(rw.cosmetic, quiet);
     if (rw.boostColor && Cosmetics.BOOST_COLORS.some((b) => b.id === rw.boostColor)) {
@@ -4480,16 +4601,25 @@ import { snowAudio } from './js/audio.js';
     }
     if (rw.techTier) {
       // ◆ budget only exists in Standard rounds; in Free Play it converts to euros
-      hubSave.euros = (Number(hubSave.euros) || 0) + Math.round(rw.techTier * 5);
+      hubAddEuros(Math.round(Number(rw.techTier) * 5), 'reward');
     }
-    if (rw.unlock) hubApplyUnlock(rw.unlock);
+    if (rw.unlock) {
+      const note = hubApplyUnlock(rw.unlock);
+      if (note && !quiet) showToast(note, 4);
+    }
   }
 
-  // Try to grant a quest/pass cosmetic ref against the catalog; unknown refs pay Frost instead.
+  // Try to grant a quest/pass cosmetic ref against the catalog; owned/unknown refs pay Frost instead.
   function grantCosmeticRef(ref, quiet) {
     if (!ref) return;
     const s = String(ref);
     for (const { kind, id, item } of Cosmetics.cosmeticRefCandidates(s)) {
+      if (ownsItem(kind, id)) {
+        const bonus = Cosmetics.duplicateFrost(item.rarity);
+        addFrost(bonus);
+        if (!quiet) showToast('duplicate ' + item.name + ' → +' + bonus + ' ✦', 3.5);
+        return;
+      }
       if (grantItem(kind, id)) {
         if (!quiet) showToast('cosmetic unlocked — ' + (item && item.name ? item.name : kind + ': ' + id.replace(/_/g, ' ')), 4);
         return;
@@ -4497,22 +4627,62 @@ import { snowAudio } from './js/audio.js';
     }
     const bonus = Cosmetics.duplicateFrost('rare');
     addFrost(bonus);
-    if (!quiet) showToast(s.replace(/_/g, ' ') + ' is not on the rack yet → +' + bonus + ' ✦', 4);
+    if (!quiet) showToast(s.replace(/_/g, ' ') + ' is not in the catalog yet → +' + bonus + ' ✦', 4);
   }
 
+  const UNLOCK_LABELS = {
+    skis: 'cross-country skis',
+    snowmobile: 'old snowmobile',
+    shovel_tier_2: 'free Wider Blade workshop upgrade',
+    snowmobile_teaser: 'a hint about Fred’s big news',
+    uncle_fred_reveal: 'Uncle Fred’s shed on the map',
+    uncle_fred_reveal_full: 'Uncle Fred’s cellar location',
+  };
+
+  function unlockLabel(token) {
+    const t = String(token || '');
+    if (UNLOCK_LABELS[t]) return UNLOCK_LABELS[t];
+    if (UNLOCK_SKINS[t]) return 'shovel skin: ' + UNLOCK_SKINS[t];
+    return t.replace(/_/g, ' ');
+  }
+
+  // Returns a toast message when the unlock has visible feedback, else ''.
   function hubApplyUnlock(token) {
     const t = String(token || '');
     if (t === 'skis') {
       if (!hubSave.skis) { hubSave.skis = true; hubEvent(Quests.EVENTS.vehicleOwned('skis')); }
-    } else if (t === 'snowmobile') {
+      return 'skis unlocked — take the blue trails for a 1.9× glide';
+    }
+    if (t === 'snowmobile') {
       hubSave.fredRevealed = true;
-      if (!hubSave.snowmobile) { hubSave.snowmobile = true; hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile')); }
-    } else if (t === 'uncle_fred_reveal' || t === 'uncle_fred_reveal_full') {
+      if (!hubSave.snowmobile) { hubSave.snowmobile = true; hubSave.snowmobileEquipped = true; hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile')); }
+      return 'old snowmobile unlocked — ×2.4 anywhere, tune it at Uncle Fred’s';
+    }
+    if (t === 'uncle_fred_reveal' || t === 'uncle_fred_reveal_full') {
       hubSave.fredRevealed = true;
+      return '';
+    }
+    if (t === 'shovel_tier_2') {
+      const node = Tech.nodeById('shovel_wider');
+      if (node && !techOwned.includes('shovel_wider')) {
+        techOwned = [...techOwned, 'shovel_wider'];
+        if (hubSave) hubSave.techOwned = [...techOwned];
+        if (hub_running) applyUpgrades();
+        return 'free workshop upgrade — Wider Blade (from Fred’s first venture)';
+      }
+      return '';
+    }
+    if (t === 'snowmobile_teaser') {
+      if (hubSave && !hubSave.fredTeaser) {
+        hubSave.fredTeaser = true;
+        return 'Fred has big news coming — his shed is out in the tundra';
+      }
+      return '';
     }
     if (UNLOCK_SKINS[t] && grantItem('skin', UNLOCK_SKINS[t])) {
-      showToast('shovel skin unlocked — ' + UNLOCK_SKINS[t] + ' (equip in the wardrobe)', 4.5);
+      return 'shovel skin unlocked — ' + UNLOCK_SKINS[t] + ' (equip in the wardrobe)';
     }
+    return '';
   }
 
   function rewardSummary(rw) {
@@ -4525,10 +4695,16 @@ import { snowAudio } from './js/audio.js';
       const tt = Cosmetics.itemByRef('title', rw.title);
       parts.push('title: ' + (tt ? tt.name : rw.title));
     }
-    if (rw.boostColor) parts.push('boost: ' + rw.boostColor);
-    if (rw.cosmetic) parts.push('cosmetic: ' + String(rw.cosmetic).replace(/_/g, ' '));
-    if (rw.techTier) parts.push('+' + rw.techTier + ' ◆');
-    if (rw.unlock) parts.push(String(rw.unlock).replace(/_/g, ' '));
+    if (rw.boostColor) {
+      const boost = Cosmetics.BOOST_COLORS.find((b) => b.id === rw.boostColor);
+      parts.push('boost theme: ' + (boost ? boost.name : rw.boostColor));
+    }
+    if (rw.cosmetic) {
+      const cands = Cosmetics.cosmeticRefCandidates(rw.cosmetic);
+      parts.push('cosmetic: ' + (cands.length ? cands[0].item.name : String(rw.cosmetic).replace(/_/g, ' ')));
+    }
+    if (rw.techTier) parts.push('+' + rw.techTier + ' ◆ (€' + fmtNum(rw.techTier * 5) + ' in Free Play)');
+    if (rw.unlock) parts.push(unlockLabel(rw.unlock));
     return parts.join(' · ');
   }
 
@@ -4551,6 +4727,9 @@ import { snowAudio } from './js/audio.js';
       const y = clamp(b.cy + Math.sin(a) * b.ry * rr, 60, Village.HUB_H - 60);
       if (minDistFromShovel > 0 && shovel && Math.hypot(x - shovel.x, y - shovel.y) < minDistFromShovel) continue;
       if (Village.BUILDINGS.some((bb) => Math.abs(x - bb.x) < bb.w / 2 + 26 && Math.abs(y - bb.y) < bb.h / 2 + 26)) continue;
+      if (Village.MONUMENTS.some((mm) => Math.hypot(x - mm.x, y - mm.y) < mm.r + 22)) continue;
+      if (Village.HIDDEN_SPOTS.some((s) => Math.hypot(x - s.x, y - s.y) < 48)) continue;
+      if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 160) continue;
       return { x, y, biome: b.id };
     }
     return { x: 8000 + rnd(-1200, 1200), y: 5000 + rnd(-900, 900), biome: 'village' };
@@ -4591,7 +4770,8 @@ import { snowAudio } from './js/audio.js';
       }
     }
     crate = null;
-    nextCrateAt = time + 16;
+    const crateWait = hubSave && hubSave.crateReadyAt ? (hubSave.crateReadyAt - Date.now()) / 1000 : 0;
+    nextCrateAt = crateWait > 0.5 ? time + Math.min(120, crateWait) : time + 16;
     hubParticles = [];
     hubSeenBiomes = {};
     hubPlowCd = 0;
@@ -4618,8 +4798,10 @@ import { snowAudio } from './js/audio.js';
     if (!hubQuests) return 0;
     let n = 0;
     const xp = Number(hubQuests.passXp) || 0;
-    for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !hubQuests.passClaimed.includes(t.tier)) n++;
-    for (const m of Quests.MILESTONES) if (!hubQuests.claimedMilestones.includes(m.id) && statNum(hubQuests.stats, m.stat) >= m.target) n++;
+    const passClaimed = Array.isArray(hubQuests.passClaimed) ? hubQuests.passClaimed : [];
+    const claimedMilestones = Array.isArray(hubQuests.claimedMilestones) ? hubQuests.claimedMilestones : [];
+    for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !passClaimed.includes(t.tier)) n++;
+    for (const m of Quests.MILESTONES) if (!claimedMilestones.includes(m.id) && statNum(hubQuests.stats, m.stat) >= m.target) n++;
     return n;
   }
 
@@ -4669,7 +4851,7 @@ import { snowAudio } from './js/audio.js';
     }
     if (isJoin) {
       r.name = String(p.name || 'Shoveler').slice(0, 20);
-      r.color = typeof p.color === 'string' ? p.color : '#ffd75e';
+      r.color = Rules.PLAYER_COLORS.includes(p.color) ? p.color : '#ffd75e';
       r.skin = typeof p.skin === 'string' ? p.skin : 'classic';
       r.look = p.look && typeof p.look === 'object' ? { ...p.look } : null;
       r.x = px; r.y = py;
@@ -4716,6 +4898,13 @@ import { snowAudio } from './js/audio.js';
         }
         break;
       }
+      case 'error':
+        // HubNet marks server rejections (e.g. full) fatal and closes; the HUD
+        // drops to solo and explains why instead of retrying forever.
+        hubNetError = String(msg.code || 'error');
+        if (hubNetError === 'full') showToast('village is full — playing solo', 4);
+        updateHubOnlineLabel();
+        break;
       default:
         break;
     }
@@ -4727,14 +4916,19 @@ import { snowAudio } from './js/audio.js';
     el.classList.toggle('online', hubNetStatus === 'online');
     if (hubNetStatus === 'online' && hubNet && hubNet.id) {
       const n = Math.max(1, Number(hubNet.online) || 1);
-      el.textContent = 'village ' + n + ' online' + (hubNet.room > 1 ? ' · room ' + hubNet.room : '');
+      const total = Math.max(n, Number(hubNet.total) || n);
+      el.textContent = total > n
+        ? 'village ' + total + ' online · room ' + hubNet.room + ' (' + n + ' here)'
+        : 'village ' + n + ' online' + (hubNet.room > 1 ? ' · room ' + hubNet.room : '');
       el.title = 'Shared village room (up to ' + (hubNet.cap || HUB_ROOM_CAP) + ' players; overflow rooms open automatically)';
     } else if (hubNetStatus === 'connecting' || hubNetStatus === 'reconnecting') {
       el.textContent = hubNetStatus === 'connecting' ? 'connecting…' : 'reconnecting…';
       el.title = 'Looking for the village server';
     } else {
       el.textContent = 'solo';
-      el.title = 'Local-first solo village — no village server reachable';
+      el.title = hubNetError
+        ? 'Village server unavailable (' + hubNetError + ') — playing solo'
+        : 'Local-first solo village — no village server reachable';
     }
   }
 
@@ -4743,12 +4937,14 @@ import { snowAudio } from './js/audio.js';
     hubRemotes.clear();
     const url = resolveHubUrl();
     hubStateTick = 0;
+    hubNetError = '';
     hubNet = new HubNet({
       url,
       profile: hubProfile,
       onMessage: hubNetMessage,
-      onStatus: (status) => {
+      onStatus: (status, info) => {
         hubNetStatus = status;
+        if (status === 'closed' && info && info.error) hubNetError = String(info.error);
         if (status === 'local' || status === 'closed' || status === 'reconnecting') hubRemotes.clear();
         updateHubOnlineLabel();
       },
@@ -4764,6 +4960,7 @@ import { snowAudio } from './js/audio.js';
     hubRemotes.clear();
     if (old) { try { old.close(); } catch (_) {} }
     hubNetStatus = 'local';
+    hubNetError = '';
     updateHubOnlineLabel();
   }
 
@@ -4807,6 +5004,7 @@ import { snowAudio } from './js/audio.js';
         if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 180) continue;
         if (Village.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + r + 40 && Math.abs(y - b.y) < b.h / 2 + r + 40)) continue;
         if (Village.MONUMENTS.some((m) => Math.hypot(x - m.x, y - m.y) < m.r + r + 30)) continue;
+        if (Village.HIDDEN_SPOTS.some((s) => Math.hypot(x - s.x, y - s.y) < r + 70)) continue;
         const ex = r * (0.7 + rng() * 0.8), ey = r * (0.4 + rng() * 0.5);
         Hub.clearCapsule(hubSnow, x - ex, y, x + ex, y, ey);
       }
@@ -4871,6 +5069,18 @@ import { snowAudio } from './js/audio.js';
 
   // ── Hub interactions ───────────────────────────────────────────────────────
 
+  // Send a village emote; only show the local bubble when the network accepted it
+  // (or when playing local-first solo with no village server).
+  function hubSendEmote(key) {
+    const em = Cosmetics.EMOTES.find((x) => x.key === String(key));
+    if (!em) return false;
+    const sent = hubNet ? hubNet.sendEmote(em.key) : false;
+    if (hubNet && hubNet.connected && !sent) return false;
+    ownEmote = { text: em.text, until: time + 3.2 };
+    snowAudio.play('bell', { volume: 0.3, rate: 1.35, throttleMs: 200 });
+    return true;
+  }
+
   function hubNearbyInfo() {
     if (!hub_running || !hubSave) return null;
     const px = shovel.x, py = shovel.y;
@@ -4886,15 +5096,110 @@ import { snowAudio } from './js/audio.js';
       const state = !st ? 'broken' : now >= st.doneAt ? 'done' : 'building';
       return { type: 'building', b: best, state, progress: Hub.buildingProgress(hubSave, best.id, now) };
     }
+    for (const m of Village.MONUMENTS) {
+      if (Math.hypot(px - m.x, py - m.y) <= m.r * 0.72 + 96) return { type: 'monument', m };
+    }
     return null;
   }
 
+  // Village life: little repeatable interactions at landmarks that feed the
+  // Caretaker's Ledger stats (poutines, taffy, tourtière, selfies, hockey…).
+  let hubActivityAt = -10;
+  const HUB_BUILDING_ACTIVITIES = {
+    boulangerie: {
+      prompt: 'buy a slice of tourtière · Baker',
+      run(b) {
+        hubEvent(Quests.EVENTS.npcMet('baker'));
+        hubEvent(Quests.EVENTS.tourtiereSlice(1));
+        addFloater(b.x, b.y - 70, 'tourtière slice! +1', '#ffe9a8');
+        showToast('The Baker hands you a warm slice — “for the picketers, mon ami.”', 2.6);
+      },
+    },
+    clocktower: {
+      prompt: 'chat with the Mayor',
+      run(b) {
+        hubEvent(Quests.EVENTS.npcMet('mayor'));
+        hubEvent(Quests.EVENTS.questTag('bilingual_sign'));
+        addFloater(b.x, b.y - 80, 'bilingual sign sorted!', '#ffe9a8');
+        showToast('The Mayor buttonholes you about snowplow contracts and the new bilingual sign.', 2.8);
+      },
+    },
+  };
+  const HUB_MONUMENT_ACTIVITIES = {
+    poutine_bowl: {
+      prompt: 'eat a poutine with Quam',
+      run(m) {
+        hubEvent(Quests.EVENTS.npcMet('quam'));
+        hubEvent(Quests.EVENTS.poutineEaten(1));
+        addFloater(m.x, m.y - 50, 'poutine! +1', '#ffe08a');
+        showToast('Quam slides you a poutine — squeaky curds, “quality control”.', 2.2);
+      },
+    },
+    taffy_fountain: {
+      prompt: 'roll a maple taffy on the snow',
+      run(m) {
+        hubEvent(Quests.EVENTS.taffyRolled(1));
+        addFloater(m.x, m.y - 50, 'maple taffy! +1', '#ffd9a0');
+        showToast('You roll a strip of maple taffy on the fresh snow.', 2.2);
+      },
+    },
+    bonhomme: {
+      prompt: 'take a selfie with Bonhomme',
+      run(m) {
+        hubEvent(Quests.EVENTS.npcMet('bonhomme'));
+        hubEvent(Quests.EVENTS.selfieTaken(1));
+        addFloater(m.x, m.y - 50, 'selfie with Bonhomme! +1', '#bfe9ff');
+        snowAudio.play('bell', { volume: 0.45, throttleMs: 150 });
+        showToast('Bonhomme does not blink. He suggests the left side.', 2.4);
+      },
+    },
+    hockey_stick: {
+      prompt: 'take a shot at pond hockey',
+      run(m) {
+        hubEvent(Quests.EVENTS.hockeyGoal(1));
+        addFloater(m.x, m.y - 50, 'goal! +1', '#bfe9ff');
+        showToast('Top shelf on the frozen pond — Bonhomme the referee nods once.', 2.2);
+      },
+    },
+    syrup_cauldron: {
+      prompt: 'sit in on the Maple Cartel meeting',
+      run(m) {
+        hubEvent(Quests.EVENTS.questTag('cartel_meeting'));
+        addFloater(m.x, m.y - 50, 'cartel meeting attended', '#ffe9a8');
+        showToast('Six barrels in, seven out. You say “I’ll allow it” and write down what happens next.', 2.8);
+      },
+    },
+    quarry_crane: {
+      prompt: 'ride out a Hydro outage',
+      run(m) {
+        hubEvent(Quests.EVENTS.hydroOutage(1));
+        addFloater(m.x, m.y - 50, 'Hydro outage survived +1', '#bfe9ff');
+        showToast('The lights flicker out over the quarry. Hydro says restoration is “soon”.', 2.6);
+      },
+    },
+    eternal_cone: {
+      prompt: 'put up the bilingual village sign',
+      run(m) {
+        hubEvent(Quests.EVENTS.questTag('bilingual_sign'));
+        addFloater(m.x, m.y - 50, 'bilingual sign installed!', '#ffe9a8');
+        showToast('New sign up: STOP / ARRÊTEZ — and “SLOW” in neither.', 2.6);
+      },
+    },
+  };
+
   function hubPromptText(near) {
     if (near && near.type === 'fred') return '<b>E</b> — talk to Uncle Fred · emporium &amp; snowmobile upgrades';
+    if (near && near.type === 'monument') {
+      const act = HUB_MONUMENT_ACTIVITIES[near.m.id];
+      if (act) return '<b>E</b> — ' + escHtml(act.prompt) + ' · ' + escHtml(near.m.name);
+      return escHtml(near.m.name) + (near.m.note ? ' — ' + escHtml(near.m.note) : '');
+    }
     if (near && near.type === 'building') {
       const b = near.b;
+      const act = HUB_BUILDING_ACTIVITIES[b.id];
       if (near.state === 'broken') return '<b>E</b> — restore ' + escHtml(b.name) + ' · €' + fmtNum(b.cost) + ' · ' + escHtml(b.perk.name);
       if (near.state === 'building') return escHtml(b.name) + ' — workers restoring… ' + Math.round(near.progress * 100) + '%';
+      if (act) return '<b>E</b> — ' + escHtml(act.prompt) + ' ✓ ' + escHtml(b.perk.name);
       return escHtml(b.name) + ' ✓ ' + escHtml(b.perk.name) + ' — ' + escHtml(b.perk.desc);
     }
     return '';
@@ -4908,8 +5213,30 @@ import { snowAudio } from './js/audio.js';
       return;
     }
     if (near.type === 'fred') { openFred(); return; }
+    if (near.type === 'monument') {
+      const act = HUB_MONUMENT_ACTIVITIES[near.m.id];
+      if (!act) { showToast(near.m.name + ' — ' + near.m.desc, 4); return; }
+      if (time - hubActivityAt < 0.7) return;
+      hubActivityAt = time;
+      act.run(near.m);
+      snowAudio.play('found', { volume: 0.5, throttleMs: 100 });
+      hubSaveTick = 5; updateHubTop(); hubHudTick = 0;
+      return;
+    }
     const b = near.b;
-    if (near.state === 'done') { showToast(b.name + ' — ' + b.perk.name + ': ' + b.perk.desc, 4.5); return; }
+    if (near.state === 'done') {
+      const act = HUB_BUILDING_ACTIVITIES[b.id];
+      if (act) {
+        if (time - hubActivityAt < 0.7) return;
+        hubActivityAt = time;
+        act.run(b);
+        snowAudio.play('found', { volume: 0.5, throttleMs: 100 });
+        hubSaveTick = 5; updateHubTop(); hubHudTick = 0;
+        return;
+      }
+      showToast(b.name + ' — ' + b.perk.name + ': ' + b.perk.desc, 4.5);
+      return;
+    }
     if (near.state === 'building') { showToast(b.name + ' — the workers are on it (' + Math.round(near.progress * 100) + '%)', 2.5); return; }
     const res = Hub.startRestore(hubSave, b.id, Date.now());
     if (!res.ok) {
@@ -4928,7 +5255,7 @@ import { snowAudio } from './js/audio.js';
 
   function hubSweep() {
     if (!sweepOwned || sweepCooldown > 0 || inputLocked() || !hub_running) return false;
-    const sr = R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult;
+    const sr = R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult * (Number(hubPerksCache.sweepMult) || 1);
     const res = Hub.clearCapsule(hubSnow, shovel.x, shovel.y, shovel.x, shovel.y, sr);
     if (res.cells > 0) {
       for (let i = 0; i < 36 && puffs.length < 420; i++) {
@@ -4974,7 +5301,7 @@ import { snowAudio } from './js/audio.js';
       const dx = c.x - px, dy = c.y - py;
       if (dx * dx + dy * dy > reach2) continue;
       if (Hub.snowAt(hubSnow, c.x, c.y) > 0.42) continue;
-      const euros = Math.max(1, Math.round(c.value * (perks.euroMult || 1)));
+      const euros = hubEuroGain(c.value);
       hubAddEuros(euros, 'coin');
       addFloater(c.x, c.y - 26, '+€' + euros, '#ffe08a');
       snowAudio.play('coin', { volume: 0.65, throttleMs: 60, rate: rnd(0.95, 1.15) });
@@ -4991,7 +5318,7 @@ import { snowAudio } from './js/audio.js';
       if (Hub.snowAt(hubSnow, f.x, f.y) > 0.42) continue;
       hubSave.flagsDug = (Number(hubSave.flagsDug) || 0) + 1;
       Hub.recordDaily(hubSave, 'flags', 1);
-      const euros = Math.max(1, Math.round((f.bonus ? 42 : 14) * (perks.euroMult || 1)));
+      const euros = hubEuroGain(f.bonus ? 42 : 14);
       hubAddEuros(euros, 'flag');
       addFloater(f.x, f.y - 26, (f.bonus ? '★ golden flag ' : 'flag found ') + '+€' + euros, f.bonus ? '#ffd75e' : '#bfe9ff');
       addFlagFx(f.x, f.y, f.bonus);
@@ -5005,9 +5332,11 @@ import { snowAudio } from './js/audio.js';
   }
 
   function hubCoinCache(cache, x, y) {
-    addFrost(cache.frost);
-    hubAddEuros(cache.euros, 'cache');
-    hubShowBanner(cache.name + '!', '+' + fmtNum(cache.euros) + ' € · +' + cache.frost + ' ✦ · ' + cache.chanceText + ' — ' + cache.desc, 6);
+    const gain = hubFrostGain(cache.frost);
+    const euros = hubEuroGain(cache.euros);
+    addFrost(gain);
+    hubAddEuros(euros, 'cache');
+    hubShowBanner(cache.name + '!', '+' + fmtNum(euros) + ' € · +' + gain + ' ✦ · ' + cache.chanceText + ' — ' + cache.desc, 6);
     snowAudio.play('fanfare', { volume: 0.8 });
     hubBurst(x, y - 30, '#ffd75e', 26, 220);
     addFloater(x, y - 70, cache.name + '!', '#ffd75e');
@@ -5023,14 +5352,16 @@ import { snowAudio } from './js/audio.js';
       const qBiome = HUB_QUEST_BIOME[spot.biome] || spot.biome;
       if (spot.kind === 'note') {
         hubSave.notesFound = (Number(hubSave.notesFound) || 0) + 1;
-        hubAddEuros(24, 'note');
+        const euros = hubEuroGain(24);
+        hubAddEuros(euros, 'note');
         addFloater(spot.x, spot.y - 30, 'Caretaker note!', '#f4f9ff');
         hubShowBanner('Caretaker note found', 'a damp page for the Ledger — ' + (hubSave.notesFound) + ' found so far', 3.5);
         snowAudio.play('found', { volume: 0.6 });
         hubEvent(Quests.EVENTS.noteFound(NOTE_ALIAS[spot.id] || spot.id, qBiome));
       } else {
         hubSave.coinsFound = (Number(hubSave.coinsFound) || 0) + 1;
-        hubAddEuros(45, 'oddcoin');
+        const euros = hubEuroGain(45);
+        hubAddEuros(euros, 'oddcoin');
         addFloater(spot.x, spot.y - 30, 'odd coin!', '#ffe08a');
         hubShowBanner('Odd coin found', 'worth a pretty euro — ' + (hubSave.coinsFound) + ' dug up so far', 3.5);
         snowAudio.play('coin', { volume: 0.75 });
@@ -5109,17 +5440,33 @@ import { snowAudio } from './js/audio.js';
     }
   }
 
+  function hubCrateSpotFree(x, y) {
+    if (Village.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + 34 && Math.abs(y - b.y) < b.h / 2 + 34)) return false;
+    if (Village.MONUMENTS.some((m) => Math.hypot(x - m.x, y - m.y) < m.r + 20)) return false;
+    if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 150) return false;
+    return true;
+  }
+
   function spawnHubCrate() {
-    let x = shovel.x, y = shovel.y;
-    for (let tries = 0; tries < 30; tries++) {
+    let x = shovel.x + 260, y = shovel.y;
+    for (let tries = 0; tries < 40; tries++) {
       const a = rnd(0, TAU), d = rnd(240, 700);
-      x = clamp(shovel.x + Math.cos(a) * d, 80, Village.HUB_W - 80);
-      y = clamp(shovel.y + Math.sin(a) * d, 100, Village.HUB_H - 80);
+      const tx = clamp(shovel.x + Math.cos(a) * d, 80, Village.HUB_W - 80);
+      const ty = clamp(shovel.y + Math.sin(a) * d, 100, Village.HUB_H - 80);
+      if (!hubCrateSpotFree(tx, ty)) continue;
+      x = tx; y = ty;
       if (Math.hypot(x - shovel.x, y - shovel.y) > 220) break;
     }
     crate = { x, y, opening: -1, expiresAt: time + 95 };
     showToast('a crate is buried nearby — dig around to find it!', 6);
     snowAudio.play('bell', { volume: 0.32 });
+  }
+
+  function hubScheduleCrate(delay) {
+    if (!hubSave) return;
+    nextCrateAt = time + delay;
+    hubSave.crateReadyAt = Date.now() + Math.round(delay * 1000);
+    saveHub();
   }
 
   function openHubCrate() {
@@ -5139,10 +5486,10 @@ import { snowAudio } from './js/audio.js';
       if (isNew) {
         const rar = Cosmetics.RARITIES[item.rarity] || Cosmetics.RARITIES.common;
         addFloater(crate.x, crate.y - 60, item.name + '!', rar.color || '#ffd75e');
-        showToast('crate opened! new ' + roll.kind + ': ' + item.name, 6);
+        showToast('crate opened! new ' + kindLabel(roll.kind) + ': ' + item.name, 6);
         snowAudio.play('fanfare', { volume: 0.7 });
       } else {
-        refund = Cosmetics.duplicateFrost(item.rarity);
+        refund = hubFrostGain(Cosmetics.duplicateFrost(item.rarity));
         addFrost(refund);
         addFloater(crate.x, crate.y - 60, '+' + refund + ' ✦', '#c08bff');
         showToast('crate opened! duplicate → +' + refund + ' Frost ✦', 6);
@@ -5226,7 +5573,8 @@ import { snowAudio } from './js/audio.js';
       }
     } else if (hubUi.ledgerTab === 'hidden') {
       const found = hubQuests.hiddenFound || [];
-      html += '<div class="ledger-hint" style="margin:0 0 8px">' + found.length + '/' + Quests.HIDDEN_QUESTS.length + ' hidden quests found — dig out Caretaker notes &amp; odd coins, visit monuments, meet people, roam biomes</div>';
+      const monumentsSeen = MAP_STATS.has('monuments') ? Object.keys(stats.monuments || {}).length : 0;
+      html += '<div class="ledger-hint" style="margin:0 0 8px">' + found.length + '/' + Quests.HIDDEN_QUESTS.length + ' hidden quests found — notes ' + Math.min(Number(stats.notesFound) || 0, 48) + '/48 · odd coins ' + Math.min(Number(stats.coinsFound) || 0, 24) + '/24 · monuments ' + monumentsSeen + '/' + Village.MONUMENTS.length + ' · people ' + Object.keys(stats.npcs || {}).length + ' · dig notes &amp; coins, visit monuments, meet villagers, roam biomes</div>';
       for (const hq of Quests.HIDDEN_QUESTS) {
         if (!found.includes(hq.id)) continue;
         const done = hubQuests.hiddenDone.includes(hq.id);
@@ -5260,22 +5608,34 @@ import { snowAudio } from './js/audio.js';
       const span = next ? Math.max(1, next.xp - curXp) : 1;
       const pct = next ? Math.min(100, Math.round(((xp - curXp) / span) * 100)) : 100;
       let claimable = 0;
-      for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !hubQuests.passClaimed.includes(t.tier)) claimable++;
+      const readyNames = [];
+      for (const t of Quests.SNOW_PASS) if (t.xp <= xp && !hubQuests.passClaimed.includes(t.tier)) { claimable++; readyNames.push('tier ' + t.tier + ' · ' + t.reward.name); }
+      const summary = claimable
+        ? 'ready to claim (' + claimable + '): ' + escHtml(readyNames.slice(0, 6).join(' · ')) + (readyNames.length > 6 ? ' · +' + (readyNames.length - 6) + ' more' : '')
+        : next ? 'nothing to claim yet — keep earning XP' : 'every tier claimed';
       html += ledgerCard('active', 'Snow Pass · tier ' + tier + '/80',
-        next ? fmtNum(xp) + ' XP · ' + fmtNum(Math.max(0, next.xp - xp)) + ' XP to tier ' + next.tier + ' (' + escHtml(next.reward.name) + ')'
-             : fmtNum(xp) + ' XP · every tier unlocked — the Ledger is proud of you, which is unsettling.',
+        (next ? fmtNum(xp) + ' XP · ' + fmtNum(Math.max(0, next.xp - xp)) + ' XP to tier ' + next.tier + ' (' + escHtml(next.reward.name) + ')' : fmtNum(xp) + ' XP · every tier unlocked') +
+        '<br><span class="ledger-hint" style="margin:0">' + summary + '</span>',
         '<span>claimed ' + hubQuests.passClaimed.length + '/80</span><span>every tier pays a reward</span>', pct);
-      html += '<div style="display:flex;justify-content:flex-end;margin-bottom:8px"><button class="shop-btn buy" type="button" data-claim="pass"' + (claimable ? '' : ' disabled') + '>' + (claimable ? 'claim ' + claimable + ' tier' + (claimable === 1 ? '' : 's') : 'no tiers to claim') + '</button></div>';
+      const passFilter = hubUi.passFilter === 'all' ? 'all' : 'next';
+      html += '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap">' +
+        '<div class="dur-chips"><button class="dur-chip' + (passFilter === 'next' ? ' leading' : '') + '" type="button" data-passfilter="next">ready &amp; upcoming</button>' +
+        '<button class="dur-chip' + (passFilter === 'all' ? ' leading' : '') + '" type="button" data-passfilter="all">all 80 tiers</button></div>' +
+        '<button class="shop-btn buy" type="button" data-claim="pass"' + (claimable ? '' : ' disabled') + '>' + (claimable ? 'claim ' + claimable + ' tier' + (claimable === 1 ? '' : 's') : 'no tiers to claim') + '</button></div>';
       let grid = '';
+      let hiddenCount = 0;
       for (const t of Quests.SNOW_PASS) {
         const claimed = hubQuests.passClaimed.includes(t.tier);
         const open = t.xp <= xp;
+        const show = passFilter === 'all' || (open && !claimed) || (!open && t.tier <= tier + 3);
+        if (!show) { hiddenCount++; continue; }
         const cls = claimed ? 'done' : open ? 'active' : '';
         grid += ledgerCard(cls, 'Tier ' + t.tier + ' · ' + escHtml(t.reward.name),
           claimed ? 'claimed ✓' : open ? 'ready to claim' : escHtml(fmtNum(t.xp) + ' XP'),
           '', null);
       }
       html += '<div class="ledger-grid">' + grid + '</div>';
+      if (hiddenCount > 0) html += '<div class="ledger-hint" style="margin:8px 0 0">' + hiddenCount + ' claimed or far-off tiers hidden — switch to “all 80 tiers” to see everything</div>';
     } else if (hubUi.ledgerTab === 'today') {
       const day = Hub.dailyBoard(hubSave, new Date());
       const board = Hub.dailyLeaderboard(hubSave, myName, new Date());
@@ -5325,7 +5685,7 @@ import { snowAudio } from './js/audio.js';
       hubQuests = Quests.addPassXp(hubQuests, Number(rw.amount) || 0);
     } else if (kind === 'techTier') {
       // ◆ budget only exists in Standard rounds; in Free Play it banks as euros at 5 € / ◆
-      hubSave.euros = (Number(hubSave.euros) || 0) + Math.round((Number(rw.amount) || 100) * 5);
+      hubAddEuros(Math.round((Number(rw.amount) || 100) * 5), 'reward');
     } else if (kind === 'boostColor') {
       if (rw.id && Cosmetics.BOOST_COLORS.some((b) => b.id === rw.id) && !ownedBoost.has(rw.id)) {
         ownedBoost.add(rw.id);
@@ -5333,7 +5693,13 @@ import { snowAudio } from './js/audio.js';
       }
     } else if (kind === 'title') {
       if (rw.id && Cosmetics.itemByRef('title', rw.id)) {
-        if (grantItem('title', rw.id) && !quiet) showToast('title earned: ' + rw.name + ' — equip it in the wardrobe', 4);
+        if (grantItem('title', rw.id)) {
+          if (!quiet) showToast('title earned: ' + rw.name + ' — equip it in the wardrobe', 4);
+        } else {
+          const bonus = Cosmetics.duplicateFrost('rare');
+          addFrost(bonus);
+          if (!quiet) showToast('title already owned: ' + rw.name + ' → +' + bonus + ' ✦', 3.5);
+        }
       }
     } else if (kind === 'cosmetic') {
       grantCosmeticRef(rw.id, quiet);
@@ -5383,7 +5749,7 @@ import { snowAudio } from './js/audio.js';
     const monSeen = Object.keys(hubSave.monumentsSeen || {}).length;
     hubEls.mapNote.textContent = 'explored ' + pct + '% · monuments ' + monSeen + '/' + Village.MONUMENTS.length +
       ' · buildings restored ' + rest + '/' + Village.BUILDINGS.length +
-      ' · blue dashed = ski trails (skis ×' + Village.SKIS.trailSpeedMult + ' on them) · gold = restored, grey = waiting';
+      ' · blue dashed = ski trails (skis ×' + Village.SKIS.trailSpeedMult + ' on them) · gold = restored, grey = waiting · blue ring = you · bright dots = other shovelers';
   }
 
   // Shared renderer for the full map and corner minimap.
@@ -5432,6 +5798,11 @@ import { snowAudio } from './js/audio.js';
       g.beginPath();
       g.arc(b.x * sx, b.y * sy, r, 0, TAU);
       g.fill();
+      if (!mini && !done && !building) {
+        g.strokeStyle = 'rgba(8, 12, 28, 0.9)';
+        g.lineWidth = 1.6;
+        g.stroke();
+      }
     }
     // monuments seen
     for (const m of Village.MONUMENTS) {
@@ -5527,22 +5898,75 @@ import { snowAudio } from './js/audio.js';
     return '<div class="fred-item"><h4>' + escHtml(title) + '</h4><p>' + escHtml(desc) + '</p><div class="fred-foot"><span class="price">' + foot + '</span>' + btn + '</div></div>';
   }
 
+  function fredQuipText() {
+    const lines = Village.FRED.lines || [];
+    if (!lines.length) return Village.FRED.desc;
+    const idx = Math.floor(time / 5) % lines.length;
+    return '"' + lines[idx] + '"';
+  }
+
+  function fredTravelLabel(info) {
+    const mult = '×' + (Number(info.mult) || 1).toFixed(2);
+    if (info.mode === 'snowmobile') return 'old snowmobile ' + mult;
+    if (info.mode === 'sled') {
+      const sled = Village.VEHICLES.sleds.find((s) => s.id === info.vehicle || s.id === hubSave.sledId);
+      return (sled ? sled.name : 'sled') + ' ' + mult;
+    }
+    if (info.mode === 'skis') return 'skis ' + mult;
+    return 'boots ' + mult;
+  }
+
+  function fredTravelNote(now) {
+    const info = Hub.travelInfo(hubSave, shovel.x, shovel.y, now);
+    return 'euros € only · Forge restored = −' + Math.round(((Hub.hubPerks(hubSave, now).discount) || 0) * 100) + '% on everything here · current travel: ' +
+      fredTravelLabel(info) + (info.onTrail ? ' · on trail' : '') + ' · pick a mount above';
+  }
+
+  let fredLastQuip = '', fredLastNote = '';
+  function refreshFredLive(now) {
+    if (!fredOpen || !hubSave || !hubEls.fredLine) return;
+    const q = fredQuipText(), n = fredTravelNote(now);
+    if (q !== fredLastQuip) { fredLastQuip = q; hubEls.fredLine.textContent = q; }
+    if (hubEls.fredNote && n !== fredLastNote) { fredLastNote = n; hubEls.fredNote.textContent = n; }
+  }
+
+  function mountButton(label, arg, active, disabled) {
+    return '<button type="button" data-fred="mount" data-arg="' + escHtml(arg) + '"' + (disabled ? ' disabled' : '') + '>' +
+      (active ? 'current' : escHtml(label)) + '</button>';
+  }
+
   function renderFred() {
     if (!fredOpen || !hubSave) return;
     const now = Date.now();
     const perks = Hub.hubPerks(hubSave, now);
     const euros = Number(hubSave.euros) || 0;
-    const lines = Village.FRED.lines || [];
+    const travel = Hub.travelInfo(hubSave, shovel.x, shovel.y, now);
+    const smActive = !!(hubSave.snowmobile && hubSave.snowmobileEquipped !== false);
+    const sledsOwned = Array.isArray(hubSave.sledsOwned) ? hubSave.sledsOwned : [];
     hubEls.fredEuros.textContent = fmtNum(euros);
-    hubEls.fredLine.textContent = '"' + (lines[Math.floor(time / 5) % Math.max(1, lines.length)] || Village.FRED.desc) + '"';
-    hubEls.fredNote.textContent = 'euros € only · Forge restored = −' + Math.round((perks.discount || 0) * 100) + '% on everything here · current travel: ' +
-      (hubTravelMode === 'boots' ? 'boots ×' + (hubSave.travelTier > 0 ? Village.TRAVEL_TIERS[hubSave.travelTier - 1].mult : 1) : hubTravelMode + ' ×' + hubTravel.mult);
+    fredLastQuip = fredQuipText();
+    fredLastNote = fredTravelNote(now);
+    hubEls.fredLine.textContent = fredLastQuip;
+    hubEls.fredNote.textContent = fredLastNote;
     const html = [];
+
+    // current mount selector — boots/skis, owned sleds, or the snowmobile
+    let mountBtns = mountButton(hubSave.travelTier > 0 ? 'boots & skis' : 'boots', 'boots', travel.mode === 'boots' || travel.mode === 'skis', travel.mode === 'boots' || travel.mode === 'skis');
+    for (const sled of Village.VEHICLES.sleds) {
+      if (!sledsOwned.includes(sled.id)) continue;
+      const active = travel.mode === 'sled' && hubSave.sledId === sled.id;
+      mountBtns += mountButton(sled.name, sled.id, active, active);
+    }
+    if (hubSave.snowmobile) mountBtns += mountButton('snowmobile', 'snowmobile', travel.mode === 'snowmobile', travel.mode === 'snowmobile');
+    html.push('<div class="fred-item" style="grid-column:1/-1"><h4>Current mount — ' + escHtml(fredTravelLabel(travel)) + (travel.onTrail ? ' · on trail' : '') + '</h4>' +
+      '<p>Switch for free between anything you own. Boots also wear skis automatically on blue ski trails once skis are unlocked.</p>' +
+      '<div class="fred-foot"><span class="price">' + (smActive ? 'snowmobile equipped' : hubSave.sledId ? 'sled equipped' : 'on foot' + (hubSave.skis ? ' · skis ready' : '')) + '</span>' +
+      '<span style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end">' + mountBtns + '</span></div></div>');
 
     // travel tiers
     const next = Hub.nextTravelTier(hubSave);
     if (!next) {
-      html.push(fredCard('Travel — maxed out', 'Chemin du Roy: nothing on foot is faster.', '✓ owned', '<button disabled>maxed</button>'));
+      html.push(fredCard('Travel — maxed out', 'Chemin du Roy: nothing on foot is faster.', '✓ owned', '<button type="button" disabled>maxed</button>'));
     } else {
       let foot = '', can = false, extra = '';
       if (next.cost != null) {
@@ -5570,7 +5994,7 @@ import { snowAudio } from './js/audio.js';
     // skis — granted by the chapter-2 questline (s2_3), claimable if s2_4 finished first
     if (hubSkisUnlocked()) {
       if (!hubSave.skis) hubSave.skis = true;
-      html.push(fredCard(Village.SKIS.name + ' — equipped on trails', Village.SKIS.desc, '✓ owned', '<button type="button" disabled>owned</button>'));
+      html.push(fredCard(Village.SKIS.name + ' — ×' + Village.SKIS.trailSpeedMult + ' on blue trails', Village.SKIS.desc, '✓ owned', '<button type="button" disabled>owned</button>'));
     } else {
       const qd = Quests.STORY_QUESTS.find((q) => q.id === 's2_3');
       html.push(fredCard(Village.SKIS.name + ' — ×' + Village.SKIS.trailSpeedMult + ' on ski trails',
@@ -5578,13 +6002,25 @@ import { snowAudio } from './js/audio.js';
         'quest locked', '<button type="button" data-fred="claimSkis" disabled>quest locked</button>'));
     }
 
-    // sleds
+    // sleds — owned sleds can be equipped; buying is disabled while the snowmobile is equipped
     for (const sled of Village.VEHICLES.sleds) {
-      const owned = hubSave.sledId === sled.id;
+      const owned = sledsOwned.includes(sled.id);
+      const riding = owned && hubSave.sledId === sled.id && !smActive;
       const cost = Hub.applyDiscount(sled.price, perks);
-      const can = !owned && euros >= cost;
-      html.push(fredCard(sled.name + ' — ×' + sled.speedMult + ' anywhere', sled.desc, owned ? '✓ riding it' : '€' + fmtNum(cost),
-        '<button type="button" data-fred="sled" data-arg="' + sled.id + '"' + (can ? '' : ' disabled') + '>' + (owned ? 'equipped' : 'buy') + '</button>'));
+      let foot = '✓ owned', btn;
+      if (riding) {
+        foot = '✓ riding it'; btn = '<button type="button" disabled>riding</button>';
+      } else if (owned) {
+        btn = '<button type="button" data-fred="sled" data-arg="' + sled.id + '">equip</button>';
+      } else if (smActive) {
+        foot = '€' + fmtNum(cost) + ' · snowmobile active';
+        btn = '<button type="button" disabled>put snowmobile away</button>';
+      } else {
+        const can = euros >= cost;
+        foot = '€' + fmtNum(cost);
+        btn = '<button type="button" data-fred="sled" data-arg="' + sled.id + '"' + (can ? '' : ' disabled') + '>buy</button>';
+      }
+      html.push(fredCard(sled.name + ' — ×' + sled.speedMult + ' anywhere', sled.desc + (owned ? ' Owned — equip it any time from the mount selector.' : ''), foot, btn));
     }
 
     // snowmobile
@@ -5606,7 +6042,7 @@ import { snowAudio } from './js/audio.js';
     }
 
     // gadgets (tech nodes bought with euros here or in the workshop)
-    for (const id of ['gadget_sweep', 'gadget_plow', 'gadget_uav']) {
+    for (const id of ['gadget_sweep', 'gadget_sweep_big', 'gadget_uav', 'gadget_plow', 'gadget_lantern']) {
       const node = Tech.nodeById(id);
       if (!node) continue;
       const st = Tech.nodeState(techOwned, id, techCtx());
@@ -5614,7 +6050,9 @@ import { snowAudio } from './js/audio.js';
       const can = st === 'available' && euros >= cost;
       let foot = '✓ owned';
       if (st !== 'owned') foot = st === 'locked' ? 'previous tier' : st === 'gated' ? 'pass tier ' + node.gate.tier : '€' + fmtNum(cost);
-      html.push(fredCard(node.name, node.desc + (st === 'locked' ? ' Needs the previous Gadgets tier first (workshop).' : ''), foot,
+      const need = st === 'locked' ? ' Needs the previous Gadgets tier first — buy it here or in the workshop.' :
+        st === 'gated' ? ' Needs Snow Pass tier ' + node.gate.tier + ' (you are tier ' + passTier + ').' : '';
+      html.push(fredCard(node.name, node.desc + need, foot,
         '<button type="button" data-fred="tech" data-arg="' + id + '"' + (can ? '' : ' disabled') + '>' + (st === 'owned' ? 'owned' : 'buy') + '</button>'));
     }
 
@@ -5626,7 +6064,13 @@ import { snowAudio } from './js/audio.js';
     const now = Date.now();
     if (action === 'tech') { hubTechPurchase(arg); renderFred(); return; }
     let okMsg = null, failMsg = null, snd = 'coin';
-    if (action === 'travel') {
+    if (action === 'mount') {
+      const res = Hub.equipMount(hubSave, arg);
+      if (res.ok) {
+        const info = Hub.travelInfo(hubSave, shovel.x, shovel.y, now);
+        okMsg = ['mount switched — ' + fredTravelLabel(info), '×' + (Number(info.mult) || 1).toFixed(2) + (info.onTrail ? ' · on trail' : '')];
+      } else failMsg = res.reason === 'not-owned' ? 'you do not own that mount yet' : 'cannot equip that mount';
+    } else if (action === 'travel') {
       const res = Hub.buyTravelTier(hubSave, { passXp, passTier }, now, hubQuests.storyDone);
       if (res.ok) {
         if (res.cost) hubEvent(Quests.EVENTS.eurosSpent(res.cost));
@@ -5638,7 +6082,11 @@ import { snowAudio } from './js/audio.js';
         hubEvent(Quests.EVENTS.eurosSpent(res.cost));
         hubEvent(Quests.EVENTS.vehicleOwned(arg));
         okMsg = [res.sled.name + ' bought', '×' + res.sled.speedMult + ' anywhere — ' + res.sled.desc]; snd = 'fanfare';
-      } else failMsg = res.reason === 'euros' ? 'not enough euros for that sled' : res.reason === 'owned' ? 'you already ride that one' : 'Fred squints at the paperwork';
+      } else if (res.reason === 'owned') {
+        okMsg = [res.sled.name + ' equipped', '×' + res.sled.speedMult + ' anywhere — switched for free'];
+      } else if (res.reason === 'snowmobile') {
+        failMsg = 'put the snowmobile away (mount selector) before taking a sled';
+      } else failMsg = res.reason === 'euros' ? 'not enough euros for that sled' : 'Fred squints at the paperwork';
     } else if (action === 'smUp') {
       const res = Hub.buySnowmobileUpgrade(hubSave, now);
       if (res.ok) {
@@ -5648,6 +6096,7 @@ import { snowAudio } from './js/audio.js';
     } else if (action === 'claimSm') {
       if (hubSnowmobileUnlocked()) {
         hubSave.snowmobile = true;
+        hubSave.snowmobileEquipped = true;
         hubSave.fredRevealed = true;
         hubEvent(Quests.EVENTS.vehicleOwned('old_snowmobile'));
         okMsg = ["Fred's old snowmobile is yours", '×2.4 anywhere · tune it up in five stages below']; snd = 'fanfare';
@@ -5847,13 +6296,13 @@ import { snowAudio } from './js/audio.js';
         crate.opening += dt;
         if (crate.opening >= 0.8) {
           crate = null;
-          nextCrateAt = time + rnd(60, 120);
+          hubScheduleCrate(rnd(60, 120));
         }
       } else if (time > crate.expiresAt) {
         crate = null;
-        nextCrateAt = time + rnd(40, 80);
+        hubScheduleCrate(rnd(40, 80));
         showToast('the crate sank back under the snow — another will turn up', 3);
-      } else if (dt > 0 && !lock && Hub.snowClearedRatio(hubSnow, crate.x, crate.y - 16, 40) >= 0.55) {
+      } else if (dt > 0 && !lock && Hub.snowClearedRatio(hubSnow, crate.x, crate.y - 16, 40 + (Number(fxDerived.crateMagnet) || 0) * 16) >= 0.55) {
         openHubCrate();
       }
     } else if (dt > 0 && !lock && time >= nextCrateAt) {
@@ -5902,7 +6351,7 @@ import { snowAudio } from './js/audio.js';
     hubEls.biome.textContent = biome ? biome.name : 'Village Centre';
     const hoursF = (6 + hubCycle.progress * 24) % 24;
     const hh = Math.floor(hoursF), mm = Math.floor((hoursF - hh) * 60);
-    hubEls.clock.textContent = 'Day ' + (1 + Math.floor((Number(hubSave.playSeconds) || 0) / Hub.HUB_DAY_SECONDS)) +
+    hubEls.clock.textContent = 'Day ' + (1 + Math.floor(hubClock / Hub.HUB_DAY_SECONDS)) +
       ' ' + String(hh).padStart(2, '0') + ':' + String(mm).padStart(2, '0');
     const modeLabel = HUB_FLAVOR[hubTravelMode] || hubTravelMode;
     hubEls.sub.textContent = hubCycle.name + ' · ' + modeLabel + ' ×' + hubSpeedMult.toFixed(2) +
@@ -5910,10 +6359,16 @@ import { snowAudio } from './js/audio.js';
     hubEls.phase.classList.toggle('phase-night', hubCycle.id === 'night');
     updateHubOnlineLabel();
     hubEls.banner.hidden = time > hubBannerUntil;
+    if (fredOpen) refreshFredLive(Date.now());
     const near = hubNearbyInfo();
     hubNearby = near;
     const prompt = hubPromptText(near);
-    hubEls.hint.innerHTML = prompt || ((moveMode === 'mouse' ? 'mouse steers' : 'WASD steer') + ' · hold click to dig · E interact · J ledger · M map · 1–8 emotes');
+    const hintHtml = prompt || ((moveMode === 'mouse' ? 'mouse steers' : 'WASD steer') + ' · hold click to dig · ' +
+      (sweepOwned ? 'E sweep/interact' : 'E interact') + (plowerOwned ? ' · P plow' : '') + ' · J ledger · M map · 1–8 emotes');
+    if (hintHtml !== hubLastHintHtml) {
+      hubLastHintHtml = hintHtml;
+      hubEls.hint.innerHTML = hintHtml;
+    }
     hubEls.hint.style.borderColor = prompt ? 'rgba(255, 215, 94, 0.55)' : '';
     const claim = hubClaimableCount();
     hubEls.ledger.innerHTML = 'ledger' + (claim > 0 ? ' (' + claim + ')' : '') + '<kbd>J</kbd>';
@@ -6831,7 +7286,7 @@ import { snowAudio } from './js/audio.js';
       g.setLineDash([5, 7]);
       g.lineDashOffset = -time * 10;
       g.beginPath();
-      g.arc(0, 0, R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult, 0, TAU);
+      g.arc(0, 0, R * Math.sqrt(SWEEP_MULT) * fxDerived.sweepRadiusMult * (Number(hubPerksCache.sweepMult) || 1), 0, TAU);
       g.stroke();
       g.restore();
     }
@@ -6987,6 +7442,8 @@ import { snowAudio } from './js/audio.js';
         .filter((v) => v && Number.isFinite(Number(v.seconds)))
         .map((v) => ({ seconds: Number(v.seconds), count: Number(v.count) || 0 }))
         .sort((a, b) => a.seconds - b.seconds);
+      // Ballots clear when the host sets a length or the lobby resets.
+      if (myDurationVote && roomVotes.length === 0) myDurationVote = 0;
     }
   }
 
@@ -7002,7 +7459,7 @@ import { snowAudio } from './js/audio.js';
         players.set(p.id, {
           id: p.id,
           name: p.name || 'Shoveler',
-          color: p.color || '#ffd75e',
+          color: Rules.PLAYER_COLORS.includes(p.color) ? p.color : '#ffd75e',
           skin: p.skin || 'classic',
           score: Number(p.score) || 0,
           streak: Number(p.streak) || 0,
@@ -7057,7 +7514,9 @@ import { snowAudio } from './js/audio.js';
       const tally = roomVotes.find((v) => v.seconds === sec);
       const count = tally ? tally.count : 0;
       const total = [...players.values()].length || 1;
-      html += '<button class="dur-chip' + (count > total / 2 ? ' leading' : '') + '" type="button" data-vote="' + sec + '" title="vote for a ' + mins + ' minute round">' +
+      html += '<button class="dur-chip' + (count > total / 2 ? ' leading' : '') + (sec === myDurationVote ? ' voted' : '') +
+        '" type="button" data-vote="' + sec + '" aria-pressed="' + (sec === myDurationVote ? 'true' : 'false') +
+        '" title="vote for a ' + mins + ' minute round">' +
         mins + 'm' + (count > 0 ? '<b>' + count + '</b>' : '') + '</button>';
     }
     durationVotesEl.innerHTML = html;
@@ -7109,8 +7568,15 @@ import { snowAudio } from './js/audio.js';
         btn.disabled = !isHost;
       }
     }
+    const phaseList = Rules.phasesForDuration(durationSec);
+    const phaseLabels = {
+      day: 'day', dusk: 'dusk', night: 'night (lantern)', whiteout: 'whiteout (2×)', lastcall: 'last call (3× + gold flags)',
+    };
+    const phaseStr = phaseList.map((p) =>
+      phaseLabels[p.id] + ' ' + Math.round(p.end - p.start) + 's'
+    ).join(' → ');
     lobbyWaitNoteEl.innerHTML = isHost
-      ? 'you are the host. the round runs <b>' + fmtDuration(durationSec) + '</b>: day → dusk → night (lantern) → whiteout (2×) → last call (3× + gold flags, at least 2 min). share the room code so others can join.'
+      ? 'you are the host. the round runs <b>' + fmtDuration(durationSec) + '</b>: ' + phaseStr + '. share the room code so others can join.'
       : 'waiting for the host to start the round. up to <b>' + Rules.MAX_PLAYERS + '</b> shovelers can share a room.';
   }
 
@@ -7163,9 +7629,13 @@ import { snowAudio } from './js/audio.js';
     resultsSubEl.textContent = 'final standings · ' + fmtDuration(durationSec) + ' round · ' + players.size + ' shoveler' + (players.size === 1 ? '' : 's');
     resultsLobbyBtnEl.hidden = !isHost;
     resultsLobbyBtnEl.disabled = !isHost;
+    if (resultsRematchBtnEl) {
+      resultsRematchBtnEl.hidden = !isHost;
+      resultsRematchBtnEl.disabled = !isHost;
+    }
     resultsNoteEl.innerHTML = isHost
-      ? 'you are the host — head back to the lobby whenever you are ready. results stay up as long as you like.'
-      : 'waiting for the host to head back to the lobby. results stay up as long as you like.';
+      ? 'you are the host — start the next round right away, or head back to the lobby. results stay up as long as you like.'
+      : 'waiting for the host to start the next round or head back to the lobby. results stay up as long as you like.';
   }
 
   function showLobbyJoin() {
@@ -7188,12 +7658,13 @@ import { snowAudio } from './js/audio.js';
   function showResults() {
     lobbyEl.hidden = true;
     resultsEl.hidden = false;
+    setShop(false); setSkins(false); setSettings(false); closeCrateSpin();
     renderResults();
   }
 
   function setJoinBusy(busy) {
     joinBtnEl.disabled = !!busy;
-    joinBtnEl.textContent = busy ? 'connecting…' : 'join the snow';
+    joinBtnEl.textContent = busy ? 'connecting…' : (soloMode ? 'play solo' : 'join the snow');
   }
 
   function updateModeNote() {
@@ -7201,12 +7672,52 @@ import { snowAudio } from './js/audio.js';
     if (soloMode) {
       soloBtnEl.hidden = true;
       lobbySubEl.textContent = 'host-run rounds · free-for-all · solo session';
-      lobbyModeNoteEl.innerHTML = '<b>solo mode</b> — no room server here, so the round runs in this tab. press join, then start.';
+      lobbyModeNoteEl.innerHTML = '<b>solo mode</b> — no room server here, so the round runs in this tab. press play solo, then start.';
     } else {
       soloBtnEl.hidden = false;
       lobbySubEl.textContent = 'host-run rounds · free-for-all · up to ' + Rules.MAX_PLAYERS + ' shovelers';
       const code = Rules.sanitizeRoom(roomInputEl.value) || 'MAIN';
       lobbyModeNoteEl.innerHTML = '<b>online</b> — joins room <b>' + escHtml(code) + '</b> on the room server. share the invite link to fill the room.';
+    }
+    if (!joinBtnEl.disabled) joinBtnEl.textContent = soloMode ? 'play solo' : 'join the snow';
+  }
+
+  let localServerProbed = false;
+  function markNoLocalServer() {
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.get('solo') !== '1') {
+        u.searchParams.set('solo', '1');
+        history.replaceState(null, '', u.toString());
+      }
+    } catch (_) {}
+    updateModeNote();
+    // A join attempt already in flight on the dead remote transport falls back to solo.
+    if (net && net.mode === 'remote' && myId === null) connectToRoom(roomCode || 'MAIN');
+    if (hub_running && hubNet && hubNetStatus !== 'local') hubStartNet();
+  }
+
+  // One fast same-origin health probe so a plain static server (no Worker)
+  // lands in solo instead of burning six reconnect attempts on /ws and /hub-ws.
+  function probeLocalServer() {
+    if (localServerProbed) return;
+    localServerProbed = true;
+    if (soloMode) return; // already solo (solo=1, GitHub Pages, file://, no URL)
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('server') || params.get('hubserver')) return; // explicit override: trust it
+    if (typeof fetch !== 'function') return;
+    let timer = 0;
+    try {
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, 1800);
+      fetch(location.origin + '/api/health', { cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+        .then((res) => (res && res.ok ? res.json() : null))
+        .then((j) => { if (!(j && j.ok && j.rooms)) markNoLocalServer(); })
+        .catch(() => markNoLocalServer())
+        .then(() => clearTimeout(timer));
+    } catch (_) {
+      markNoLocalServer();
     }
   }
 
@@ -7214,6 +7725,7 @@ import { snowAudio } from './js/audio.js';
   function resetHourLocals() {
     bank = 0;
     score = 0;
+    bestMultRound = 0;
     techOwned = [];
     selectedTechId = null;
     plowUsed = false;
@@ -7233,12 +7745,14 @@ import { snowAudio } from './js/audio.js';
     activePointer = null;
     keys.clear();
     promptFoundUntil = 0;
+    myDurationVote = 0;
     resetSnowWorld();
     applyUpgrades();
     updatePointsUI();
     renderShop();
     renderSkins();
     setWatchLock(false);
+    setShop(false); setSkins(false); setSettings(false); closeCrateSpin();
     snowAudio.stopLoops();
     resetPrompt();
   }
@@ -7280,7 +7794,7 @@ import { snowAudio } from './js/audio.js';
       phase = Rules.phaseForElapsed(elapsed, durationSec);
       clockText = Rules.fmtClock(remaining);
       nameText = phase.name;
-      subText = phase.desc + (phase.mult > 1 ? ' · ' + phase.mult + '× points' : '');
+      subText = phase.desc;
     } else if (roomStatus === 'results') {
       nameText = 'results';
       clockText = '--:--';
@@ -7401,10 +7915,17 @@ import { snowAudio } from './js/audio.js';
           }
         } else if (roomStatus === 'results') {
           showResults();
-          // Snow Pass XP: score earned this round carries over to the pass
-          if (prevStatus !== 'results' && lastXpSession !== sessionId && score > 0) {
+          // Snow Pass XP + quest credit: each finished Standard round feeds the pass & ledger once
+          if (prevStatus !== 'results' && lastXpSession !== sessionId) {
             lastXpSession = sessionId;
-            awardPassXp(Math.floor(score / 500));
+            if (score > 0) awardPassXp(Math.floor(score / 500));
+            const me = myId ? players.get(myId) : null;
+            if (me) {
+              if (me.bestStreak > 0) hubEvent(Quests.EVENTS.bestStreak(me.bestStreak));
+              if (me.finds > 0) hubEvent(Quests.EVENTS.flagDug(me.finds));
+              if (me.golden > 0) hubEvent(Quests.EVENTS.goldenFlag(me.golden));
+            }
+            if (bestMultRound > 0) hubEvent(Quests.EVENTS.bestMultiplier(Math.round(bestMultRound * 100) / 100));
           }
         } else if (roomStatus === 'lobby') {
           resetHourLocals();
@@ -7458,6 +7979,8 @@ import { snowAudio } from './js/audio.js';
         addFlagFx(msg.x, msg.y, msg.bonus);
         if (msg.by === myId) {
           const pts = Number(msg.points) || 0;
+          const basePts = Math.max(1, Math.min(3, Math.round(Number(msg.value) || 1))) * (Rules.BASE_POINTS || 1);
+          bestMultRound = Math.max(bestMultRound, Math.min(8, pts / basePts));
           const bud = Rules.findBudget ? Rules.findBudget(pts) : Math.max(1, Math.round(pts / 1000));
           bank += bud;
           if (players.has(myId)) {
@@ -7674,23 +8197,23 @@ import { snowAudio } from './js/audio.js';
       if (settingsOpen) { setSettings(false); return; }
       if (shopOpen) { setShop(false); return; }
       if (skinsOpen) { setSkins(false); return; }
+      if (!crateSpinEl.hidden) { closeCrateSpin(); return; }
     }
     const tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA') return;
     if (hub_running) {
-      if (inputLocked()) return;
       const key = e.key.toLowerCase();
+      if (!e.repeat) {
+        if (key === 'j' && ledgerOpen) { closeLedger(); e.preventDefault(); return; }
+        if (key === 'm' && hubMapOpen) { closeHubMap(); e.preventDefault(); return; }
+      }
+      if (inputLocked()) return;
       if (key === 'j') { if (!e.repeat) { openLedger(); e.preventDefault(); } return; }
       if (key === 'm') { if (!e.repeat) { openHubMap(); e.preventDefault(); } return; }
       if (key >= '1' && key <= '8') {
         if (!e.repeat && time >= emoteCooldownUntil) {
-          const em = Cosmetics.EMOTES.find((x) => x.key === key);
-          if (em) {
-            emoteCooldownUntil = time + 1.2;
-            ownEmote = { text: em.text, until: time + 3.2 };
-            if (hubNet) hubNet.sendEmote(key);
-            snowAudio.play('bell', { volume: 0.35, rate: 1.35, throttleMs: 200 });
-          }
+          emoteCooldownUntil = time + 1.2;
+          hubSendEmote(key);
           e.preventDefault();
         }
         return;
@@ -7838,15 +8361,21 @@ import { snowAudio } from './js/audio.js';
     try {
       const u = new URL(location.href);
       u.searchParams.set('solo', '1');
-      location.href = u.toString();
-    } catch (_) {
-      connectToRoom('SOLO');
-    }
+      history.replaceState(null, '', u.toString());
+    } catch (_) {}
+    updateModeNote();
+    joinRoom(); // in-page solo room: no reload and no second click needed
   });
 
   // Free Play hub wiring
   if (hubEls.freeBtn) hubEls.freeBtn.addEventListener('click', () => { snowAudio.unlock(); enterHub(); });
   if (hubEls.leave) hubEls.leave.addEventListener('click', leaveHub);
+  const hubSettingsBtn = document.getElementById('hubSettingsBtn');
+  if (hubSettingsBtn) hubSettingsBtn.addEventListener('click', () => {
+    if (!hub_running) return;
+    setSettings(true);
+    snowAudio.play('whoosh', { volume: 0.4, throttleMs: 120 });
+  });
   if (hubEls.ledger) hubEls.ledger.addEventListener('click', openLedger);
   if (hubEls.mapBtn) hubEls.mapBtn.addEventListener('click', openHubMap);
   if (hubEls.techBtn) hubEls.techBtn.addEventListener('click', () => {
@@ -7874,6 +8403,13 @@ import { snowAudio } from './js/audio.js';
     renderLedger();
   });
   if (hubEls.ledgerContent) hubEls.ledgerContent.addEventListener('click', (e) => {
+    const filterBtn = e.target.closest('button[data-passfilter]');
+    if (filterBtn) {
+      hubUi.passFilter = filterBtn.dataset.passfilter === 'all' ? 'all' : 'next';
+      snowAudio.play('whoosh', { volume: 0.35, throttleMs: 90 });
+      renderLedger();
+      return;
+    }
     const btn = e.target.closest('button[data-claim]');
     if (!btn || btn.disabled) return;
     if (btn.dataset.claim === 'milestones') claimHubMilestones();
@@ -7911,8 +8447,17 @@ import { snowAudio } from './js/audio.js';
   resultsLobbyBtnEl.addEventListener('click', () => {
     if (!net || hostId !== myId) return;
     resultsLobbyBtnEl.disabled = true;
+    if (resultsRematchBtnEl) resultsRematchBtnEl.disabled = true;
     snowAudio.play('bell', { volume: 0.8 });
     net.send({ t: 'lobby' });
+  });
+  if (resultsRematchBtnEl) resultsRematchBtnEl.addEventListener('click', () => {
+    if (!net || hostId !== myId) return;
+    resultsRematchBtnEl.disabled = true;
+    resultsLobbyBtnEl.disabled = true;
+    snowAudio.unlock();
+    snowAudio.play('bell');
+    net.send({ t: 'start' });
   });
   // lobby round length: host sets it, anyone can vote it; host toggles late join & catch-up
   function sendDuration() {
@@ -7929,6 +8474,8 @@ import { snowAudio } from './js/audio.js';
   durationVotesEl.addEventListener('click', (e) => {
     const chip = e.target.closest('button[data-vote]');
     if (!chip || !net) return;
+    myDurationVote = Number(chip.dataset.vote) || 0;
+    renderDurationVotes();
     snowAudio.play('whoosh', { volume: 0.5, throttleMs: 120 });
     net.send({ t: 'vote', seconds: Number(chip.dataset.vote) });
   });
@@ -7940,6 +8487,62 @@ import { snowAudio } from './js/audio.js';
     snowAudio.play('whoosh', { volume: 0.5, throttleMs: 120 });
     net.send({ t: 'settings', [key]: next });
   });
+
+  // overlay accessibility: keep focus inside the topmost open dialog, make the
+  // background inert, and restore focus when the last overlay closes.
+  const overlayEls = [...document.querySelectorAll('.shop-wrap')];
+  const overlayFocusables = (root) => [...root.querySelectorAll('button:not([disabled]), input:not([disabled]):not([type="hidden"]), [href], [tabindex]:not([tabindex="-1"])')]
+    .filter((el) => el.getClientRects().length > 0 && !el.closest('[hidden]'));
+  const visibleOverlays = () => overlayEls.filter((el) => !el.hidden);
+  const topOverlay = () => { const v = visibleOverlays(); return v.length ? v[v.length - 1] : null; };
+  const overlayBg = [
+    canvas, document.querySelector('.vignette'), document.querySelector('.hud-left'), document.getElementById('phaseHud'),
+    document.querySelector('.hud-right'), leaderboardEl, promptEl, document.querySelector('.sweep-hint'),
+    document.querySelector('.emote-hint'), document.querySelector('.hint'), document.getElementById('hubHud'),
+  ].filter(Boolean);
+  let overlayPrevFocus = null;
+  let overlayWasOpen = false;
+  function syncOverlayA11y() {
+    const open = visibleOverlays();
+    const any = open.length > 0;
+    for (const el of overlayBg) {
+      try { el.inert = any; } catch (_) {}
+    }
+    if (any && !overlayWasOpen) {
+      const ae = document.activeElement;
+      overlayPrevFocus = ae && ae !== document.body ? ae : null;
+      const top = topOverlay();
+      const f = top ? overlayFocusables(top) : [];
+      if (f.length) { try { f[0].focus({ preventScroll: true }); } catch (_) { f[0].focus(); } }
+    } else if (any && overlayWasOpen) {
+      const top = topOverlay();
+      if (top && !top.contains(document.activeElement)) {
+        const f = overlayFocusables(top);
+        if (f.length) { try { f[0].focus({ preventScroll: true }); } catch (_) { f[0].focus(); } }
+      }
+    } else if (!any && overlayWasOpen) {
+      const back = overlayPrevFocus;
+      overlayPrevFocus = null;
+      if (back && back.isConnected && typeof back.focus === 'function') {
+        try { back.focus({ preventScroll: true }); } catch (_) { try { back.focus(); } catch (_) {} }
+      }
+    }
+    overlayWasOpen = any;
+  }
+  const overlayObserver = new MutationObserver(syncOverlayA11y);
+  for (const el of overlayEls) overlayObserver.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const top = topOverlay();
+    if (!top) return;
+    const f = overlayFocusables(top);
+    if (!f.length) { e.preventDefault(); return; }
+    const first = f[0], last = f[f.length - 1], ae = document.activeElement;
+    if (!top.contains(ae)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); return; }
+    if (e.shiftKey && ae === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && ae === last) { e.preventDefault(); first.focus(); }
+  }, true);
+  syncOverlayA11y();
 
   let resizeRaf = 0;
   let lastW = 0, lastH = 0, lastDPR = 0;
@@ -7994,9 +8597,13 @@ import { snowAudio } from './js/audio.js';
   window.addEventListener('pointerdown', () => snowAudio.unlock(), { capture: true });
   window.addEventListener('keydown', () => snowAudio.unlock(), { capture: true });
 
-  // ?autostart=1 skips the lobby with the last name/room (handy for testing)
+  // ?solo=1 (outside Free Play) joins the local room immediately; ?autostart=1
+  // skips the lobby with the last name/room (handy for testing).
+  const soloAutoJoin = qs.get('solo') === '1' && qs.get('freeplay') !== '1';
+  if (soloAutoJoin) joinRoom();
+  probeLocalServer();
   if (qs.get('autostart') === '1') {
-    joinRoom();
+    if (!soloAutoJoin) joinRoom();
     const autoStartTimer = setInterval(() => {
       if (roomStatus === 'lobby' && myId && hostId === myId && net) {
         clearInterval(autoStartTimer);
@@ -8026,8 +8633,9 @@ import { snowAudio } from './js/audio.js';
         moveMode,
         ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, settings: settingsOpen, results: !resultsEl.hidden },
         hub: hub_running && hubSave ? {
-          euro: hubSave.euros, travelTier: hubSave.travelTier, skis: !!hubSave.skis, sledId: hubSave.sledId,
-          snowmobile: !!hubSave.snowmobile, snowmobileLevel: hubSave.snowmobileLevel,
+          euro: hubSave.euros, travelTier: hubSave.travelTier, skis: !!hubSave.skis, sledId: hubSave.sledId, sledsOwned: (hubSave.sledsOwned || []).slice(),
+          snowmobile: !!hubSave.snowmobile, snowmobileEquipped: hubSave.snowmobileEquipped !== false, snowmobileLevel: hubSave.snowmobileLevel,
+          crateReadyAt: hubSave.crateReadyAt || 0, nextCrateAt: Number(nextCrateAt.toFixed(1)),
           mode: hubTravelMode, mult: Number(hubSpeedMult.toFixed(3)), onTrail: !!hubOnTrail,
           biome: hubLastBiome, cycle: { id: hubCycle.id, night: hubCycle.night, progress: Number(hubCycle.progress.toFixed(3)) },
           buildings: Object.keys(hubSave.buildings || {}),
@@ -8115,16 +8723,11 @@ import { snowAudio } from './js/audio.js';
       if (hub_running) { hub_running = false; document.body.classList.remove('hub-mode'); }
       hubSave = null; enterHub();
     },
-    hubFillSnow(x, y, r) { if (hubSnow) { Hub.clearCapsule(hubSnow, x, y, x, y, r || 300); hubHudTick = 0; } },
+    hubClearSnow(x, y, r) { if (hubSnow) { Hub.clearCapsule(hubSnow, x, y, x, y, r || 300); hubHudTick = 0; } },
     hubEquip(kind, id) { clickWardrobeItem(kind, id); return ownsItem(kind, id); },
     hubEmote(key) {
       if (!hub_running) return false;
-      const em = Cosmetics.EMOTES.find((x) => x.key === String(key));
-      if (!em) return false;
-      ownEmote = { text: em.text, until: time + 3.2 };
-      if (hubNet) hubNet.sendEmote(em.key);
-      snowAudio.play('bell', { volume: 0.3, rate: 1.35, throttleMs: 200 });
-      return true;
+      return hubSendEmote(key);
     },
     hubSim(sec) {
       if (!hub_running) return false;
