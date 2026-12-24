@@ -15,6 +15,10 @@ Cloudflare Worker that hosts the live multiplayer rooms.
   fills a room of 20 players and opens overflow rooms automatically; presence
   is in-memory only (no round timer, no host), so an idle hub costs nothing.
 - `GET /api/health` returns `{ "ok": true, "rooms": "durable-object", "hub": "durable-object" }`.
+- `GET /auth/google`, `GET /auth/google/callback`, `POST /auth/logout` and
+  `GET /api/me` add optional in-game "continue with Google" sign-in. Users and
+  sessions live in the D1 binding `DB` (`users` + `sessions` tables, created
+  automatically on the first auth request). See Google sign-in below.
 - Room state is persisted to Durable Object storage (throttled, at most every
   5 s plus on transitions). If a room goes idle it reopens as a fresh lobby;
   live sessions are not kept alive without connected players.
@@ -53,6 +57,45 @@ Open that URL to play. The site root `/` is the `MAIN` room
 link) to put friends in a separate room. Room codes are uppercased and trimmed
 to `A-Z0-9-`, max 8 characters, default `MAIN`. Any room code works; a room
 is created on first connection and empties itself when the last player leaves.
+
+## Google sign-in (optional)
+
+<!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->
+The lobby and settings can show a **continue with Google** button. It stays
+hidden until all three pieces are in place:
+
+1. **D1 database** — `wrangler.toml` binds `snowgame-auth` as `DB`
+   (`database_id` is already filled in for this project; create your own with
+   `npx wrangler d1 create snowgame-auth` if you deploy under a different
+   Cloudflare account and paste the new id). The `users` and `sessions` tables
+   are created on the first auth request.
+2. **Google Cloud OAuth client** — in Google Cloud Console create an OAuth
+   consent screen (External, scopes `openid`, `email`, `profile`) and a
+   **Web application** OAuth client with:
+   - Authorized JavaScript origin: `https://snowgame.snowgame.workers.dev`
+   - Authorized redirect URI: `https://snowgame.snowgame.workers.dev/auth/google/callback`
+   - Local dev redirect URI: `http://localhost:8787/auth/google/callback`
+3. **Worker secrets** — store the client id and secret as Cloudflare secrets,
+   never in the repo:
+
+   ```powershell
+   npx wrangler secret put GOOGLE_CLIENT_ID
+   npx wrangler secret put GOOGLE_CLIENT_SECRET
+   ```
+
+   For local `npx wrangler dev`, put the same two values in a `.dev.vars`
+   file next to `wrangler.toml` (already git-ignored and asset-ignored).
+
+Without `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` and the `DB` binding,
+`/api/me` returns `{ "user": null, "configured": false }`, the button stays
+hidden, and every game feature keeps working as before. Sessions use an
+HttpOnly, SameSite=Lax cookie (`sg_session`, 30 days) and only the SHA-256
+hash of the session token is stored in D1.
+
+Non-`main` branches deployed with `npx wrangler preview` (Workers Previews,
+used by Workers Builds for this repo) bind `DB` to the separate
+`snowgame-auth-preview` database via `[[previews.d1_databases]]` in
+`wrangler.toml`, so preview sign-ins never touch production accounts.
 
 ## Custom domain (optional)
 
@@ -104,7 +147,9 @@ npx wrangler delete
 ```
 
 That deletes the Worker, the `snowgame` Durable Object namespace and its
-storage. Then delete `wrangler.toml`, `worker/`, `.assetsignore` and
+storage. If you set up Google sign-in, also delete the `snowgame-auth` D1
+database (and the Google OAuth client) so no accounts or sessions are left
+behind. Then delete `wrangler.toml`, `worker/`, `.assetsignore` and
 `package.json` if you want the repo to be purely static again.
 
 ## GitHub Pages
@@ -119,3 +164,4 @@ server). From a static host, `?hubserver=wss://<your-worker>/hub-ws` points the
 hub at a deployed Worker if you want shared presence without moving the site.
 
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->
+<!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->

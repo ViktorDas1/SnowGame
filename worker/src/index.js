@@ -1,10 +1,13 @@
 // Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
+// Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
 // Snow Shovel — Cloudflare Worker entry + Durable Object room host.
 // Static assets come from env.ASSETS; live rooms run in one RoomDO per room code.
+// Google sign-in routes live in worker/src/auth.js (D1 binding DB + env secrets).
 
 import { Room } from '../../js/room.js';
 import { sanitizeRoom, MAX_PLAYERS } from '../../js/rules.js';
 import { HubCluster, HUB_ROOM_CAP, HUB_MAX_ROOMS, HUB_STALE_MS } from '../../js/hubnet.js';
+import { handleAuth } from './auth.js';
 
 const TICK_MS = 100;
 const PERSIST_EVERY_MS = 5000;
@@ -25,6 +28,12 @@ export default {
       }
       return Response.json({ ok: true, rooms: 'durable-object', hub: 'durable-object' });
     }
+
+    // Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+    // In-game Google sign-in: /auth/google, /auth/google/callback, /auth/logout, /api/me.
+    // handleAuth returns null for every other path so normal play is untouched.
+    const authResponse = await handleAuth(request, url, env);
+    if (authResponse) return authResponse;
 
     if (url.pathname === '/ws') {
       const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();

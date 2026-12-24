@@ -1,4 +1,5 @@
 # Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
 name = "snowgame"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
@@ -16,6 +17,13 @@ class_name = "RoomDO"
 name = "HUBS"
 class_name = "HubDO"
 
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+# Google sign-in accounts + sessions (D1). Tables are created on first auth request.
+[[d1_databases]]
+binding = "DB"
+database_name = "snowgame-auth"
+database_id = "b1fda2dc-0195-4835-9ff2-e19c842e90ac"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
@@ -23,3 +31,21 @@ new_sqlite_classes = ["RoomDO"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["HubDO"]
+
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+# Workers Previews (`npx wrangler preview`, used by Workers Builds on non-main
+# branches): each Preview gets isolated Durable Objects and its own auth D1.
+[previews]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "snowgame-auth-preview"
+database_id = "f9477029-a037-4e87-97dd-3a35eb0efe4c"
+
+[[previews.durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[previews.durable_objects.bindings]]
+name = "HUBS"
+class_name = "HubDO"

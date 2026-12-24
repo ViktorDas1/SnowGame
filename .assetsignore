@@ -10,3 +10,8 @@ README*.md
 docs/
 mcp-fix/
 .assetsignore
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+.gitignore
+.dev.vars
+.env
+.env.*

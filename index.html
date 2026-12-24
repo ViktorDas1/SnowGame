@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->
+<!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
@@ -500,6 +501,49 @@
   .lobby-btn.ghost { background: transparent; }
   .lobby-btn.wide { width: 100%; text-align: center; margin-top: 12px; }
   .lobby-btn.gold { background: linear-gradient(180deg, rgba(255, 208, 96, 0.96), rgba(204, 142, 28, 0.96)); color: #2a1a00; border-color: rgba(255, 238, 180, 0.8); text-shadow: none; }
+  /* Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) */
+  /* lobby + settings Google sign-in */
+  .lobby-auth { padding-top: 2px; }
+  .lobby-auth .lobby-label { margin-bottom: 6px; }
+  .lobby-auth-user {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .lobby-auth-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex: none;
+    background: rgba(255, 255, 255, 0.12);
+  }
+  .lobby-auth-meta { flex: 1; min-width: 0; }
+  .lobby-auth-name { font-size: 12px; letter-spacing: 0.06em; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lobby-auth-email { font-size: 9.5px; letter-spacing: 0.04em; color: rgba(232, 236, 255, 0.62); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lobby-auth-signout { padding: 7px 11px; font-size: 9px; letter-spacing: 0.12em; flex: none; }
+  .lobby-auth-note { margin-top: 6px; font-size: 9.5px; line-height: 1.45; letter-spacing: 0.05em; color: rgba(232, 236, 255, 0.62); }
+  .lobby-btn.google-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 0;
+    background: #fff;
+    color: #1f1f1f;
+    border-color: rgba(255, 255, 255, 0.9);
+    text-shadow: none;
+    letter-spacing: 0.14em;
+  }
+  .lobby-btn.google-btn:hover { filter: brightness(0.94); }
+  .google-g { width: 18px; height: 18px; flex: none; display: block; }
+  .settings-account { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+  .settings-account .skins-note { align-self: flex-start; }
+  .settings-account a.shop-btn { text-decoration: none; display: inline-block; }
   .lobby-players { display: flex; flex-direction: column; gap: 5px; max-height: 190px; overflow-y: auto; }
   .lobby-player { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 9px; background: rgba(255, 255, 255, 0.055); border: 1px solid rgba(255, 255, 255, 0.09); font-size: 11px; letter-spacing: 0.06em; }
   .lobby-player.me { border-color: rgba(255, 215, 94, 0.5); }
@@ -713,6 +757,23 @@
       </div>
 
       <div id="lobbyJoin">
+        <!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->
+        <div class="lobby-section lobby-auth" id="lobbyAuth" hidden>
+          <span class="lobby-label">account</span>
+          <a id="googleSignIn" class="lobby-btn wide google-btn" href="/auth/google">
+            <svg class="google-g" viewBox="0 0 48 48" aria-hidden="true" focusable="false"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+            continue with Google
+          </a>
+          <div class="lobby-auth-user" id="lobbyAuthUser" hidden>
+            <img class="lobby-auth-avatar" id="lobbyAuthAvatar" alt="" referrerpolicy="no-referrer" hidden />
+            <div class="lobby-auth-meta">
+              <div class="lobby-auth-name" id="lobbyAuthName"></div>
+              <div class="lobby-auth-email" id="lobbyAuthEmail"></div>
+            </div>
+            <button id="signOutBtn" class="lobby-btn ghost lobby-auth-signout" type="button">sign out</button>
+          </div>
+          <div class="lobby-auth-note">optional — signing in fills your name from Google. you can still play without an account.</div>
+        </div>
         <div class="lobby-section">
           <label class="lobby-label" for="nameInput">your name</label>
           <input id="nameInput" class="lobby-input" type="text" maxlength="16" placeholder="Shoveler" autocomplete="off" spellcheck="false" />
@@ -929,6 +990,13 @@
         <button class="mode-btn" type="button" data-mode="mouse">mouse steering<small>the cursor steers the shovel, measured from where the shovel sits on screen — hold click to dig</small></button>
         <button class="mode-btn" type="button" data-mode="keys">keyboard steering<small>WASD / arrow keys steer the shovel — hold click to dig, E sweeps, mouse only points to dig</small></button>
       </div>
+      <!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->
+      <div class="lobby-label" id="settingsAccountLabel" style="margin-top:12px" hidden>account</div>
+      <div class="settings-account" id="settingsAccount" hidden>
+        <span class="skins-note" id="settingsAccountText"></span>
+        <a id="settingsSignIn" class="shop-btn" href="/auth/google" hidden>sign in</a>
+        <button id="settingsSignOut" class="shop-btn ghost" type="button" hidden>sign out</button>
+      </div>
       <div class="shop-foot">
         <span class="skins-note">movement is saved for next time</span>
         <button id="closeSettings" class="shop-btn" type="button">close</button>
@@ -938,6 +1006,7 @@
 
 <script type="module">
 // Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
+// Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
 import * as Rules from './js/rules.js';
 import * as Tech from './js/tech.js';
 import * as Cosmetics from './js/cosmetics.js';
@@ -1023,6 +1092,21 @@ import { snowAudio } from './js/audio.js';
   const resultsLobbyBtnEl = document.getElementById('resultsLobbyBtn');
 const resultsRematchBtnEl = document.getElementById('resultsRematchBtn');
   const resultsNoteEl = document.getElementById('resultsNote');
+
+  // Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+  // Google sign-in UI refs (lobby + settings)
+  const lobbyAuthEl = document.getElementById('lobbyAuth');
+  const googleSignInEl = document.getElementById('googleSignIn');
+  const lobbyAuthUserEl = document.getElementById('lobbyAuthUser');
+  const lobbyAuthAvatarEl = document.getElementById('lobbyAuthAvatar');
+  const lobbyAuthNameEl = document.getElementById('lobbyAuthName');
+  const lobbyAuthEmailEl = document.getElementById('lobbyAuthEmail');
+  const signOutBtnEl = document.getElementById('signOutBtn');
+  const settingsAccountLabelEl = document.getElementById('settingsAccountLabel');
+  const settingsAccountEl = document.getElementById('settingsAccount');
+  const settingsAccountTextEl = document.getElementById('settingsAccountText');
+  const settingsSignInEl = document.getElementById('settingsSignIn');
+  const settingsSignOutEl = document.getElementById('settingsSignOut');
 
   const TAU = Math.PI * 2;
   const CELL = Rules.CELL;     // snow grid cell size in world px
@@ -8338,6 +8422,11 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     snowAudio.play('whoosh', { volume: 0.6, throttleMs: 150 });
   });
 
+  // Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+  // Google sign-in sign-out buttons (lobby + settings)
+  if (signOutBtnEl) signOutBtnEl.addEventListener('click', () => { snowAudio.play('whoosh', { volume: 0.4, throttleMs: 100 }); signOut(); });
+  if (settingsSignOutEl) settingsSignOutEl.addEventListener('click', () => { setSettings(false); signOut(); });
+
   // sound toggle
   function updateMuteBtn() {
     const label = snowAudio.muted ? 'sound off' : 'sound on';
@@ -8558,6 +8647,71 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     });
   });
 
+  /* ---------- Google sign-in (Done by ViktorDas1) ---------- */
+  // Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+
+  let authConfigured = false;
+  let authUser = null;
+
+  function updateAuthUI() {
+    if (lobbyAuthEl) lobbyAuthEl.hidden = !authConfigured;
+    if (settingsAccountLabelEl) settingsAccountLabelEl.hidden = !authConfigured;
+    if (settingsAccountEl) settingsAccountEl.hidden = !authConfigured;
+    const signedIn = !!(authUser && authUser.id);
+    if (googleSignInEl) googleSignInEl.hidden = signedIn;
+    if (lobbyAuthUserEl) lobbyAuthUserEl.hidden = !signedIn;
+    if (signedIn) {
+      const displayName = authUser.name || authUser.givenName || authUser.email || 'signed in';
+      if (lobbyAuthNameEl) lobbyAuthNameEl.textContent = displayName;
+      if (lobbyAuthEmailEl) lobbyAuthEmailEl.textContent = authUser.email || '';
+      if (lobbyAuthAvatarEl) {
+        if (authUser.picture) {
+          lobbyAuthAvatarEl.src = authUser.picture;
+          lobbyAuthAvatarEl.alt = displayName;
+          lobbyAuthAvatarEl.hidden = false;
+        } else {
+          lobbyAuthAvatarEl.removeAttribute('src');
+          lobbyAuthAvatarEl.hidden = true;
+        }
+      }
+      if (settingsAccountTextEl) settingsAccountTextEl.textContent = 'signed in as ' + displayName;
+      if (settingsSignInEl) settingsSignInEl.hidden = true;
+      if (settingsSignOutEl) settingsSignOutEl.hidden = false;
+    } else {
+      if (settingsAccountTextEl) settingsAccountTextEl.textContent = authConfigured ? 'not signed in' : '';
+      if (settingsSignInEl) settingsSignInEl.hidden = !authConfigured;
+      if (settingsSignOutEl) settingsSignOutEl.hidden = true;
+    }
+  }
+
+  async function loadAuth() {
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
+    if (typeof fetch !== 'function') return;
+    try {
+      const res = await fetch('/api/me', { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+      if (!res.ok) { updateAuthUI(); return; }
+      const type = res.headers.get('content-type') || '';
+      if (!type.includes('application/json')) { updateAuthUI(); return; }
+      const data = await res.json();
+      authConfigured = !!(data && data.configured);
+      authUser = (data && data.user && data.user.id) ? data.user : null;
+      if (authUser) {
+        const preferred = Rules.sanitizeName(authUser.givenName || authUser.name || '');
+        if (preferred && preferred !== 'Shoveler' && !nameInputEl.value.trim()) nameInputEl.value = preferred;
+      }
+    } catch (_) { /* static host / offline: keep sign-in hidden */ }
+    updateAuthUI();
+  }
+
+  async function signOut() {
+    try {
+      await fetch('/auth/logout', { method: 'POST', credentials: 'same-origin', headers: { Accept: 'application/json' } });
+    } catch (_) { /* clear local state anyway */ }
+    authUser = null;
+    updateAuthUI();
+    showToast('signed out', 2.2);
+  }
+
   /* ---------- boot ---------- */
 
   lastW = window.innerWidth;
@@ -8588,6 +8742,22 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
   roomInputEl.value = Rules.sanitizeRoom(urlRoom || savedRoom || 'MAIN') || 'MAIN';
   updateModeNote();
   showLobbyJoin();
+
+  // Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+  // sign-in result from /auth/google/callback (?auth=ok|cancelled|error) + signed-in state
+  const authResult = qs.get('auth');
+  if (authResult) {
+    if (authResult === 'ok') showToast('signed in with Google', 3);
+    else if (authResult === 'cancelled') showToast('Google sign-in cancelled', 2.4);
+    else showToast('Google sign-in failed — try again', 3);
+    try {
+      const clean = new URL(location.href);
+      clean.searchParams.delete('auth');
+      history.replaceState(null, '', clean.toString());
+    } catch (_) {}
+  }
+  loadAuth();
+
   lastPhaseId = '';
   updateHud(0);
   resetPrompt();
@@ -8631,6 +8801,7 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
         plower: plower ? { x: Math.round(plower.x), y: Math.round(plower.y) } : null,
         upgrades: { shovelLevel, snowEffLevel, sweepOwned, sweepCooldown, sweepCooldownMax, uavOwned, plowerOwned, plowUsed, plowerBonus, plowerPending },
         moveMode,
+        auth: { configured: authConfigured, user: authUser ? { ...authUser } : null },
         ui: { lobby: !lobbyEl.hidden, shop: shopOpen, skins: skinsOpen, settings: settingsOpen, results: !resultsEl.hidden },
         hub: hub_running && hubSave ? {
           euro: hubSave.euros, travelTier: hubSave.travelTier, skis: !!hubSave.skis, sledId: hubSave.sledId, sledsOwned: (hubSave.sledsOwned || []).slice(),

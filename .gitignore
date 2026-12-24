@@ -1,0 +1,6 @@
+# Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame)
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
