@@ -622,6 +622,9 @@
   body.hub-mode .hud-left, body.hub-mode .phase-hud, body.hub-mode .hud-right, body.hub-mode .leaderboard,
   body.hub-mode .hint, body.hub-mode .sweep-hint, body.hub-mode .prompt, body.hub-mode .emote-hint { display: none !important; }
   body.hub-mode #hubPhaseHud { display: flex; flex-direction: column; }
+  body.hub-mode .vignette { background: radial-gradient(ellipse at 50% 45%, transparent 60%, rgba(22, 42, 78, 0.3) 100%); }
+  #hubLeaveBtn { background: rgba(255, 215, 94, 0.16); border-color: rgba(255, 215, 94, 0.55); color: #ffe9ad; }
+  #hubLeaveBtn:hover { background: rgba(255, 215, 94, 0.3); border-color: rgba(255, 226, 150, 0.85); }
   .hub-tl { position: fixed; top: 18px; left: 20px; z-index: 5; display: flex; flex-wrap: wrap; row-gap: 6px; gap: 7px; align-items: center; max-width: calc(100vw - 300px); }
   .hub-tr { position: fixed; top: 18px; right: 20px; z-index: 5; display: flex; flex-wrap: wrap; gap: 7px; align-items: center; justify-content: flex-end; max-width: calc(100vw - 40px); }
   .hub-tl .points, .hub-tr .points { background: rgba(14, 20, 44, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 8px 14px; font: 700 12px ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: #f2f5ff; backdrop-filter: blur(8px); }
@@ -769,6 +772,7 @@
         <button id="startBtn" class="lobby-btn gold wide" type="button">start the round</button>
         <div class="lobby-note" id="lobbyWaitNote"></div>
         <div class="lobby-err" id="lobbyError2"></div>
+        <button id="lobbyBackBtn" class="lobby-btn ghost wide" type="button" style="margin-top:10px">← back to menu</button>
       </div>
     </div>
   </div>
@@ -814,7 +818,7 @@
     <div class="hub-tr">
       <button class="shop-open" id="hubSettingsBtn" type="button" aria-haspopup="dialog" title="Movement settings">settings</button>
       <button class="shop-open" id="hubMuteBtn" type="button">sound</button>
-      <button class="shop-open" id="hubLeaveBtn" type="button" title="Save and return to the lobby">leave hub</button>
+      <button class="shop-open" id="hubLeaveBtn" type="button" title="Save and go back to the main menu" aria-label="Back to menu">← menu</button>
     </div>
     <canvas id="hubMini" class="hub-mini" width="190" height="119" aria-label="Minimap"></canvas>
     <div class="hub-hint" id="hubHint" aria-live="polite">hold click to dig · E interact · J ledger · M map · 1–8 emotes</div>
@@ -996,6 +1000,7 @@ import { snowAudio } from './js/audio.js';
   const lobbyRoomEl = document.getElementById('lobbyRoom');
   const lobbyErrorEl = document.getElementById('lobbyError');
   const lobbyError2El = document.getElementById('lobbyError2');
+  const lobbyBackBtnEl = document.getElementById('lobbyBackBtn');
   const lobbySubEl = document.getElementById('lobbySub');
   const lobbyModeNoteEl = document.getElementById('lobbyModeNote');
   const nameInputEl = document.getElementById('nameInput');
@@ -4765,8 +4770,10 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
         if (Village.BUILDINGS.some((bb) => Math.abs(x - bb.x) < bb.w / 2 + 34 && Math.abs(y - bb.y) < bb.h / 2 + 34)) continue;
         if (Village.MONUMENTS.some((mm) => Math.hypot(x - mm.x, y - mm.y) < mm.r + 46)) continue;
         if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 150) continue;
-        const glyph = b.id === 'carnaval' || b.id === 'docks' || b.id === 'quarry' ? '🌲' : (b.id === 'maple' || b.id === 'sugar' || b.id === 'orchard') ? '🍁' : b.id === 'village' ? '🎄' : '🌲';
-        hubTrees.push({ x, y, glyph, size: 40 + rng() * 30, sway: rng() * TAU, tint: b.palette.tree });
+        const glyph = (b.id === 'maple' || b.id === 'sugar' || b.id === 'orchard') ? 'maple' : b.id === 'village' ? 'xmas' : 'pine';
+        const leaf = b.id === 'maple' ? '#bf5a3c' : b.id === 'sugar' ? '#cf8b35' : b.id === 'orchard' ? '#6f9f63' : '#4c8f66';
+        const fruit = b.id === 'orchard' ? '#d6533f' : null;
+        hubTrees.push({ x, y, glyph, size: 40 + rng() * 30, sway: rng() * TAU, tint: b.palette.tree, leaf, fruit });
       }
     }
     crate = null;
@@ -4993,22 +5000,6 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     reconcileHubUnlocks();
     hubFog = Hub.deserializeFog(hubSave.fog);
     hubSnow = Hub.makeHubSnow();
-    // windblown bare patches: deterministic cleared ground so biomes read through the snow
-    {
-      const rng = mulberry32(778899);
-      for (let i = 0; i < 300; i++) {
-        const x = 120 + rng() * (Village.HUB_W - 240);
-        const y = 120 + rng() * (Village.HUB_H - 240);
-        const r = 46 + rng() * 112;
-        if (Math.hypot(x - Hub.HUB_SPAWN.x, y - Hub.HUB_SPAWN.y) < 430) continue;
-        if (Math.hypot(x - Village.FRED.x, y - Village.FRED.y) < 180) continue;
-        if (Village.BUILDINGS.some((b) => Math.abs(x - b.x) < b.w / 2 + r + 40 && Math.abs(y - b.y) < b.h / 2 + r + 40)) continue;
-        if (Village.MONUMENTS.some((m) => Math.hypot(x - m.x, y - m.y) < m.r + r + 30)) continue;
-        if (Village.HIDDEN_SPOTS.some((s) => Math.hypot(x - s.x, y - s.y) < r + 70)) continue;
-        const ex = r * (0.7 + rng() * 0.8), ey = r * (0.4 + rng() * 0.5);
-        Hub.clearCapsule(hubSnow, x - ex, y, x + ex, y, ey);
-      }
-    }
     hubClock = Number(hubSave.clock) || 0;
     hubCycle = Hub.cycleAt(hubClock);
     snowAudio.setPhase(hubMusicPhase(hubCycle.id));
@@ -5059,9 +5050,18 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     hub_running = false; gameMode = 'standard';
     document.body.classList.remove('hub-mode');
     hubEls.banner.hidden = true;
+    toastUntil = 0;
+    toastEl.classList.remove('show');
     pointerDown = false; activePointer = null; keys.clear();
     snowAudio.play('whoosh', { volume: 0.5 });
     resetHourLocals();
+    try {
+      const u = new URL(location.href);
+      if (u.searchParams.get('freeplay') === '1') {
+        u.searchParams.delete('freeplay');
+        history.replaceState(null, '', u.toString());
+      }
+    } catch (_) {}
     showLobbyJoin();
     updateMuteBtn();
     updateHud(0);
@@ -6390,9 +6390,10 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
 
     const vw = W / zoom, vh = H / zoom;
     drawHubGround(ctx, vw, vh);
+    drawHubSnow(ctx);
+    drawHubTrails(ctx, vw, vh);
     drawHubItems(ctx, vw, vh);
     if (crate && crate.opening < 0) drawHubCrate(ctx);
-    drawHubSnow(ctx);
     drawHubHints(ctx);
     if (trail.length) drawShovelTrail(ctx);
     drawHubStructures(ctx, vw, vh);
@@ -6464,45 +6465,173 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     drawSnowflakeCursor();
   }
 
+  function mixRgb(a, b, t) {
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  }
+  function rgbCss(c) { return 'rgb(' + Math.round(c[0]) + ',' + Math.round(c[1]) + ',' + Math.round(c[2]) + ')'; }
+  const HUB_BIOME_BY_ID = new Map(Village.BIOMES.map((b) => [b.id, b]));
+  const HUB_ICE = [198, 226, 250];
+  const HUB_TERRAIN = {};
+  const HUB_SNOW_TINT = {};
+  for (const b of Village.BIOMES) {
+    const pal = b.palette || {};
+    const ground = hexToRgb(pal.ground || '#c9d3df');
+    const snow = hexToRgb(pal.snow || '#f4f8fd');
+    // exposed ground under cleared snow: the biome's own ground colour, cooled
+    HUB_TERRAIN[b.id] = mixRgb(ground, snow, 0.12);
+    // packed snow: bright biome snow with an icy blue cast, never a dark grey
+    HUB_SNOW_TINT[b.id] = mixRgb(snow, HUB_ICE, 0.12);
+  }
+
+  // Ground layer: exposed winter terrain under the snow blanket — pastel biome
+  // colour fields, village cobbles, sparse grass/pebble flecks and soft drift
+  // light. Shown wherever snow has been cleared or blown bare.
+  // Always fills the whole viewport so stale frames cannot ghost.
   function drawHubGround(g, vw, vh) {
-    const x0 = viewCamX - 200, y0 = viewCamY - 200, x1 = viewCamX + vw + 200, y1 = viewCamY + vh + 200;
-    g.fillStyle = '#9aabbe';
-    g.fillRect(viewCamX - 4, viewCamY - 4, vw + 8, vh + 8);
+    const camX = viewCamX, camY = viewCamY;
+    g.fillStyle = '#d5e3f0';
+    g.fillRect(0, 0, vw, vh);
+    const wash = g.createLinearGradient(0, 0, 0, vh);
+    wash.addColorStop(0, 'rgba(190, 212, 235, 0.42)');
+    wash.addColorStop(0.5, 'rgba(228, 239, 250, 0)');
+    wash.addColorStop(1, 'rgba(178, 204, 232, 0.36)');
+    g.fillStyle = wash;
+    g.fillRect(0, 0, vw, vh);
+
+    const x0 = camX - 300, y0 = camY - 300, x1 = camX + vw + 300, y1 = camY + vh + 300;
     for (const b of Village.BIOMES) {
       if (b.cx + b.rx < x0 || b.cx - b.rx > x1 || b.cy + b.ry < y0 || b.cy - b.ry > y1) continue;
+      const terrain = HUB_TERRAIN[b.id] || HUB_TERRAIN.village;
+      const gr = Math.round(terrain[0]) + ',' + Math.round(terrain[1]) + ',' + Math.round(terrain[2]);
       g.save();
-      g.translate(b.cx, b.cy);
+      g.translate(b.cx - camX, b.cy - camY);
       g.scale(1, b.ry / b.rx);
-      const edge = g.createRadialGradient(0, 0, b.rx * 0.55, 0, 0, b.rx);
-      edge.addColorStop(0, b.palette.ground);
-      edge.addColorStop(0.72, b.palette.ground);
-      edge.addColorStop(1, 'rgba(154, 171, 190, 0)');
+      const edge = g.createRadialGradient(0, 0, b.rx * 0.4, 0, 0, b.rx);
+      edge.addColorStop(0, 'rgba(' + gr + ',0.96)');
+      edge.addColorStop(0.68, 'rgba(' + gr + ',0.78)');
+      edge.addColorStop(1, 'rgba(' + gr + ',0)');
       g.fillStyle = edge;
-      g.globalAlpha = 0.95;
       g.beginPath();
       g.arc(0, 0, b.rx, 0, TAU);
       g.fill();
-      const core = g.createRadialGradient(0, 0, 0, 0, 0, b.rx * 0.72);
-      core.addColorStop(0, b.palette.accent + 'a6');
-      core.addColorStop(0.55, b.palette.accent + '40');
-      core.addColorStop(1, b.palette.accent + '00');
-      g.fillStyle = core;
-      g.globalAlpha = 0.62;
-      g.beginPath();
-      g.arc(0, 0, b.rx * 0.72, 0, TAU);
-      g.fill();
       g.restore();
     }
-    // village square cobble ring
+
+    // broad terrain light and shade on a deterministic world grid
+    const dc = 430;
+    const ix0 = Math.floor((camX - 300) / dc), ix1 = Math.floor((camX + vw + 300) / dc);
+    const iy0 = Math.floor((camY - 300) / dc), iy1 = Math.floor((camY + vh + 300) / dc);
     g.save();
-    g.globalAlpha = 0.5;
-    g.strokeStyle = 'rgba(120, 134, 152, 0.6)';
-    g.lineWidth = 16;
-    g.beginPath();
-    g.arc(Village.VILLAGE_CENTER.x, Village.VILLAGE_CENTER.y, 470, 0, TAU);
-    g.stroke();
+    for (let iy = iy0; iy <= iy1; iy++) {
+      for (let ix = ix0; ix <= ix1; ix++) {
+        const h1 = Rules.hash2(ix * 7 + 11, iy * 13 + 5);
+        const h2 = Rules.hash2(ix * 17 + 2, iy * 5 + 17);
+        const h3 = Rules.hash2(ix * 3 + 29, iy * 23 + 3);
+        const px = (ix + 0.25 + 0.5 * h1) * dc - camX;
+        const py = (iy + 0.25 + 0.5 * h2) * dc - camY;
+        const rr = 190 + 140 * h3;
+        g.save();
+        g.translate(px, py);
+        g.scale(1.5, 0.62);
+        const drift = g.createRadialGradient(0, 0, 0, 0, 0, rr);
+        if (h1 > 0.46) {
+          drift.addColorStop(0, 'rgba(255, 255, 255, 0.34)');
+          drift.addColorStop(0.55, 'rgba(255, 255, 255, 0.14)');
+          drift.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        } else {
+          drift.addColorStop(0, 'rgba(118, 150, 190, 0.16)');
+          drift.addColorStop(0.55, 'rgba(118, 150, 190, 0.07)');
+          drift.addColorStop(1, 'rgba(118, 150, 190, 0)');
+        }
+        g.fillStyle = drift;
+        g.beginPath();
+        g.arc(0, 0, rr, 0, TAU);
+        g.fill();
+        g.restore();
+      }
+    }
     g.restore();
-    // ski trails
+
+    const vcx = Village.VILLAGE_CENTER.x, vcy = Village.VILLAGE_CENTER.y;
+    // village square cobbles inside the ring (surface under the snow)
+    if (x1 > vcx - 560 && x0 < vcx + 560 && y1 > vcy - 560 && y0 < vcy + 560) {
+      const cs = 46;
+      const cx0 = Math.max(Math.floor((vcx - 500) / cs), Math.floor(x0 / cs));
+      const cx1 = Math.min(Math.floor((vcx + 500) / cs), Math.floor(x1 / cs));
+      const cy0 = Math.max(Math.floor((vcy - 500) / cs), Math.floor(y0 / cs));
+      const cy1 = Math.min(Math.floor((vcy + 500) / cs), Math.floor(y1 / cs));
+      const base = HUB_TERRAIN.village;
+      g.save();
+      for (let iy = cy0; iy <= cy1; iy++) {
+        for (let ix = cx0; ix <= cx1; ix++) {
+          const h1 = Rules.hash2(ix * 11 + 3, iy * 7 + 19);
+          const h2 = Rules.hash2(ix * 5 + 31, iy * 13 + 7);
+          const wx = (ix + 0.18 + 0.64 * h1) * cs;
+          const wy = (iy + 0.18 + 0.64 * h2) * cs;
+          const dd = Math.hypot(wx - vcx, wy - vcy);
+          if (dd > 462) continue;
+          const fade = clamp((462 - dd) / 60, 0, 1);
+          const sw = 9 + 7 * h1, sh = 6 + 3.6 * h2;
+          const light = h2 > 0.5;
+          g.fillStyle = rgbCss(light ? mixRgb(base, [255, 255, 255], 0.36) : mixRgb(base, [84, 108, 140], 0.28));
+          g.globalAlpha = (light ? 0.36 : 0.5) * fade;
+          roundRect(g, wx - camX - sw / 2, wy - camY - sh / 2, sw, sh, Math.min(3.4, sh / 2));
+          g.fill();
+        }
+      }
+      g.restore();
+    }
+
+    // sparse grass / pebble flecks across the terrain
+    const fs = 126;
+    g.save();
+    const fx0 = Math.floor(x0 / fs), fx1 = Math.floor(x1 / fs);
+    const fy0 = Math.floor(y0 / fs), fy1 = Math.floor(y1 / fs);
+    for (let iy = fy0; iy <= fy1; iy++) {
+      for (let ix = fx0; ix <= fx1; ix++) {
+        const h = Rules.hash2(ix * 19 + 5, iy * 31 + 11);
+        if (h < 0.7) continue;
+        const wx = (ix + 0.2 + 0.6 * Rules.hash2(ix + 41, iy + 9)) * fs;
+        const wy = (iy + 0.2 + 0.6 * Rules.hash2(ix + 17, iy + 53)) * fs;
+        if (wx < 24 || wy < 24 || wx > Village.HUB_W - 24 || wy > Village.HUB_H - 24) continue;
+        if (Math.hypot(wx - vcx, wy - vcy) < 510) continue;
+        const base = HUB_TERRAIN[Village.biomeAt(wx, wy)] || HUB_TERRAIN.village;
+        const dark = h > 0.86;
+        g.fillStyle = rgbCss(dark ? mixRgb(base, [70, 88, 108], 0.28) : mixRgb(base, [255, 255, 255], 0.32));
+        g.globalAlpha = dark ? 0.4 : 0.34;
+        const cnt = 2 + Math.floor((h - 0.7) * 10);
+        for (let k = 0; k < cnt && k < 4; k++) {
+          const ox = (Rules.hash2(ix * 3 + k * 17, iy * 5 + k) - 0.5) * 26;
+          const oy = (Rules.hash2(ix * 7 + k, iy * 11 + k * 23) - 0.5) * 20;
+          g.beginPath();
+          g.ellipse(wx - camX + ox, wy - camY + oy, 2.4 + (k & 1) * 1.7, 1.2 + (k % 2) * 0.7, (h - 0.5) * 2, 0, TAU);
+          g.fill();
+        }
+      }
+    }
+    g.restore();
+  }
+
+  // Surfaced paths drawn over the snow blanket: village square ring + ski trails.
+  function drawHubTrails(g, vw, vh) {
+    const camX = viewCamX, camY = viewCamY;
+    const x0 = camX - 300, y0 = camY - 300, x1 = camX + vw + 300, y1 = camY + vh + 300;
+    const vx = Village.VILLAGE_CENTER.x - camX, vy = Village.VILLAGE_CENTER.y - camY;
+    if (vx > -560 && vx < vw + 560 && vy > -560 && vy < vh + 560) {
+      g.save();
+      g.strokeStyle = 'rgba(140, 164, 196, 0.3)';
+      g.lineWidth = 16;
+      g.beginPath();
+      g.arc(vx, vy, 470, 0, TAU);
+      g.stroke();
+      g.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+      g.lineWidth = 2.4;
+      g.setLineDash([20, 16]);
+      g.beginPath();
+      g.arc(vx, vy, 470, 0, TAU);
+      g.stroke();
+      g.restore();
+    }
     g.save();
     g.lineCap = 'round';
     g.lineJoin = 'round';
@@ -6513,16 +6642,15 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
       if (!any) continue;
       for (const pass of [0, 1]) {
         g.beginPath();
-        pts.forEach(([px, py], i) => { if (i) g.lineTo(px, py); else g.moveTo(px, py); });
+        pts.forEach(([px, py], i) => { const sx = px - camX, sy = py - camY; if (i) g.lineTo(sx, sy); else g.moveTo(sx, sy); });
         if (pass === 0) {
-          g.strokeStyle = 'rgba(96, 142, 190, 0.35)';
-          g.lineWidth = 20;
+          g.strokeStyle = 'rgba(118, 158, 202, 0.3)';
+          g.lineWidth = 18;
           g.setLineDash([]);
         } else {
-          g.strokeStyle = 'rgba(140, 220, 255, 0.85)';
+          g.strokeStyle = 'rgba(118, 200, 248, 0.8)';
           g.lineWidth = 3;
-          g.setLineDash([14, 16]);
-          g.lineDashOffset = 0;
+          g.setLineDash([16, 20]);
         }
         g.stroke();
       }
@@ -6596,37 +6724,46 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
       hubSnowData = hubSnowImg.data;
     }
     const snow = hubSnow.snow, cols = Hub.HUB_COLS, rows = Hub.HUB_ROWS;
-    const biome = Village.BIOMES.find((x) => x.id === hubLastBiome) || Village.BIOMES[0];
-    const snowRgb = hexToRgb(biome.palette.snow || '#f3f7fc');
     const data = hubSnowData;
+    const cell = Hub.HUB_CELL;
     let p = 0;
     for (let gy = gy0; gy <= gy1; gy++) {
       const row = gy * cols;
+      const wy = (gy + 0.5) * cell;
       for (let gx = gx0; gx <= gx1; gx++) {
         const i = row + gx;
         const d = snow[i];
-        if (d <= 0.02) { data[p + 3] = 0; p += 4; continue; }
+        if (d <= 0.02) { data[p] = 0; data[p + 1] = 0; data[p + 2] = 0; data[p + 3] = 0; p += 4; continue; }
         const right = gx === cols - 1 ? d : snow[i + 1];
         const below = gy === rows - 1 ? d : snow[i + cols];
-        const edge = Math.max(Math.abs(d - right), Math.abs(d - below));
-        let shade = 1 + (d - right) * 0.12 + (d - below) * 0.1;
-        if (edge > 0.08) shade -= 0.08;
-        if (shade < 0.8) shade = 0.8; else if (shade > 1.06) shade = 1.06;
-        const a = Math.min(0.82, 0.16 + Math.max(0, d - 0.15) * 0.34 + edge * 0.5 + hubCycle.night * 0.08);
-        const tex = 0.5 + 0.5 * Math.sin((gx * 12.9898 + gy * 78.233) * 0.37);
-        const r = (snowRgb[0] - 6 + 12 * tex) * shade;
-        const gg = (snowRgb[1] - 4 + 10 * tex) * shade;
-        const bb = (snowRgb[2] + 2) * shade;
-        data[p] = r > 255 ? 255 : r;
-        data[p + 1] = gg > 255 ? 255 : gg;
-        data[p + 2] = bb > 255 ? 255 : bb;
-        data[p + 3] = 255 * a;
+        const biomeId = Village.biomeAt((gx + 0.5) * cell, wy);
+        const tint = HUB_SNOW_TINT[biomeId] || HUB_SNOW_TINT.village;
+        const depthT = clamp((d - 0.65) / 0.85, 0, 1);
+        // slope light from the top-left: deeper snow to the left/above tilts bright
+        let shade = 1 + (d - right) * 0.13 + (d - below) * 0.11;
+        shade = clamp(shade, 0.9, 1.035);
+        // smooth long-wavelength dunes — no per-cell hash speckle
+        const u = gx * 0.115 + gy * 0.052;
+        const v = gy * 0.132 - gx * 0.061;
+        const dune = Math.sin(u) * Math.cos(v) + 0.45 * Math.sin(u * 1.9 - v * 0.7);
+        const lum = shade * (0.972 + 0.028 * depthT) + dune * 0.021;
+        const shadow = clamp(1 - shade, 0, 0.14);
+        const r = tint[0] * lum;
+        const gg = tint[1] * (lum + shadow * 0.25);
+        const bb = tint[2] * Math.min(1.045, lum + shadow * 1.05 + 0.008);
+        data[p] = r > 255 ? 255 : r < 0 ? 0 : r;
+        data[p + 1] = gg > 255 ? 255 : gg < 0 ? 0 : gg;
+        data[p + 2] = bb > 255 ? 255 : bb < 0 ? 0 : bb;
+        // solid snow blanket; thin residual cover fades out softly
+        const cover = d < 0.4 ? clamp((d - 0.02) / 0.38, 0, 1) : 1;
+        const coverEase = cover * cover * (3 - 2 * cover);
+        data[p + 3] = 255 * (0.958 + 0.03 * depthT) * coverEase;
         p += 4;
       }
     }
     hubSnowCtx.putImageData(hubSnowImg, 0, 0);
     g.imageSmoothingEnabled = true;
-    g.drawImage(hubSnowCanvas, 0, 0, cw, ch, gx0 * Hub.HUB_CELL - viewCamX, gy0 * Hub.HUB_CELL - viewCamY, cw * Hub.HUB_CELL, ch * Hub.HUB_CELL);
+    g.drawImage(hubSnowCanvas, 0, 0, cw, ch, gx0 * cell - viewCamX, gy0 * cell - viewCamY, cw * cell, ch * cell);
   }
 
   function drawHubHints(g) {
@@ -6707,33 +6844,145 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     g.restore();
   }
 
+  function drawHubPineTier(g, apexY, baseY, halfW, fillRgb, snowAlpha) {
+    const h = baseY - apexY;
+    g.beginPath();
+    g.moveTo(0, apexY);
+    g.quadraticCurveTo(halfW * 0.38, apexY + h * 0.56, halfW, baseY);
+    g.quadraticCurveTo(halfW * 0.42, baseY + 4, 0, baseY + 2);
+    g.quadraticCurveTo(-halfW * 0.42, baseY + 4, -halfW, baseY);
+    g.quadraticCurveTo(-halfW * 0.38, apexY + h * 0.56, 0, apexY);
+    g.closePath();
+    g.fillStyle = rgbCss(fillRgb);
+    g.fill();
+    // snow-dusted upper third, clipped to the tier silhouette
+    g.save();
+    g.clip();
+    g.globalAlpha = snowAlpha;
+    g.fillStyle = '#f7fbff';
+    g.beginPath();
+    g.moveTo(-halfW, apexY + h * 0.3);
+    g.quadraticCurveTo(-halfW * 0.42, apexY + h * 0.46, 0, apexY + h * 0.34);
+    g.quadraticCurveTo(halfW * 0.42, apexY + h * 0.46, halfW, apexY + h * 0.3);
+    g.lineTo(halfW, apexY - 6);
+    g.lineTo(-halfW, apexY - 6);
+    g.closePath();
+    g.fill();
+    g.restore();
+  }
+
+  function drawHubTree(g, t, sx, sy) {
+    const s = t.size;
+    const sway = Math.sin(time * 1.4 + t.sway) * 1.6;
+    const tint = hexToRgb(t.tint || '#2f6b4a');
+    g.save();
+    g.translate(sx, sy);
+    // soft cool shadow cast down-right on the snow
+    g.fillStyle = 'rgba(52, 76, 112, 0.16)';
+    g.beginPath();
+    g.ellipse(s * 0.15, s * 0.36, s * 0.56, s * 0.2, 0, 0, TAU);
+    g.fill();
+    g.fillStyle = 'rgba(40, 60, 92, 0.14)';
+    g.beginPath();
+    g.ellipse(0, s * 0.34, s * 0.34, s * 0.12, 0, 0, TAU);
+    g.fill();
+    const trunkCss = rgbCss(mixRgb(tint, [92, 62, 38], 0.6));
+    if (t.glyph === 'maple') {
+      // rounded autumn / orchard crown: shaded leaf mass, snow cap, optional fruit
+      const leafBase = hexToRgb(t.leaf || '#6f9f63');
+      const variation = 0.9 + 0.18 * (t.sway / TAU);
+      const leafCol = [
+        Math.min(255, leafBase[0] * variation),
+        Math.min(255, leafBase[1] * variation),
+        Math.min(255, leafBase[2] * variation),
+      ];
+      const leafDark = mixRgb(leafCol, [46, 66, 46], 0.34);
+      const leafLight = mixRgb(leafCol, [255, 244, 214], 0.3);
+      g.fillStyle = trunkCss;
+      roundRect(g, -s * 0.065, -s * 0.02, s * 0.13, s * 0.42, s * 0.04);
+      g.fill();
+      g.fillStyle = rgbCss(leafDark);
+      g.beginPath();
+      g.arc(0, -s * 0.44, s * 0.38, 0, TAU);
+      g.arc(-s * 0.24, -s * 0.36, s * 0.27, 0, TAU);
+      g.arc(s * 0.24, -s * 0.36, s * 0.27, 0, TAU);
+      g.fill();
+      g.fillStyle = rgbCss(leafCol);
+      g.beginPath();
+      g.arc(s * 0.04, -s * 0.56, s * 0.33, 0, TAU);
+      g.arc(-s * 0.22, -s * 0.44, s * 0.24, 0, TAU);
+      g.arc(s * 0.24, -s * 0.46, s * 0.23, 0, TAU);
+      g.fill();
+      g.fillStyle = rgbCss(leafLight);
+      g.beginPath();
+      g.arc(s * 0.09, -s * 0.66, s * 0.17, 0, TAU);
+      g.fill();
+      // snow resting on the upper lobes
+      g.fillStyle = 'rgba(248, 252, 255, 0.92)';
+      g.beginPath();
+      g.ellipse(-s * 0.06, -s * 0.84, s * 0.25, s * 0.105, -0.18, 0, TAU);
+      g.fill();
+      g.beginPath();
+      g.ellipse(s * 0.24, -s * 0.68, s * 0.11, s * 0.062, 0.3, 0, TAU);
+      g.fill();
+      if (t.fruit) {
+        g.fillStyle = t.fruit;
+        g.beginPath();
+        g.arc(-s * 0.24, -s * 0.34, Math.max(2.1, s * 0.05), 0, TAU);
+        g.arc(s * 0.13, -s * 0.32, Math.max(2.1, s * 0.05), 0, TAU);
+        g.arc(-s * 0.03, -s * 0.5, Math.max(1.8, s * 0.042), 0, TAU);
+        g.fill();
+      }
+    } else {
+      // layered conifer, snow-capped, tinted by the biome's tree palette
+      const g1 = mixRgb(tint, [56, 142, 92], 0.42);
+      const g2 = mixRgb(tint, [74, 162, 106], 0.5);
+      const g3 = mixRgb(tint, [96, 186, 122], 0.56);
+      g.fillStyle = trunkCss;
+      roundRect(g, -s * 0.065, s * 0.12, s * 0.13, s * 0.27, s * 0.04);
+      g.fill();
+      g.save();
+      g.translate(sway * 0.35, 0);
+      g.fillStyle = rgbCss(mixRgb(g1, [16, 40, 34], 0.18));
+      g.beginPath();
+      g.ellipse(0, s * 0.23, s * 0.54, s * 0.11, 0, 0, TAU);
+      g.fill();
+      drawHubPineTier(g, -s * 0.56, s * 0.24, s * 0.58, g1, 0.72);
+      drawHubPineTier(g, -s * 1.0, -s * 0.04, s * 0.46, g2, 0.7);
+      drawHubPineTier(g, -s * 1.42, -s * 0.42, s * 0.34, g3, 0.68);
+      if (t.glyph === 'xmas') {
+        // village tree: golden star + tiny ornaments
+        g.fillStyle = '#ffd75e';
+        g.beginPath();
+        for (let k = 0; k < 8; k++) {
+          const ang = -Math.PI / 2 + k * Math.PI / 4;
+          const rad = k % 2 === 0 ? s * 0.125 : s * 0.048;
+          const px = Math.cos(ang) * rad, py = -s * 1.54 + Math.sin(ang) * rad;
+          if (k === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.closePath();
+        g.fill();
+        const dots = [[-0.3, -0.04, '#e84a4a'], [0.28, 0.04, '#ffd75e'], [-0.14, -0.5, '#6fb6ff'], [0.2, -0.96, '#e84a4a'], [-0.27, 0.14, '#ffd75e']];
+        for (const [dx, dy, col] of dots) {
+          g.fillStyle = col;
+          g.beginPath();
+          g.arc(dx * s, dy * s, Math.max(2.2, s * 0.05), 0, TAU);
+          g.fill();
+        }
+      }
+      g.restore();
+    }
+    g.restore();
+  }
+
   function drawHubStructures(g, vw, vh) {
     const x0 = viewCamX - 220, y0 = viewCamY - 220, x1 = viewCamX + vw + 220, y1 = viewCamY + vh + 220;
     const visible = (x, y) => x > x0 && x < x1 && y > y0 && y < y1;
 
-    // trees (emoji glyphs read clearly over snow)
-    g.textAlign = 'center';
-    g.textBaseline = 'middle';
+    // trees: drawn procedurally so the hub never depends on OS emoji glyph scaling
     for (const t of hubTrees) {
       if (!visible(t.x, t.y)) continue;
-      const sx = t.x - viewCamX, sy = t.y - viewCamY;
-      g.save();
-      g.fillStyle = 'rgba(18, 34, 60, 0.3)';
-      g.beginPath();
-      g.ellipse(sx + t.size * 0.14, sy + t.size * 0.3, t.size * 0.46, t.size * 0.19, 0, 0, TAU);
-      g.fill();
-      // snow mound under the trunk, tinted by the biome's tree palette
-      g.fillStyle = t.tint || '#2f6b4a';
-      g.globalAlpha = 0.28;
-      g.beginPath();
-      g.ellipse(sx, sy + t.size * 0.26, t.size * 0.34, t.size * 0.13, 0, 0, TAU);
-      g.fill();
-      g.globalAlpha = 0.94;
-      g.font = Math.round(t.size) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
-      g.textAlign = 'center';
-      g.textBaseline = 'middle';
-      g.fillText(t.glyph, sx, sy - t.size * 0.34 + Math.sin(time * 1.4 + t.sway) * 1.8);
-      g.restore();
+      drawHubTree(g, t, t.x - viewCamX, t.y - viewCamY);
     }
 
     // monuments
@@ -6824,22 +7073,29 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
       g.textBaseline = 'middle';
       g.fillText(emoji, sx, sy - 6);
     } else if (building) {
-      // under construction: hoarding + workers walking in from home
-      g.fillStyle = 'rgba(40, 48, 76, 0.38)';
+      // under construction: snowed-in site, animated gold outline + crew walking in
+      g.fillStyle = 'rgba(36, 54, 84, 0.13)';
+      roundRect(g, sx - w / 2 + 4, sy - h / 2 + 7, w, h, rad);
+      g.fill();
+      g.fillStyle = 'rgba(222, 236, 250, 0.74)';
       roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
       g.fill();
-      g.strokeStyle = 'rgba(255, 215, 94, 0.85)';
-      g.lineWidth = 3;
-      g.setLineDash([10, 8]);
-      g.lineDashOffset = -time * 20;
+      g.strokeStyle = 'rgba(240, 178, 52, 0.95)';
+      g.lineWidth = 2.6;
+      g.setLineDash([11, 8]);
+      g.lineDashOffset = -time * 22;
       roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
       g.stroke();
       g.setLineDash([]);
-      g.globalAlpha = 0.78;
-      g.font = '36px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.fillStyle = 'rgba(250, 253, 255, 0.92)';
+      g.beginPath();
+      g.ellipse(sx - w * 0.04, sy - h / 2 + 2, w * 0.36, 8, 0, 0, TAU);
+      g.fill();
+      g.globalAlpha = 0.82;
+      g.font = Math.round(clamp(Math.min(w, h) * 0.26, 24, 38)) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(emoji, sx, sy - 10);
+      g.fillText(emoji, sx, sy - 4);
       g.globalAlpha = 1;
       const p = Hub.buildingProgress(hubSave, b.id, now);
       // crew walking from home, then hammering around the site
@@ -6868,9 +7124,9 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
         g.fill();
         g.stroke();
       }
-      // progress bar
+      // progress bar + label pill
       const bw = 132, bh = 7;
-      g.fillStyle = 'rgba(10, 16, 38, 0.72)';
+      g.fillStyle = 'rgba(18, 28, 50, 0.66)';
       roundRect(g, sx - bw / 2, sy - h / 2 - 24, bw, bh, 4);
       g.fill();
       g.fillStyle = '#ffd75e';
@@ -6879,50 +7135,63 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
       g.font = '700 10px ui-monospace, Consolas, monospace';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
+      const pLabel = b.name + ' · ' + Math.round(p * 100) + '%';
+      const pTw = g.measureText(pLabel).width;
+      g.fillStyle = 'rgba(18, 28, 50, 0.78)';
+      roundRect(g, sx - pTw / 2 - 8, sy - h / 2 - 49, pTw + 16, 18, 9);
+      g.fill();
       g.fillStyle = '#fff';
-      g.fillText(b.name + ' · ' + Math.round(p * 100) + '%', sx, sy - h / 2 - 36);
+      g.fillText(pLabel, sx, sy - h / 2 - 40);
     } else {
-      // unrestored shell: frosted, cracked, waiting for a caretaker with euros
-      g.fillStyle = 'rgba(30, 40, 68, 0.36)';
+      // unrestored shell: frosted snowed-in pad with name + price pills beneath
+      g.fillStyle = 'rgba(40, 62, 96, 0.12)';
+      roundRect(g, sx - w / 2 + 4, sy - h / 2 + 7, w, h, rad);
+      g.fill();
+      g.fillStyle = 'rgba(226, 238, 251, 0.72)';
       roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
       g.fill();
-      g.strokeStyle = 'rgba(210, 222, 240, 0.42)';
+      g.strokeStyle = 'rgba(118, 144, 178, 0.68)';
       g.lineWidth = 2;
-      g.setLineDash([4, 7]);
+      g.setLineDash([6, 7]);
       roundRect(g, sx - w / 2, sy - h / 2, w, h, rad);
       g.stroke();
       g.setLineDash([]);
-      // snow drift on the roof line
-      g.fillStyle = 'rgba(244, 248, 255, 0.72)';
+      // snow drift along the top edge
+      g.fillStyle = 'rgba(250, 253, 255, 0.95)';
       g.beginPath();
-      g.ellipse(sx, sy - h / 2 + 2, w * 0.42, 12, 0, 0, TAU);
+      g.ellipse(sx - w * 0.05, sy - h / 2 + 2, w * 0.4, 9, 0, 0, TAU);
       g.fill();
-      g.globalAlpha = 0.48;
-      g.font = '36px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
+      g.globalAlpha = 0.62;
+      g.font = Math.round(clamp(Math.min(w, h) * 0.26, 24, 40)) + 'px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      g.fillText(emoji, sx, sy - 10);
+      g.fillText(emoji, sx, sy - 6);
       g.globalAlpha = 1;
+      // name pill
+      const label = b.name;
       g.font = '700 10px ui-monospace, Consolas, monospace';
       g.textAlign = 'center';
       g.textBaseline = 'middle';
-      const label = b.name;
       const tw = g.measureText(label).width;
-      g.fillStyle = 'rgba(12, 18, 40, 0.72)';
-      roundRect(g, sx - tw / 2 - 8, sy + 12, tw + 16, 18, 8);
+      const pillY = sy + h / 2 + 14;
+      g.fillStyle = 'rgba(16, 26, 48, 0.8)';
+      roundRect(g, sx - tw / 2 - 9, pillY - 10, tw + 18, 20, 10);
       g.fill();
-      g.fillStyle = 'rgba(240, 246, 255, 0.92)';
-      g.fillText(label, sx, sy + 22);
+      g.fillStyle = 'rgba(244, 249, 255, 0.96)';
+      g.fillText(label, sx, pillY + 0.5);
+      // price pill: gold when affordable, frosted slate otherwise
       const price = '€' + fmtNum(b.cost);
-      g.font = '700 10px ui-monospace, Consolas, monospace';
       const pw = g.measureText(price).width;
       const can = (Number(hubSave.euros) || 0) >= b.cost;
-      g.fillStyle = can ? 'rgba(255, 215, 94, 0.96)' : 'rgba(200, 210, 228, 0.62)';
-      g.fillText(price, sx, sy + 38);
+      g.fillStyle = can ? 'rgba(255, 209, 82, 0.96)' : 'rgba(172, 192, 216, 0.9)';
+      roundRect(g, sx - pw / 2 - 8, pillY + 13, pw + 16, 18, 9);
+      g.fill();
+      g.fillStyle = can ? '#2a1a00' : 'rgba(26, 38, 64, 0.92)';
+      g.fillText(price, sx, pillY + 22.5);
       if (can) {
-        g.strokeStyle = 'rgba(255, 215, 94, ' + (0.45 + 0.3 * Math.sin(time * 3 + b.x)).toFixed(3) + ')';
+        g.strokeStyle = 'rgba(255, 200, 70, ' + (0.5 + 0.28 * Math.sin(time * 3 + b.x)).toFixed(3) + ')';
         g.lineWidth = 2.4;
-        g.setLineDash([5, 6]);
+        g.setLineDash([6, 7]);
         roundRect(g, sx - w / 2 - 6, sy - h / 2 - 6, w + 12, h + 12, rad + 4);
         g.stroke();
         g.setLineDash([]);
@@ -8145,6 +8414,33 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
     connectToRoom(code);
   }
 
+  // Leave the current room from the lobby and go back to the main menu.
+  function leaveRoom() {
+    if (hub_running) return;
+    const old = net;
+    net = null;
+    ++netToken; // ignore any late callbacks from the closed socket
+    if (old) { try { old.close(); } catch (_) {} }
+    myId = null; hostId = null; roomStatus = 'lobby'; sessionId = 0;
+    startedAt = 0; endsAt = 0; resultsUntil = 0; roomVotes = [];
+    players.clear(); remotePlayers.clear(); flags = []; pendingFlags = [];
+    floaters = []; flagFx = [];
+    lastPhaseId = ''; closeReasonOverride = '';
+    lobbyErrorEl.textContent = ''; lobbyError2El.textContent = '';
+    setShop(false); setSkins(false); setSettings(false); closeCrateSpin();
+    hideResults();
+    toastUntil = 0;
+    toastEl.classList.remove('show');
+    resetHourLocals();
+    setJoinBusy(false);
+    showLobbyJoin();
+    updateHud(0);
+    resetPrompt();
+    renderLeaderboard();
+    snowAudio.setPhase('lobby');
+    snowAudio.play('whoosh', { volume: 0.5 });
+  }
+
   /* ---------- input ---------- */
 
   function inputLocked() {
@@ -8354,6 +8650,7 @@ let myDurationVote = 0;      // seconds this client voted for in the current lob
 
   // lobby / results wiring
   joinBtnEl.addEventListener('click', joinRoom);
+  if (lobbyBackBtnEl) lobbyBackBtnEl.addEventListener('click', leaveRoom);
   nameInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinRoom(); } });
   roomInputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); joinRoom(); } });
   roomInputEl.addEventListener('input', () => { if (!soloMode) updateModeNote(); });
