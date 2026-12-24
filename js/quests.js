@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel — Caretaker's Ledger: pure quest book data + logic.
 // No DOM, no localStorage, no imports. Every state transition is pure:
 // inputs are never mutated, a fresh state object is always returned.

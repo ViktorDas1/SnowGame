@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel Free Play hub data tests. Run from repo root: node --test "test/village.test.mjs"
 import test from 'node:test';
 import assert from 'node:assert/strict';

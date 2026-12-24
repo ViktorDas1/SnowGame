@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as Hub from '../js/hubsim.js';

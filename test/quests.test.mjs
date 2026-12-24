@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel — Caretaker's Ledger tests. Run: node --test "test/quests.test.mjs"
 import test from 'node:test';
 import assert from 'node:assert/strict';

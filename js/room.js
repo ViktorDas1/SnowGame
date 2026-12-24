@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel shared room engine. Runs unchanged in Node 24, Cloudflare
 // Workers (Durable Object) and the browser (LocalTransport solo room).
 // Dependency-free: imports only pure helpers from ./rules.js.

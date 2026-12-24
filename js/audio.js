@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Sound for Snow Shovel: one lo-fi track per phase (crossfaded) + Pixabay SFX.
 // Browsers only allow audio after a user gesture, so call snowAudio.unlock()
 // from a click / pointerdown handler.

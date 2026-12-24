@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Shared rules for Snow Shovel — imported by the browser client, the local
 // solo room, the Cloudflare Durable Object, and the Node tests.
 // Pure ES module, no DOM, no platform APIs.

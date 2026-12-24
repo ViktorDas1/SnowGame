@@ -342,3 +342,9 @@ Public player record: `{ id, name, color, skin, look, x, y, mode, vehicle, down 
   replaces connectivity semantics with ephemeral presence. `wrangler.toml`
   adds the `HUBS` binding and a `v2` migration declaring `HubDO` as a
   SQLite-backed class (required for new Durable Object classes on the free plan).
+
+---
+
+Done by CorbinPlayz — github.com/ViktorDas1/SnowGame
+
+<!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->

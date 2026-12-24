@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Shovel Snow — Free Play hub simulation (pure helpers, no DOM/storage).
 // 16,000 x 10,000 shared village: snow field, fog of war, restoration jobs,
 // travel speeds (boots / skis / sleds / snowmobile), day-night cycle, perks.

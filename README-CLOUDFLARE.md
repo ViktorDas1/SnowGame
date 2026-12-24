@@ -117,3 +117,9 @@ restoration and Frost cosmetics all still work). Online Standard rooms and the
 shared village only exist on the Cloudflare URL (or a local `wrangler dev`
 server). From a static host, `?hubserver=wss://<your-worker>/hub-ws` points the
 hub at a deployed Worker if you want shared presence without moving the site.
+
+---
+
+Done by CorbinPlayz — github.com/ViktorDas1/SnowGame
+
+<!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->

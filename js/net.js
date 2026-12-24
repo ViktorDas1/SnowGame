@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Transport layer for Snow Shovel. Online: WebSocket to the Cloudflare Worker
 // (/ws?room=CODE). Offline: the exact same Room engine running in the page.
 // Both paths feed the same JSON messages into onMessage.

@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Shared tech-tree definition and pure logic for the in-round ◆ Budget upgrade
 // tree (Shovel · Fortune · Gadgets · Travel). Imported by the browser client and
 // the Node tests. Pure ES module: no DOM, no platform APIs, no rules.js import.

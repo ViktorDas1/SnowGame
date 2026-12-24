@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Tests for the pure cosmetics catalog (js/cosmetics.js).
 // Run from the repo root: node --test "test/cosmetics.test.mjs"
 

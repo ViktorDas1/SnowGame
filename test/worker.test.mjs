@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Tests for the Cloudflare Worker entry (worker/src/index.js): health route,
 // /hub-ws routing and the HubDO Durable Object wired to HubCluster.
 

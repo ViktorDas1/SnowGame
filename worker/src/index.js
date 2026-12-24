@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel — Cloudflare Worker entry + Durable Object room host.
 // Static assets come from env.ASSETS; live rooms run in one RoomDO per room code.
 

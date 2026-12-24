@@ -17,3 +17,9 @@ Online multiplayer runs on Cloudflare (Worker + Durable Objects). Deploy with
 
 Session lengths: host types 1–120 minutes (0.1 steps), default 20. Last Call is never shorter than 2 minutes.
 
+---
+
+Done by CorbinPlayz — github.com/ViktorDas1/SnowGame
+
+<!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->
+

@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snowgame — Free Play hub networking.
 // Pure room/cluster logic shared by the Cloudflare Durable Object (HubDO) and
 // node tests, plus a small browser WebSocket client (HubNet) used by index.html.

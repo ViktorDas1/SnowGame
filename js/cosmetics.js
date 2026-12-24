@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snowgame — pure cosmetics catalog (shovel skins, trails, toppers, glows,
 // name colours, titles, emotes, boost themes). No DOM, no storage, no imports:
 // safe to import from the browser client, the worker, and node tests alike.

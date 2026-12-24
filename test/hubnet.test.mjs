@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Tests for Free Play hub networking (js/hubnet.js): pure HubCluster relay
 // logic used by the Cloudflare HubDO, sanitizers, URL resolution and HubNet.
 

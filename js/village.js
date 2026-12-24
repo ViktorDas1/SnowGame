@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Free Play hub data for "Shovel Snow" — pure data + geometry, zero imports, fully deterministic.
 // World: 16000 x 10000 px. Biomes are ellipses; biomeAt() picks the smallest normalized distance.
 // Perk values are fractional bonuses (+0.15 = +15%); `discount` is the fraction taken off prices.

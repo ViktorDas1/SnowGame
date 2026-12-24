@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel tech-tree tests. Run: node --test "test/tech.test.mjs"
 import test from 'node:test';
 import assert from 'node:assert/strict';
