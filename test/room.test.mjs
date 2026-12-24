@@ -2,7 +2,7 @@
 // Snow Shovel room engine tests. Run: node --test test/
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Room } from '../js/room.js';
+import { Room, minUpgradeCost, SHOVEL_LEVEL_MAX } from '../js/room.js';
 import * as R from '../js/rules.js';
 
 const T0 = 1_800_000_000_000;
@@ -253,7 +253,10 @@ test('flag find scoring matches rules.findPoints (value, phase mult, eff, streak
 
   // --- streak + base day scoring, single find, leader not trailing ---
   const f1 = h.room.flags[0];
+  h.room.players.get('p2').bank = minUpgradeCost(2, 3);
   h.send('c2', { t: 'upgrade', eff: 2, shovel: 3 });
+  assert.equal(h.room.players.get('p2').eff, 2);
+  assert.equal(h.room.players.get('p2').shovel, 3);
   h.take();
   strokeAt(h, 'c1', f1);
   const d1 = h.last('c1', 'flagDown');
@@ -629,13 +632,16 @@ test('results transition at endsAt, results persist without auto-rollover, host 
   h.send('c1', { t: 'duration', seconds: 900 });
   const dur = 900;
   startGame(h, 'c1');
-  h.send('c1', { t: 'bonus', amount: 77, reason: 'crate' });
+  strokeAt(h, 'c1', h.room.flags[0]);
+  const scored = h.last('c1', 'flagDown').points;
+  assert.ok(scored > 0);
   h.take();
 
-  // Bonus adds to score, shows up on the next clock, no individual broadcast.
+  // Legacy bonus messages are ignored; no individual broadcast either.
+  h.send('c1', { t: 'bonus', amount: 77, reason: 'crate' });
   assert.equal(h.take().filter((m) => m.t === 'bonus').length, 0);
   h.room.tick(T0 + 1000);
-  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').score, 77);
+  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').score, scored);
   h.take();
 
   h.room.tick(T0 + dur * 1000 - 1);
@@ -655,7 +661,7 @@ test('results transition at endsAt, results persist without auto-rollover, host 
   assert.equal(s.phase, null);
   assert.equal(s.now, endsAt);
   const p1 = s.players.find((p) => p.id === 'p1');
-  assert.equal(p1.score, 77);
+  assert.equal(p1.score, scored);
   const c = h.last('c1', 'clock');
   assert.equal(c.status, 'results');
   assert.equal(c.flagsActive, 0);
@@ -715,7 +721,9 @@ test('late-join catch-up grant during running (enabled via settings, 20%)', () =
   h.join('c1', 'A');
   h.send('c1', { t: 'settings', catchup: true });
   startGame(h, 'c1');
-  h.send('c1', { t: 'bonus', amount: 100, reason: 'crate' });
+  strokeAt(h, 'c1', h.room.flags[0]);
+  const leaderScore = h.room.serialize().players.find((p) => p.id === 'p1').score;
+  assert.ok(leaderScore > 0);
   h.take();
 
   // Before 3 s elapsed: no grant.
@@ -732,11 +740,12 @@ test('late-join catch-up grant during running (enabled via settings, 20%)', () =
   // At/after 3 s with a leader score: grant = floor(leader * CATCHUP_SHARE).
   h.set(T0 + 3000);
   const w3 = h.join('c3', 'C');
-  assert.equal(w3.grant, Math.floor(100 * R.CATCHUP_SHARE));
-  assert.equal(w3.grant, 20);
-  assert.equal(w3.you.score, 20);
+  const expectedGrant = Math.floor(leaderScore * R.CATCHUP_SHARE);
+  assert.equal(w3.grant, expectedGrant);
+  assert.ok(expectedGrant > 0);
+  assert.equal(w3.you.score, expectedGrant);
   const pub = w3.players.find((p) => p.id === w3.youId);
-  assert.equal(pub.score, 20);
+  assert.equal(pub.score, expectedGrant);
   assert.equal(w3.players.length, 3);
   assert.equal(w3.flags.length, 6); // reconciled for 3 players
   assert.equal(w3.hostId, 'p1');
@@ -747,7 +756,7 @@ test('late-join catch-up grant during running (enabled via settings, 20%)', () =
   h.take();
   h.room.tick(T0 + 4000);
   const clk = h.last('c3', 'clock');
-  assert.equal(clk.players.find((p) => p.id === 'p3').score, 20);
+  assert.equal(clk.players.find((p) => p.id === 'p3').score, expectedGrant);
 
   // Leader score 0 -> no grant even after 3 s with catch-up on.
   const h2 = harness();
@@ -842,30 +851,76 @@ test('host disconnect reassigns host; last player leaving resets to a fresh lobb
   assert.equal(h3.room.playerCount, 0);
 });
 
-test('upgrade and bonus clamping; invalid values ignored', () => {
+test('upgrade authority: budget, tech cost, monotonic levels; legacy bonus ignored', () => {
   const h = harness();
   h.join('c1', 'A');
   h.join('c2', 'B');
   startGame(h, 'c1');
 
+  // With zero earned budget every upgrade is rejected, including clamped requests.
   h.send('c1', { t: 'upgrade', eff: 99, shovel: -3 });
   h.send('c2', { t: 'upgrade', eff: 2.4, shovel: 12.6 });
   let players = h.room.serialize().players;
-  assert.equal(players.find((p) => p.id === 'p1').eff, 10);
+  assert.equal(players.find((p) => p.id === 'p1').eff, 0);
   assert.equal(players.find((p) => p.id === 'p1').shovel, 0);
-  assert.equal(players.find((p) => p.id === 'p2').eff, 2);
-  assert.equal(players.find((p) => p.id === 'p2').shovel, 13);
+  assert.equal(players.find((p) => p.id === 'p2').eff, 0);
+  assert.equal(players.find((p) => p.id === 'p2').shovel, 0);
 
+  // Legacy bonus message cannot mint score.
   h.send('c1', { t: 'bonus', amount: 9999, reason: 'cheat' });
-  h.send('c2', { t: 'bonus', amount: -50, reason: 'cheat' });
+  h.send('c2', { t: 'bonus', amount: 10, reason: 'cheat' });
   players = h.room.serialize().players;
-  assert.equal(players.find((p) => p.id === 'p1').score, 500);
+  assert.equal(players.find((p) => p.id === 'p1').score, 0);
   assert.equal(players.find((p) => p.id === 'p2').score, 0);
 
-  h.send('c2', { t: 'bonus', amount: 12.9, reason: 'cheat' });
-  h.send('c2', { t: 'bonus', amount: 10, reason: 'cheat' }); // only first in same tick? both accepted in running
+  // Flag finds earn server-side ◆ budget using Rules.findBudget(points).
+  const f = h.room.flags[0];
+  strokeAt(h, 'c1', f);
+  const down = h.last('c1', 'flagDown');
+  assert.ok(down);
+  const earned = R.findBudget(down.points);
+  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').bank, earned);
+
+  // Exact tech cost is enforced: just below the cheapest legal build -> rejected.
+  const cost = minUpgradeCost(2, 3);
+  assert.ok(cost > 0);
+  h.room.players.get('p1').bank = cost - 1;
+  h.send('c1', { t: 'upgrade', eff: 2, shovel: 3 });
+  assert.equal(h.room.players.get('p1').eff, 0);
+  assert.equal(h.room.players.get('p1').shovel, 0);
+  h.room.players.get('p1').bank = cost;
+  h.send('c1', { t: 'upgrade', eff: 2, shovel: 3 });
+  assert.equal(h.room.players.get('p1').eff, 2);
+  assert.equal(h.room.players.get('p1').shovel, 3);
+
+  // Levels can never decrease mid-round, and a combined build must fit the bank.
+  h.send('c1', { t: 'upgrade', eff: 0, shovel: 0 });
+  assert.equal(h.room.players.get('p1').eff, 2);
+  assert.equal(h.room.players.get('p1').shovel, 3);
+  h.send('c1', { t: 'upgrade', eff: 5, shovel: 3 });
+  assert.equal(h.room.players.get('p1').eff, 2, 'eff 5 costs more than the earned budget');
+  assert.equal(h.room.players.get('p1').shovel, 3);
+
+  // With a large budget, values clamp to the tech-tree maxima, not arbitrary numbers.
+  h.room.players.get('p1').bank = 1e9;
+  h.send('c1', { t: 'upgrade', eff: 99, shovel: 99 });
   players = h.room.serialize().players;
-  assert.equal(players.find((p) => p.id === 'p2').score, 12 + 10);
+  assert.equal(players.find((p) => p.id === 'p1').eff, 10);
+  assert.equal(players.find((p) => p.id === 'p1').shovel, SHOVEL_LEVEL_MAX);
+  assert.equal(SHOVEL_LEVEL_MAX, 16);
+
+  // Missing/invalid fields leave existing values untouched.
+  h.send('c1', { t: 'upgrade', eff: 'bad' });
+  players = h.room.serialize().players;
+  assert.equal(players.find((p) => p.id === 'p1').eff, 10);
+  assert.equal(players.find((p) => p.id === 'p1').shovel, SHOVEL_LEVEL_MAX);
+
+  // Upgrades are ignored outside a running round.
+  h.send('c1', { t: 'end' });
+  h.room.players.get('p2').bank = 1e9;
+  h.send('c2', { t: 'upgrade', eff: 4, shovel: 4 });
+  assert.equal(h.room.players.get('p2').eff, 0);
+  assert.equal(h.room.players.get('p2').shovel, 0);
 });
 
 test('malformed input never throws and is ignored', () => {
@@ -947,12 +1002,14 @@ test('serialize/restore: running session resumes with saved players, flags, scor
   h.join('c2', 'B');
   h.send('c1', { t: 'settings', catchup: true });
   startGame(h, 'c1');
+  h.room.players.get('p1').bank = minUpgradeCost(1, 4);
   h.send('c1', { t: 'upgrade', eff: 1, shovel: 4 });
   const f = h.room.flags[0];
   strokeAt(h, 'c1', f);
   const down = h.last('c1', 'flagDown');
   assert.ok(down);
   const score1 = h.room.serialize().players.find((p) => p.id === 'p1').score;
+  assert.ok(score1 > 0);
 
   const tSnap = T0 + 30_000;
   h.set(tSnap);
@@ -1038,7 +1095,9 @@ test('serialize/restore: results persist, running snapshot past end becomes resu
   h.join('c1', 'A');
   h.join('c2', 'B');
   startGame(h, 'c1');
-  h.send('c1', { t: 'bonus', amount: 30, reason: 'crate' });
+  strokeAt(h, 'c1', h.room.flags[0]);
+  const foundScore = h.last('c1', 'flagDown').points;
+  assert.ok(foundScore > 0);
   const snap = JSON.parse(JSON.stringify(h.room.serialize()));
   const endsAt = T0 + R.DURATION_DEFAULT_SEC * 1000;
   const resUntil = endsAt + R.resultsSecondsFor(R.DURATION_DEFAULT_SEC) * 1000;
@@ -1052,7 +1111,7 @@ test('serialize/restore: results persist, running snapshot past end becomes resu
   assert.deepEqual(r1.flags, []);
   assert.equal(r1.phase, null);
   assert.equal(r1.playerCount, 2);
-  assert.equal(r1.serialize().players.find((p) => p.id === 'p1').score, 30);
+  assert.equal(r1.serialize().players.find((p) => p.id === 'p1').score, foundScore);
 
   // Results snapshot with players stays results regardless of resultsUntil;
   // ticking never auto-starts a new session.
@@ -1900,27 +1959,38 @@ test('room vote: strict majority of connected players changes duration; host vot
     { seconds: 720, count: 1 }, { seconds: 900, count: 2 },
   ]);
 
-  // Replacing back to 900 makes it 3/4: applies 900 and clears all votes.
+  // Replacing back to 900 makes it 3/4: applies 900; ballots stay visible.
   h.send('c4', { t: 'vote', seconds: 900 });
   assert.equal(h.room.durationSec, 900);
   r = h.last('c1', 'room');
   assert.equal(r.durationSec, 900);
-  assert.deepEqual(r.votes, []);
-  assert.equal(h.room._votes.size, 0);
+  assert.deepEqual(r.votes, [{ seconds: 900, count: 3 }]);
+  assert.equal(h.room._votes.size, 3);
 
   // A single vote for another value does not override the applied duration.
   h.send('c2', { t: 'vote', seconds: 600 });
   assert.equal(h.room.durationSec, 900);
-  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 600, count: 1 }]);
+  assert.deepEqual(h.last('c1', 'room').votes, [
+    { seconds: 600, count: 1 }, { seconds: 900, count: 2 },
+  ]);
 
   // Host vote counts: host + c2 = 2/4 (no majority), c3 makes 3/4 -> applies 600.
   h.send('c1', { t: 'vote', seconds: 600 });
   assert.equal(h.room.durationSec, 900);
-  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 600, count: 2 }]);
+  assert.deepEqual(h.last('c1', 'room').votes, [
+    { seconds: 600, count: 2 }, { seconds: 900, count: 2 },
+  ]);
   h.send('c3', { t: 'vote', seconds: 600 });
   assert.equal(h.room.durationSec, 600);
-  assert.deepEqual(h.last('c1', 'room').votes, []);
+  assert.deepEqual(h.last('c1', 'room').votes, [
+    { seconds: 600, count: 3 }, { seconds: 900, count: 1 },
+  ]);
   assert.equal(h.last('c2', 'room').durationSec, 600);
+
+  // The host setting a length manually clears all ballots.
+  h.send('c1', { t: 'duration', seconds: 600 });
+  assert.deepEqual(h.last('c1', 'room').votes, []);
+  assert.equal(h.room._votes.size, 0);
 
   // Votes ignored while running and in results.
   h.take();
@@ -1967,7 +2037,7 @@ test('room vote tallies exclude a player who leaves', () => {
   // Now 3 connected: the two 300 votes are a strict majority (> 1.5) on the next vote.
   h.send('c2', { t: 'vote', seconds: 300 });
   assert.equal(h.room.durationSec, 300);
-  assert.deepEqual(h.last('c1', 'room').votes, []);
+  assert.deepEqual(h.last('c1', 'room').votes, [{ seconds: 300, count: 2 }]);
 });
 
 test('room settings: host toggles lateJoin/catchup in lobby; non-host and invalid ignored', () => {
@@ -2069,7 +2139,9 @@ test('lateJoin default true allows join while running; catch-up off by default g
   const h = harness();
   h.join('c1', 'A');
   startGame(h, 'c1');
-  h.send('c1', { t: 'bonus', amount: 100, reason: 'crate' });
+  strokeAt(h, 'c1', h.room.flags[0]);
+  const leaderScore = h.last('c1', 'flagDown').points;
+  assert.ok(leaderScore > 0);
   h.add(5000);
   h.take();
 
@@ -2080,8 +2152,8 @@ test('lateJoin default true allows join while running; catch-up off by default g
   assert.equal(w.grant, 0);
   assert.equal(w.you.score, 0);
   assert.equal(h.room.playerCount, 2);
-  // Bonus score is still visible to the joiner in players list.
-  assert.equal(w.players.find((p) => p.id === 'p1').score, 100);
+  // The leader's score is still visible to the joiner in the players list.
+  assert.equal(w.players.find((p) => p.id === 'p1').score, leaderScore);
 });
 
 test('host lobby from results resets everyone to lobby; non-host and non-results ignored', () => {
@@ -2091,17 +2163,21 @@ test('host lobby from results resets everyone to lobby; non-host and non-results
   h.send('c1', { t: 'duration', seconds: 600 });
   h.send('c1', { t: 'settings', catchup: true });
   startGame(h, 'c1');
+  h.room.players.get('p1').bank = minUpgradeCost(2, 5);
+  h.room.players.get('p2').bank = minUpgradeCost(1, 3);
   h.send('c1', { t: 'upgrade', eff: 2, shovel: 5 });
   h.send('c2', { t: 'upgrade', eff: 1, shovel: 3 });
   strokeAt(h, 'c1', h.room.flags[0]);
-  h.send('c2', { t: 'bonus', amount: 42, reason: 'crate' });
+  strokeAt(h, 'c2', h.room.flags[0]);
+  const p2Score = h.last('c2', 'flagDown').points;
+  assert.ok(p2Score > 0);
   h.send('c1', { t: 'stroke', x0: 2400, y0: 1600, x1: 2400, y1: 1600, r: 60, hold: 5, kind: 'dig' });
   const idx = cellIdx(2400, 1600);
   assert.equal(h.room.grid.snow[idx], 0);
   let snap = h.room.serialize();
   assert.ok(snap.players.find((p) => p.id === 'p1').score > 0);
   assert.ok(snap.players.find((p) => p.id === 'p1').finds > 0);
-  assert.equal(snap.players.find((p) => p.id === 'p2').score, 42);
+  assert.equal(snap.players.find((p) => p.id === 'p2').score, p2Score);
   assert.equal(snap.players.find((p) => p.id === 'p2').eff, 1);
 
   // Lobby ignored while running (host or not).
@@ -2276,29 +2352,34 @@ test('plow stat: counts running plows, shows in public players, resets per round
   h.send('c2', { t: 'plow' });
   assert.ok(h.dirty() > dirty0);
   let snap = h.room.serialize();
-  assert.equal(snap.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(snap.players.find((p) => p.id === 'p1').plowed, 1, 'one plow run per round');
   assert.equal(snap.players.find((p) => p.id === 'p2').plowed, 1);
   assert.equal(snap.players.find((p) => p.id === 'p1').look.skin, 'classic');
+
+  // A second plow call from the same player is ignored and does not dirty.
+  const dirty1 = h.dirty();
+  h.send('c1', { t: 'plow' });
+  assert.equal(h.dirty(), dirty1);
 
   // Clock, welcome and roster public players carry plowed.
   h.add(1000);
   h.room.tick(h.now());
-  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(h.last('c1', 'clock').players.find((p) => p.id === 'p1').plowed, 1);
   const w3 = h.join('c3', 'C');
   assert.equal(w3.you.plowed, 0);
-  assert.equal(w3.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(w3.players.find((p) => p.id === 'p1').plowed, 1);
   assert.equal(w3.players.find((p) => p.id === 'p2').plowed, 1);
-  assert.equal(h.last('c1', 'roster').players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(h.last('c1', 'roster').players.find((p) => p.id === 'p1').plowed, 1);
 
   // Persisted snapshot round-trips plowed; garbage fields clamp/default.
   const tSnap = T0 + 30_000;
   h.set(tSnap);
   const saved = JSON.parse(JSON.stringify(h.room.serialize()));
-  assert.equal(saved.players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(saved.players.find((p) => p.id === 'p1').plowed, 1);
   assert.equal(saved.players.find((p) => p.id === 'p2').plowed, 1);
   let now = tSnap;
   const room2 = new Room({ code: 'TEST', now: () => now, random: R.mulberry32(21), snapshot: saved });
-  assert.equal(room2.serialize().players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(room2.serialize().players.find((p) => p.id === 'p1').plowed, 1);
   assert.equal(room2.serialize().players.find((p) => p.id === 'p3').plowed, 0);
   const dirty = JSON.parse(JSON.stringify(saved));
   dirty.players[0].plowed = -5;
@@ -2307,7 +2388,7 @@ test('plow stat: counts running plows, shows in public players, resets per round
   const room3 = new Room({ code: 'TEST', now: () => tSnap, random: R.mulberry32(22), snapshot: dirty });
   assert.equal(room3.serialize().players.find((p) => p.id === 'p1').plowed, 0);
   assert.equal(room3.serialize().players.find((p) => p.id === 'p2').plowed, 0);
-  assert.equal(room3.serialize().players.find((p) => p.id === 'p3').plowed, 1e9);
+  assert.equal(room3.serialize().players.find((p) => p.id === 'p3').plowed, 1, 'restored plowed clamps to 1');
   const dirty2 = JSON.parse(JSON.stringify(saved));
   delete dirty2.players[0].plowed;
   dirty2.players[1].plowed = null;
@@ -2319,8 +2400,8 @@ test('plow stat: counts running plows, shows in public players, resets per round
   h.take();
   h.send('c1', { t: 'end' });
   h.send('c1', { t: 'plow' });
-  assert.equal(h.last('c1', 'session').players.find((p) => p.id === 'p1').plowed, 2);
-  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').plowed, 2);
+  assert.equal(h.last('c1', 'session').players.find((p) => p.id === 'p1').plowed, 1);
+  assert.equal(h.room.serialize().players.find((p) => p.id === 'p1').plowed, 1);
 
   // A new session resets plowed for every player.
   h.send('c1', { t: 'start' });
