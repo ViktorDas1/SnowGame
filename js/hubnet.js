@@ -24,10 +24,19 @@ export const HUB_ROOM_CAP = 20;        // players per shared village room
 export const HUB_MAX_ROOMS = 32;       // overflow rooms per cluster (640 online)
 export const HUB_EMOTE_COOLDOWN_MS = 1000;
 export const HUB_STATE_BURST_MS = 25;  // server-side flood guard
+export const HUB_LOOK_COOLDOWN_MS = 100; // look updates are wardrobe changes, not movement
+export const HUB_PING_COOLDOWN_MS = 1000;
+export const HUB_HEARTBEAT_MS = 15000; // client heartbeat ping interval
+export const HUB_STALE_MS = 45000;     // client drops a silent socket after this long
 export const HUB_LOOK_KEYS = ['skin', 'trail', 'topper', 'bladeGlow', 'lanternGlow', 'nameColor', 'title'];
 
 const LOOK_VALUE_RE = /^[a-z0-9_]{1,24}$/;
 const fin = (v, fallback = 0) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+// Only real finite JSON numbers count as coordinates — null/[]/'' strings must
+// not silently snap a player to (0,0) or the map centre.
+function validCoord(value) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
 
 export function sanitizeHubName(name) {
   const clean = sanitizeName(typeof name === 'string' ? name : '');
@@ -61,7 +70,8 @@ export function sanitizeHubTravel(mode, vehicle) {
 }
 
 function sanitizeCoord(value, max) {
-  return clamp(fin(value, max / 2), 0, max);
+  const n = validCoord(value);
+  return n === null ? max / 2 : clamp(n, 0, max);
 }
 
 function publicPlayer(p) {
@@ -121,7 +131,8 @@ export class HubCluster {
     };
     const client = {
       cid, id: player.id, room: room.number, player, joinedAt: now,
-      lastStateAt: -Infinity, lastEmoteAt: -Infinity, dirty: false,
+      lastStateAt: -Infinity, lastEmoteAt: -Infinity, lastLookAt: -Infinity, lastPingAt: -Infinity,
+      lastLookJson: '', dirty: false,
     };
     room.clients.set(cid, client);
     this.clients.set(cid, client);
@@ -129,13 +140,14 @@ export class HubCluster {
     const deliveries = [];
     const others = [];
     for (const other of room.clients.values()) if (other !== client) others.push(publicPlayer(other.player));
+    const total = this.clients.size;
     deliveries.push({
       cid,
-      msg: { t: 'welcome', id: player.id, room: room.number, cap: this.cap, online: room.clients.size, players: others, now },
+      msg: { t: 'welcome', id: player.id, room: room.number, cap: this.cap, online: room.clients.size, total, players: others, now },
     });
     for (const other of room.clients.values()) {
       if (other === client) continue;
-      deliveries.push({ cid: other.cid, msg: { t: 'join', player: publicPlayer(player), online: room.clients.size, now } });
+      deliveries.push({ cid: other.cid, msg: { t: 'join', player: publicPlayer(player), online: room.clients.size, total, now } });
     }
     return { ok: true, id: player.id, room: room.number, deliveries };
   }
@@ -149,8 +161,9 @@ export class HubCluster {
     if (room) {
       room.clients.delete(cid);
       const now = this.now();
+      const total = this.clients.size;
       for (const other of room.clients.values()) {
-        deliveries.push({ cid: other.cid, msg: { t: 'leave', id: client.id, online: room.clients.size, now } });
+        deliveries.push({ cid: other.cid, msg: { t: 'leave', id: client.id, online: room.clients.size, total, now } });
       }
       if (room.clients.size === 0) this.rooms.delete(room.number);
     }
@@ -171,12 +184,19 @@ export class HubCluster {
     const now = this.now();
     const p = client.player;
     switch (msg.t) {
-      case 'ping':
+      case 'ping': {
+        if (now - client.lastPingAt < HUB_PING_COOLDOWN_MS) return [];
+        client.lastPingAt = now;
         return [{ cid, msg: { t: 'pong', ts: fin(msg.ts, 0), now } }];
+      }
       case 'state': {
         if (now - client.lastStateAt < HUB_STATE_BURST_MS) return [];
         client.lastStateAt = now;
-        const nx = sanitizeCoord(msg.x, HUB_W), ny = sanitizeCoord(msg.y, HUB_H);
+        // Non-finite axes keep the player's last known position instead of
+        // teleporting them to the map centre.
+        const rawX = validCoord(msg.x), rawY = validCoord(msg.y);
+        const nx = rawX === null ? p.x : clamp(rawX, 0, HUB_W);
+        const ny = rawY === null ? p.y : clamp(rawY, 0, HUB_H);
         const travel = sanitizeHubTravel(msg.mode, msg.vehicle);
         let changed = false;
         if (Math.abs(nx - p.x) > 0.25 || Math.abs(ny - p.y) > 0.25) { p.x = nx; p.y = ny; changed = true; }
@@ -187,9 +207,15 @@ export class HubCluster {
         return [];
       }
       case 'look': {
+        if (now - client.lastLookAt < HUB_LOOK_COOLDOWN_MS) return [];
         const look = sanitizeHubLook(msg.look || msg, msg.skin);
+        const nextSkin = look.skin || p.skin;
+        const lookJson = JSON.stringify({ skin: nextSkin, look });
+        if (lookJson === client.lastLookJson) return [];
+        client.lastLookAt = now;
+        client.lastLookJson = lookJson;
         p.look = look;
-        p.skin = look.skin || p.skin;
+        p.skin = nextSkin;
         const out = [{ cid, msg: { t: 'look', id: p.id, skin: p.skin, look: { ...look }, now } }];
         return out.concat(this._broadcastRoom(room, { t: 'look', id: p.id, skin: p.skin, look: { ...look }, now }, p.id));
       }
@@ -254,8 +280,9 @@ export function resolveHubUrl(loc = (typeof location !== 'undefined' ? location 
     }
   }
   const host = loc.host || loc.hostname || '';
+  const hostname = String(loc.hostname || '').toLowerCase();
   if (loc.protocol === 'http:' || loc.protocol === 'https:') {
-    if (host.endsWith('github.io') || host.endsWith('githubusercontent.com')) return '';
+    if (hostname === 'github.io' || hostname.endsWith('.github.io') || hostname.endsWith('.githubusercontent.com')) return '';
     return (loc.protocol === 'https:' ? 'wss://' : 'ws://') + host + '/hub-ws';
   }
   return '';
@@ -272,12 +299,16 @@ export class HubNet {
     this.ws = null;
     this.status = 'idle';
     this.closedByUser = false;
+    this.fatal = false;
     this.reconnectAttempts = 0;
     this.reconnectTimer = null;
+    this.heartbeatTimer = null;
+    this.lastRecvAt = 0;
     this.id = null;
     this.room = null;
     this.cap = HUB_ROOM_CAP;
     this.online = 0;
+    this.total = 0;
     this.clockOffset = 0;
     this.lastError = '';
     this.lastStateSentAt = 0;
@@ -289,6 +320,9 @@ export class HubNet {
 
   start() {
     this.closedByUser = false;
+    this.fatal = false;
+    this.reconnectAttempts = 0;
+    this.lastError = '';
     if (!this.url || !this.WebSocketImpl) { this._setStatus('local'); return; }
     this._setStatus('connecting');
     this._connect();
@@ -304,52 +338,100 @@ export class HubNet {
     try {
       ws = new this.WebSocketImpl(this.url);
     } catch (e) {
-      this._setStatus('reconnecting', { error: String(e) });
-      this._scheduleReconnect();
+      // A constructor throw means the URL/scheme is unusable — retrying the
+      // same URL only burns attempts, so report closed and fall back to solo.
+      this.lastError = String(e);
+      this._setStatus('closed', { error: this.lastError });
       return;
     }
+    this.fatal = false;
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;
-      this.reconnectAttempts = 0;
       this.lastStateSentAt = 0;
       this.lastLookJson = '';
       this.lastEmoteAt = 0;
       this.lastError = '';
+      this.lastRecvAt = Date.now();
       this._setStatus('online');
       this._sendRaw(Object.assign({ t: 'hello' }, this.profile()));
+      this._startHeartbeat(ws);
     };
     ws.onmessage = (ev) => {
       if (this.ws !== ws) return;
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       if (!msg || typeof msg !== 'object') return;
-      if (typeof msg.now === 'number') this.clockOffset = msg.now - Date.now();
+      this.lastRecvAt = Date.now();
+      if (typeof msg.now === 'number' && Number.isFinite(msg.now)) this.clockOffset = msg.now - Date.now();
       if (msg.t === 'welcome') {
+        if (typeof msg.id !== 'string' || !msg.id ||
+            typeof msg.room !== 'number' || !Number.isFinite(msg.room)) {
+          this.lastError = 'bad welcome';
+          return;
+        }
         this.id = msg.id;
         this.room = msg.room;
-        this.cap = fin(msg.cap, HUB_ROOM_CAP);
-        this.online = fin(msg.online, 1);
+        this.cap = clamp(fin(msg.cap, HUB_ROOM_CAP), 1, HUB_ROOM_CAP);
+        this.online = Math.max(0, Math.trunc(fin(msg.online, 1)));
+        this.total = Math.max(this.online, Math.trunc(fin(msg.total, this.online)));
+        // Attempts reset only once the server actually accepted us.
+        this.reconnectAttempts = 0;
+        this.fatal = false;
       } else if (msg.t === 'join' || msg.t === 'leave') {
-        if (typeof msg.online === 'number') this.online = msg.online;
+        if (typeof msg.online === 'number' && Number.isFinite(msg.online)) this.online = Math.max(0, Math.trunc(msg.online));
+        if (typeof msg.total === 'number' && Number.isFinite(msg.total)) this.total = Math.max(this.online, Math.trunc(msg.total));
       } else if (msg.t === 'error') {
         this.lastError = String(msg.code || 'error');
+        // Rejection (`full`, etc.) is terminal for this URL: stop reconnecting
+        // so rejected clients fall back to the solo HUD instead of hammering.
+        this.fatal = true;
+        this.onMessage(msg);
+        if (this.ws === ws) {
+          try { ws.close(); } catch (_) {}
+        }
+        return;
       }
       this.onMessage(msg);
     };
     ws.onerror = () => {};
     ws.onclose = (ev) => {
       if (this.ws !== ws) return;
+      this._stopHeartbeat();
       this.ws = null;
       this.id = null;
+      this.online = 0;
+      this.total = 0;
       if (this.closedByUser) { this._setStatus('closed'); return; }
+      if (this.fatal) {
+        this._setStatus('closed', { error: this.lastError || 'error' });
+        return;
+      }
       this._setStatus('reconnecting', { code: ev && ev.code });
       this._scheduleReconnect();
     };
   }
 
+  _startHeartbeat(ws) {
+    this._stopHeartbeat();
+    this.heartbeatTimer = setInterval(() => {
+      if (this.ws !== ws || ws.readyState !== 1) return;
+      if (Date.now() - this.lastRecvAt > HUB_STALE_MS) {
+        // Silent half-open socket: drop it and let onclose reconnect.
+        try { ws.close(); } catch (_) { try { ws.onclose({ code: 1006 }); } catch (__) {} }
+        return;
+      }
+      this._sendRaw({ t: 'ping', ts: Date.now() });
+    }, HUB_HEARTBEAT_MS);
+    if (this.heartbeatTimer && typeof this.heartbeatTimer.unref === 'function') this.heartbeatTimer.unref();
+  }
+
+  _stopHeartbeat() {
+    if (this.heartbeatTimer) { clearInterval(this.heartbeatTimer); this.heartbeatTimer = null; }
+  }
+
   _scheduleReconnect() {
-    if (this.closedByUser) return;
+    if (this.closedByUser || this.fatal) return;
     if (this.reconnectAttempts >= 6) {
       this._setStatus('closed', { error: 'could not reach the village server' });
       return;
@@ -358,7 +440,7 @@ export class HubNet {
     const delay = Math.min(8000, 800 * this.reconnectAttempts);
     clearTimeout(this.reconnectTimer);
     this.reconnectTimer = setTimeout(() => {
-      if (this.closedByUser) return;
+      if (this.closedByUser || this.fatal) return;
       this._connect();
     }, delay);
   }
@@ -402,7 +484,11 @@ export class HubNet {
 
   close() {
     this.closedByUser = true;
+    this.fatal = false;
+    this.reconnectAttempts = 0;
     clearTimeout(this.reconnectTimer);
+    this.reconnectTimer = null;
+    this._stopHeartbeat();
     if (this.ws) {
       const ws = this.ws;
       this.ws = null;
@@ -411,6 +497,7 @@ export class HubNet {
     this.id = null;
     this.room = null;
     this.online = 0;
+    this.total = 0;
     this.lastLookJson = '';
     this._setStatus('closed');
   }

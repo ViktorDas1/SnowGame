@@ -188,3 +188,93 @@ test('HubDO accepts sockets, relays hello/state/emote/leave via HubCluster and s
     else globalThis.WebSocketPair = RealWebSocketPair;
   }
 });
+
+test('HubDO drops failed sends, expires silent sockets, reaps stale sockets and rejects overflow', async () => {
+  const RealResponse = globalThis.Response;
+  const RealWebSocketPair = globalThis.WebSocketPair;
+  const pairs = [];
+  globalThis.WebSocketPair = class {
+    constructor() {
+      const client = new FakeSocket();
+      const server = new FakeSocket();
+      server._sink = client.sent;
+      const pair = [client, server];
+      pairs.push({ client, server });
+      return pair;
+    }
+  };
+  globalThis.Response = class {
+    constructor(body, init) { this.body = body; this.status = init && init.status; this.webSocket = init && init.webSocket; }
+  };
+  let hub = null;
+  let fakeNow = 100000;
+  try {
+    hub = new HubDO({}, {});
+    hub.now = () => fakeNow;
+
+    // silent socket that never sends hello is cleaned up by the hello timeout
+    await hub.fetch(new Request('https://hub.internal/hub-ws')); // c1
+    const silent = pairs[0].server;
+    assert.equal(hub.helloTimers.size, 1);
+    hub._expireHello('c1');
+    assert.equal(silent.readyState, 3);
+    assert.equal(silent.closed.code, 1008);
+    assert.equal(hub.sockets.size, 0);
+    assert.equal(hub.helloTimers.size, 0);
+    assert.equal(hub.timer, null);
+
+    // two players join; a throwing send drops the dead socket and notifies the peer
+    await hub.fetch(new Request('https://hub.internal/hub-ws')); // c2
+    await hub.fetch(new Request('https://hub.internal/hub-ws')); // c3
+    const sockA = pairs[1].server, sockB = pairs[2].server;
+    sockA.emit('message', { data: JSON.stringify({ t: 'hello', name: 'Alice' }) });
+    sockB.emit('message', { data: JSON.stringify({ t: 'hello', name: 'Bob' }) });
+    assert.equal(hub.cluster.stats().online, 2);
+    assert.equal(hub.helloTimers.size, 0, 'hello clears pending timers');
+    const inboxB = pairs[2].client.sent;
+    sockA.send = () => { throw new Error('broken pipe'); };
+    sockB.emit('message', { data: JSON.stringify({ t: 'state', x: 120, y: 240, mode: 'boots' }) });
+    hub._tick();
+    assert.equal(hub.cluster.stats().online, 1, 'dead socket removed from the cluster');
+    assert.equal(hub.sockets.size, 1);
+    assert.ok(inboxB.some((m) => m.t === 'leave' && m.id === 'h1'), 'peer is told about the dropped player');
+    assert.ok(inboxB.some((m) => m.t === 'moves'), 'peer still receives moves');
+
+    // stale socket (no inbound traffic for > HUB_STALE_MS) is closed and dropped by tick
+    fakeNow += 46000;
+    hub._tick();
+    assert.equal(sockB.readyState, 3);
+    assert.equal(sockB.closed.code, 1001);
+    assert.equal(hub.sockets.size, 0);
+    assert.equal(hub.cluster.stats().online, 0);
+    assert.equal(hub.timer, null);
+
+    // cluster full → error frame + close + socket dropped immediately
+    hub.cluster.cap = 1;
+    hub.cluster.maxRooms = 1;
+    await hub.fetch(new Request('https://hub.internal/hub-ws')); // c4
+    await hub.fetch(new Request('https://hub.internal/hub-ws')); // c5
+    const s1 = pairs[3].server, s2 = pairs[4].server;
+    s1.emit('message', { data: JSON.stringify({ t: 'hello', name: 'First' }) });
+    s2.emit('message', { data: JSON.stringify({ t: 'hello', name: 'Second' }) });
+    const errMsg = pairs[4].client.sent.find((m) => m.t === 'error');
+    assert.equal(errMsg.code, 'full');
+    assert.equal(s2.readyState, 3);
+    assert.equal(s2.closed.code, 1008);
+    assert.equal(hub.sockets.size, 1, 'rejected socket removed right away');
+    assert.equal(hub.cluster.stats().online, 1);
+    s1.emit('close', {});
+    assert.equal(hub.sockets.size, 0);
+    assert.equal(hub.timer, null);
+  } finally {
+    if (hub) {
+      try {
+        hub._stopTimer();
+        for (const t of hub.helloTimers.values()) clearTimeout(t);
+      } catch (_) {}
+    }
+    globalThis.Response = RealResponse;
+    if (RealWebSocketPair === undefined) delete globalThis.WebSocketPair;
+    else globalThis.WebSocketPair = RealWebSocketPair;
+  }
+});
