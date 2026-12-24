@@ -24,7 +24,7 @@ Cloudflare Worker that hosts the live multiplayer rooms.
 Needs a free Cloudflare account. No local `npm install` is required.
 
 ```powershell
-cd C:\Users\c6140\Downloads\Agents\snowgame
+cd C:\Users\Username\Downloads\Agents\snowgame
 npx wrangler login
 ```
 
