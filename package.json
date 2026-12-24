@@ -1,5 +1,6 @@
 {
   "name": "snowgame",
+  "author": "CorbinPlayz",
   "private": true,
   "type": "module",
   "scripts": {

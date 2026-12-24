@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Deployment config for Snow Shovel.
 //
 // `server` is the WebSocket URL of the Cloudflare Worker room backend, e.g.

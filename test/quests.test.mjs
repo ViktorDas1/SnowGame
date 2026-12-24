@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel — Caretaker's Ledger tests. Run: node --test "test/quests.test.mjs"
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -237,11 +238,11 @@ test('weeklyFor: deterministic, 5 distinct valid templates, keyed by ISO week', 
   assert.equal(c.length, 5);
 });
 
-test('dateKey & weekKey: UTC date and ISO week math', () => {
-  assert.equal(Q.dateKey(new Date('2026-12-23T23:59:59Z')), '2026-12-23');
-  assert.equal(Q.dateKey(new Date('2026-01-01T00:00:00Z')), '2026-01-01');
+test('dateKey & weekKey: local calendar date and ISO week math', () => {
+  assert.equal(Q.dateKey(new Date(2026, 11, 23, 23, 59, 59)), '2026-12-23');
+  assert.equal(Q.dateKey(new Date(2026, 0, 1, 0, 0, 0)), '2026-01-01');
   assert.equal(Q.dateKey('2026-03-05'), '2026-03-05');
-  assert.equal(Q.weekKey(new Date('2026-01-01T12:00:00Z')), '2026-W01');
+  assert.equal(Q.weekKey(new Date(2026, 0, 1, 12, 0, 0)), '2026-W01');
   assert.equal(Q.weekKey('2025-12-29'), '2026-W01'); // Monday belongs to ISO 2026
   assert.equal(Q.weekKey('2026-12-23'), '2026-W52');
   assert.equal(Q.weekKey('2026-12-28'), '2026-W53');
@@ -813,6 +814,96 @@ test('ensureCycles: rolls daily on new date, weekly on new ISO week, keeps progr
   assert.deepEqual(rolled2.stats, snapshot.stats);
   assert.equal(rolled2.storyActive, snapshot.storyActive);
   assert.equal(Q.dateKey('2026-12-28'), '2026-12-28');
+});
+
+test('sanitizeState: corrupt/partial/legacy saves normalise safely', () => {
+  const bad = [
+    null, undefined, 42, 'nope', [],
+    { stats: null },
+    { stats: 'broken', storyDone: 's1_1', passClaimed: [1, 1, 999, 'x'], claimedMilestones: ['nope', 'm_first_hammer'], hiddenFound: ['h_lucky_loonie', 'fake', 5], hiddenDone: ['h_lucky_loonie', 'fake'], passXp: Infinity, daily: { key: 'bad', entries: 'x' }, weekly: null, side: { d_morning_pickup: { progress: 999 }, nope: {} } },
+  ];
+  for (const raw of bad) {
+    const s = Q.sanitizeState(raw, NOW);
+    assert.ok(Array.isArray(s.storyDone) && Array.isArray(s.hiddenFound) && Array.isArray(s.hiddenDone));
+    assert.ok(Array.isArray(s.passClaimed) && Array.isArray(s.claimedMilestones));
+    assert.equal(typeof s.stats.flagsDug, 'number');
+    assert.ok(Number.isFinite(s.passXp) && s.passXp >= 0);
+    assert.ok(Array.isArray(s.daily.entries) && s.daily.entries.length === 3);
+    assert.ok(Array.isArray(s.weekly.entries) && s.weekly.entries.length === 5);
+    assert.ok(s.daily.entries.every((e) => e.progress === 0 && e.done === false));
+    // sanitised state must survive applyEvent and remain in-bounds
+    const r = Q.applyEvent(s, EVENTS.flagDug(1));
+    assert.equal(r.state.stats.flagsDug, 1);
+  }
+  const legacy = Q.sanitizeState({ stats: { flagsDug: 500, eurosEarned: 9000 }, daily: { key: Q.dateKey(NOW), entries: [{ id: 'd_morning_pickup', progress: 15, done: true }] }, weekly: { key: Q.weekKey(NOW), entries: [] } }, NOW);
+  assert.deepEqual(legacy.daily.counts.flagsDug, 500);
+  assert.deepEqual(legacy.weekly.counts.flagsDug, 500);
+  // unknown/corrupt ids were dropped and duplicates collapsed
+  const clean = Q.sanitizeState({ storyDone: ['s1_1', 's1_1', 'zzz'], passClaimed: [3, 3, 3.5, 999], claimedMilestones: ['m_first_hammer', 'm_first_hammer', 'nope'], hiddenFound: ['h_lucky_loonie', 'h_lucky_loonie', 'fake'], hiddenDone: ['fake'], passXp: -50 }, NOW);
+  assert.deepEqual(clean.storyDone, ['s1_1']);
+  assert.deepEqual(clean.passClaimed, [3]);
+  assert.deepEqual(clean.claimedMilestones, ['m_first_hammer']);
+  assert.deepEqual(clean.hiddenFound, ['h_lucky_loonie']);
+  assert.deepEqual(clean.hiddenDone, []);
+  assert.equal(clean.passXp, 0);
+  // applyEvent on a state whose stats were hollowed out hydrates STATS instead of crashing
+  const hollow = Q.makeState(NOW);
+  delete hollow.stats;
+  const r = Q.applyEvent(JSON.parse(JSON.stringify(hollow)), EVENTS.flagDug(1));
+  assert.equal(r.state.stats.flagsDug, 1);
+  assert.equal(typeof r.state.stats.eurosEarned, 'number');
+});
+
+test('daily/weekly goals only count progress made since the cycle began', () => {
+  // A veteran with huge lifetime totals: dailies must not auto-complete.
+  let state = Q.makeState(NOW);
+  for (let i = 0; i < 500; i += 1) state = Q.applyEvent(state, EVENTS.flagDug(1)).state;
+  state = Q.applyEvent(state, EVENTS.biomeVisited('village')).state;
+  state = Q.applyEvent(state, EVENTS.biomeVisited('pines')).state;
+  const rolled = Q.ensureCycles(state, NOW);
+  const before = JSON.stringify(rolled.daily.entries);
+  // A no-op event must not flip dailies/weeklies complete from lifetime totals.
+  const noop = Q.applyEvent(rolled, { type: 'noop' });
+  assert.equal(JSON.stringify(noop.state.daily.entries), before);
+  assert.ok(noop.state.daily.entries.every((e) => e.done === false && e.progress === 0));
+
+  // New flags this cycle count toward counter dailies.
+  let cur = rolled;
+  for (let i = 0; i < 15; i += 1) cur = Q.applyEvent(cur, EVENTS.flagDug(1)).state;
+  // Daily pool for NOW may or may not include d_morning_pickup; check generically.
+  const flagsDaily = cur.daily.entries.find((e) => e.id === 'd_morning_pickup');
+  if (flagsDaily) assert.equal(flagsDaily.done, true);
+  // Two-Biome Commute only counts biomes visited in this cycle, not historical ones.
+  const commute = cur.daily.entries.find((e) => e.id === 'd_two_biome_commute');
+  if (commute) {
+    assert.equal(commute.done, false);
+    cur = Q.applyEvent(cur, EVENTS.biomeVisited('lake')).state;
+    cur = Q.applyEvent(cur, EVENTS.biomeVisited('maple')).state;
+    assert.equal(cur.daily.entries.find((e) => e.id === 'd_two_biome_commute').done, true);
+  }
+  // Rolling to a fresh day resets baselines to current totals again.
+  const next = Q.ensureCycles(cur, new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate() + 1, 9));
+  assert.ok(next.daily.entries.every((e) => e.progress === 0 && !e.done));
+  assert.equal(next.daily.counts.flagsDug, 515);
+});
+
+test('content budgets: hidden/milestone targets fit what exists in the village', () => {
+  const hiddenById = Object.fromEntries(Q.HIDDEN_QUESTS.map((h) => [h.id, h]));
+  // 48 notes and 24 odd coins exist in the hub.
+  assert.ok(hiddenById.h_archive_rat.goal.target <= 48);
+  assert.ok(hiddenById.h_cartel_change.goal.target <= 24);
+  assert.ok(hiddenById.h_sacred_toonie.goal.target <= 24);
+  // 14 monuments, 12 biomes, 14 buildings exist.
+  assert.ok(hiddenById.h_all_monuments.goal.target <= 14);
+  assert.ok(hiddenById.h_world_tour.goal.target <= 12);
+  const hiddenGoals = new Set(Q.HIDDEN_QUESTS.map((h) => h.goal.stat || (h.goal.type === 'biome' ? 'biomes' : h.goal.type === 'quest_tag' ? 'questTags' : '')));
+  // every player-action stat referenced by hidden quests is a real STATS key
+  for (const stat of hiddenGoals) if (stat) assert.ok(Object.hasOwn(STATS, stat), `unknown hidden stat ${stat}`);
+  // hidden quests must cover every discovery type (all wired in the client)
+  const on = new Set(Q.HIDDEN_QUESTS.map((h) => h.discover.on));
+  for (const kind of ['note_found', 'odd_coin', 'monument', 'npc', 'biome']) assert.ok(on.has(kind), `no hidden quest discovers on ${kind}`);
+  // Every story "single" multiplier target is reachable under the 8x scoring cap.
+  for (const q of STORY_QUESTS) if (q.goal.type === 'single' && q.goal.stat === 'bestMultiplier') assert.ok(q.goal.value <= 8);
 });
 
 function deepClone(x) {

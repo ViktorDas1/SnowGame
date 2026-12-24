@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Free Play hub data for "Shovel Snow" — pure data + geometry, zero imports, fully deterministic.
 // World: 16000 x 10000 px. Biomes are ellipses; biomeAt() picks the smallest normalized distance.
 // Perk values are fractional bonuses (+0.15 = +15%); `discount` is the fraction taken off prices.
@@ -396,7 +397,7 @@ export const BUILDINGS = [
       type: 'discount',
       value: 0.1,
       name: 'Honest Iron',
-      desc: '10% off all travel-tier upgrades — the blacksmith drives a hard, fair bargain.',
+      desc: '10% off travel tiers, vehicles and workshop upgrades — the blacksmith drives a hard, fair bargain.',
     },
     desc: 'Rebuild the stone forge at the edge of the square. The bellows wheeze, the anvil sings, and prices somehow drop.',
   },
@@ -494,13 +495,13 @@ export const BUILDINGS = [
     fr: "La Tour de l'Horloge",
     biome: 'village',
     x: 8000,
-    y: 5200,
+    y: 5350,
     w: 150,
     h: 150,
     cost: 4800,
     buildSeconds: 330,
     workers: 3,
-    workerHome: { x: 8180, y: 5330 },
+    workerHome: { x: 8180, y: 5480 },
     job: 'job_clocktower',
     perk: {
       type: 'nightBonus',

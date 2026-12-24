@@ -10,7 +10,11 @@ Cloudflare Worker that hosts the live multiplayer rooms.
   Object (`RoomDO`) per sanitized room code. Each room runs the shared engine
   in `js/room.js` (the same file solo play uses in the browser): authoritative
   snow grid, flag finds, scores, phases, and hourly sessions.
-- `GET /api/health` returns `{ "ok": true, "rooms": "durable-object" }`.
+- `GET /hub-ws` upgrades to a WebSocket and forwards it to the lone `HubDO`
+  Durable Object for Free Play's shared village. `HubCluster` (`js/hubnet.js`)
+  fills a room of 20 players and opens overflow rooms automatically; presence
+  is in-memory only (no round timer, no host), so an idle hub costs nothing.
+- `GET /api/health` returns `{ "ok": true, "rooms": "durable-object", "hub": "durable-object" }`.
 - Room state is persisted to Durable Object storage (throttled, at most every
   5 s plus on transitions). If a room goes idle it reopens as a fresh lobby;
   live sessions are not kept alive without connected players.
@@ -34,8 +38,9 @@ npx wrangler deploy
 
 `npx` fetches wrangler on demand, so this works straight from a fresh clone
 without `npm install`. Wrangler bundles `worker/src/index.js` together with
-`../../js/room.js` and `../../js/rules.js`. First deploy creates the
-`RoomDO` Durable Object class (migration `v1`, SQLite-backed).
+`../../js/room.js`, `../../js/rules.js`, `../../js/tech.js` and `../../js/hubnet.js`. First deploy
+creates the `RoomDO` (`v1`) and `HubDO` (`v2`) Durable Object classes
+(SQLite-backed).
 
 Wrangler prints the URL when it finishes, usually:
 
@@ -105,5 +110,12 @@ storage. Then delete `wrangler.toml`, `worker/`, `.assetsignore` and
 ## GitHub Pages
 
 On GitHub Pages there is no Worker and no `/ws` endpoint, so `js/net.js`
-falls back to the solo local room automatically. Online rooms only exist on
-the Cloudflare URL (or a local `wrangler dev` server).
+falls back to the solo local room automatically. The Free Play hub behaves the
+same way: without `/hub-ws`, `resolveHubUrl()` returns `''`, `HubNet` goes
+`local`, and the village stays local-first solo (crates, quests, travel,
+restoration and Frost cosmetics all still work). Online Standard rooms and the
+shared village only exist on the Cloudflare URL (or a local `wrangler dev`
+server). From a static host, `?hubserver=wss://<your-worker>/hub-ws` points the
+hub at a deployed Worker if you want shared presence without moving the site.
+
+<!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->

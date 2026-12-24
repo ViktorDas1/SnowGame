@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snowgame — pure cosmetics catalog (shovel skins, trails, toppers, glows,
 // name colours, titles, emotes, boost themes). No DOM, no storage, no imports:
 // safe to import from the browser client, the worker, and node tests alike.
@@ -12,7 +13,7 @@ export const RARITIES = {
   mythic: { name: 'Mythic', color: '#ff7bc8', weight: 0.5 },
 };
 
-// ── Shovel skins (24) ───────────────────────────────────────────────────────
+// ── Shovel skins (26) ───────────────────────────────────────────────────────
 // The first six entries are the original palette presets and must keep their
 // exact ids, names and colours so existing saved skins keep working.
 
@@ -303,9 +304,34 @@ export const SHOVEL_SKINS = [
     rivets: ['#ffffff', '#ffd75e', '#c08bff', '#ffd75e', '#ffffff'], rivetStroke: 'rgba(255, 250, 230, 0.8)',
     emblem: 'snowflake', glow: '#ffe9a0',
   },
+  // Snow Pass collection rewards (unlocked by tier, never crate drops or gallery stock).
+  {
+    id: 'carved_paddle', name: 'Carved Paddle',
+    rarity: 'rare', price: null, unlock: 'pass',
+    shaft: ['#6b4524', '#d9a867', '#b07f45', '#4a2e16'], shaftStroke: 'rgba(34, 20, 8, 0.72)', shaftLines: 'rgba(255, 226, 176, 0.26)',
+    grip: '#8a5a2c', gripStroke: '#3e2410', gripHi: 'rgba(255, 224, 170, 0.5)',
+    collar: ['#c98a3a', '#ffe6b8', '#8a5a22'], collarStroke: '#4e300e',
+    blade: ['#fff0cc', '#e8c48a', '#c2924e', '#8a5a2c'], bladeStroke: '#4a2c12',
+    ribHi: 'rgba(255, 246, 220, 0.68)', ribLo: 'rgba(74, 44, 18, 0.34)',
+    lip: ['#ffe8b8', '#d0a05c', '#865a2a'], lipStroke: '#4a2c12',
+    rivets: ['#d9a867', '#8a5a2c', '#d9a867', '#8a5a2c', '#d9a867'], rivetStroke: 'rgba(255, 232, 190, 0.65)',
+    emblem: 'maple',
+  },
+  {
+    id: 'galvanized_legend', name: 'Galvanized Legend',
+    rarity: 'legendary', price: null, unlock: 'pass',
+    shaft: ['#5f6e7e', '#e8f1f8', '#aebfd0', '#3e4a58'], shaftStroke: 'rgba(18, 24, 34, 0.75)', shaftLines: 'rgba(240, 250, 255, 0.3)',
+    grip: '#788a9c', gripStroke: '#2e3844', gripHi: 'rgba(240, 250, 255, 0.55)',
+    collar: ['#9fb2c4', '#f4fbff', '#63778a'], collarStroke: '#26323e',
+    blade: ['#ffffff', '#e2eef8', '#b4c8dc', '#7a90a8'], bladeStroke: '#33475c',
+    ribHi: 'rgba(255, 255, 255, 0.8)', ribLo: 'rgba(46, 64, 84, 0.3)',
+    lip: ['#f2f9ff', '#b8ccdf', '#6e859c'], lipStroke: '#33475c',
+    rivets: ['#ffd75e', '#e2eef8', '#ffd75e', '#e2eef8', '#ffd75e'], rivetStroke: 'rgba(255, 255, 255, 0.8)',
+    emblem: 'star', glow: '#bfe4ff',
+  },
 ];
 
-// ── Trails (5) ──────────────────────────────────────────────────────────────
+// ── Trails (13) ─────────────────────────────────────────────────────────────
 
 export const TRAILS = [
   { id: 'ice', name: 'Ice Shavings', rarity: 'rare', price: null, unlock: 'crate', desc: 'A scuffed ribbon of ice chips and frost dust.' },
@@ -313,9 +339,18 @@ export const TRAILS = [
   { id: 'maple', name: 'Falling Maple', rarity: 'rare', price: 140, unlock: 'gallery', desc: 'Red and orange maple leaves tumbling out behind you.' },
   { id: 'gold', name: 'Gold Dust', rarity: 'epic', price: 260, unlock: 'gallery', desc: 'A sparkling wake of warm gold dust.' },
   { id: 'flurries', name: 'Flurries', rarity: 'common', price: 50, unlock: 'gallery', desc: 'Tiny snowflakes swirling in your tracks.' },
+  // hidden quest / Snow Pass trails
+  { id: 'ink_streak', name: 'Ink Streak', rarity: 'rare', price: null, unlock: 'hidden', desc: 'A streak of Caretaker ink and gold nib-flecks.' },
+  { id: 'frozen_light', name: 'Frozen Light', rarity: 'epic', price: null, unlock: 'hidden', desc: 'Pale light caught in ice along every step.' },
+  { id: 'northern_lights', name: 'Northern Lights', rarity: 'legendary', price: null, unlock: 'hidden', desc: 'An aurora ribbon rippling green, violet and rose.' },
+  { id: 'woodsmoke', name: 'Woodsmoke', rarity: 'rare', price: null, unlock: 'pass', desc: 'Soft chimney smoke curling with ember sparks.' },
+  { id: 'maple_sap', name: 'Maple Sap Trail', rarity: 'rare', price: null, unlock: 'pass', desc: 'Amber sap beading up in your tracks.' },
+  { id: 'snow_angel', name: 'Snow Angel', rarity: 'epic', price: null, unlock: 'pass', desc: 'Wing-swept arcs of powder fanning behind you.' },
+  { id: 'sugar_moon', name: 'Sugar Moon', rarity: 'legendary', price: null, unlock: 'pass', desc: 'Creamy moonlight dusted with maple sugar.' },
+  { id: 'blackout_sparks', name: 'Blackout Sparks', rarity: 'epic', price: null, unlock: 'pass', desc: 'Hydro-failure static and snapping yellow sparks.' },
 ];
 
-// ── Toppers (5) ─────────────────────────────────────────────────────────────
+// ── Toppers (16) ────────────────────────────────────────────────────────────
 
 export const TOPPERS = [
   { id: 'beaver', name: 'Beaver', rarity: 'common', price: 55, unlock: 'gallery', desc: 'A busy beaver perched on top, tail and all.' },
@@ -323,9 +358,21 @@ export const TOPPERS = [
   { id: 'maple_leaf', name: 'Maple Leaf', rarity: 'rare', price: 140, unlock: 'gallery', desc: 'A bright maple leaf spinning above the handle.' },
   { id: 'star', name: 'Star', rarity: 'epic', price: 240, unlock: 'gallery', desc: 'A golden star that twinkles over the blade.' },
   { id: 'tuque', name: 'Tuque', rarity: 'common', price: null, unlock: 'crate', desc: 'A knitted tuque with a pom-pom, keeping the handle cozy.' },
+  // hidden quest / Snow Pass toppers
+  { id: 'ledger_book', name: "Caretaker's Ledger", rarity: 'rare', price: null, unlock: 'hidden', desc: 'A tiny damp notebook that keeps its own hours.' },
+  { id: 'archive_rat', name: 'Archive Rat', rarity: 'rare', price: null, unlock: 'hidden', desc: 'A library rat who has read every deed and eaten one.' },
+  { id: 'curd_crown', name: 'Curd Crown', rarity: 'rare', price: null, unlock: 'hidden', desc: 'A crown of squeaky cheese curds. Slightly warm.' },
+  { id: 'bakers_hat', name: "Baker's Hat", rarity: 'common', price: null, unlock: 'hidden', desc: 'A tall white toque dusted with flour.' },
+  { id: 'bonhomme_sash', name: 'Bonhomme Sash', rarity: 'epic', price: null, unlock: 'pass', desc: 'A woven ceinture fléchée that ties itself.' },
+  { id: 'snow_globe', name: 'Snow Globe', rarity: 'common', price: null, unlock: 'pass', desc: 'A tiny village under glass that is always mid-storm.' },
+  { id: 'poutine_crown', name: 'Poutine Crown', rarity: 'rare', price: null, unlock: 'pass', desc: 'Gravy-glazed fries and curds, worn with dignity.' },
+  { id: 'ice_crown', name: 'Ice Crown', rarity: 'epic', price: null, unlock: 'pass', desc: 'A circlet of clear blue lake ice that never melts.' },
+  { id: 'cast_iron_pan', name: 'Cast-Iron Pan', rarity: 'rare', price: null, unlock: 'pass', desc: "Grand-mère's skillet, seasoned since 1962." },
+  { id: 'plow_halo', name: 'Plow Halo', rarity: 'legendary', price: null, unlock: 'pass', desc: 'A ring of orange beacon light that clears the room.' },
+  { id: 'northern_throne', name: 'Northern Throne', rarity: 'legendary', price: null, unlock: 'pass', desc: 'A little ice throne with aurora upholstery.' },
 ];
 
-// ── Blade glows (5) ─────────────────────────────────────────────────────────
+// ── Blade glows (8) ─────────────────────────────────────────────────────────
 
 export const BLADE_GLOWS = [
   { id: 'frost', name: 'Frost Glow', rarity: 'common', price: null, unlock: 'crate', color: '#bfe9ff' },
@@ -333,9 +380,12 @@ export const BLADE_GLOWS = [
   { id: 'gold', name: 'Gold Glow', rarity: 'rare', price: 120, unlock: 'gallery', color: '#ffd75e' },
   { id: 'violet', name: 'Violet Glow', rarity: 'rare', price: 130, unlock: 'gallery', color: '#b07bff' },
   { id: 'aurora', name: 'Aurora Glow', rarity: 'epic', price: 250, unlock: 'gallery', color: '#7dffb2' },
+  { id: 'copper', name: 'Copper Glow', rarity: 'rare', price: null, unlock: 'hidden', color: '#ff9a5a' },
+  { id: 'aurora_edge', name: 'Aurora Edge', rarity: 'epic', price: null, unlock: 'pass', color: '#6fffc4' },
+  { id: 'frozen_heart', name: 'Frozen Heart', rarity: 'epic', price: null, unlock: 'pass', color: '#9fe0ff' },
 ];
 
-// ── Lantern glows (5) ───────────────────────────────────────────────────────
+// ── Lantern glows (6) ───────────────────────────────────────────────────────
 
 export const LANTERN_GLOWS = [
   { id: 'amber', name: 'Amber Lantern', rarity: 'common', price: 45, unlock: 'gallery', color: '#ffb45e' },
@@ -343,6 +393,7 @@ export const LANTERN_GLOWS = [
   { id: 'rose', name: 'Rose Lantern', rarity: 'rare', price: 120, unlock: 'gallery', color: '#ff8fb8' },
   { id: 'teal', name: 'Teal Lantern', rarity: 'rare', price: null, unlock: 'crate', color: '#5ee6d0' },
   { id: 'aurora', name: 'Aurora Lantern', rarity: 'epic', price: 255, unlock: 'gallery', color: '#7dffb2' },
+  { id: 'red', name: 'Red Lantern', rarity: 'rare', price: null, unlock: 'pass', color: '#ff6a5a' },
 ];
 
 // ── Name colours (6) ────────────────────────────────────────────────────────
@@ -457,6 +508,33 @@ export function itemByRef(kind, id) {
   return list.find((entry) => entry.id === id) || null;
 }
 
+// Resolve a quest / Snow Pass cosmetic reward ref ("trail_maple", "glow_copper",
+// "skin_carved_paddle", ...) to every catalog entry it could mean, in priority order.
+export function cosmeticRefCandidates(ref) {
+  const s = String(ref || '');
+  if (!s) return [];
+  const rules = [];
+  for (const [kind, prefix] of [['topper', 'topper_'], ['trail', 'trail_'], ['skin', 'skin_']]) {
+    if (s.startsWith(prefix)) rules.push([kind, s.slice(prefix.length)]);
+  }
+  if (s.startsWith('glow_')) {
+    const id = s.slice(5);
+    rules.push(['bladeGlow', id], ['lanternGlow', id], ['bladeGlow', id.split('_').pop()], ['lanternGlow', id.split('_').pop()]);
+  }
+  rules.push(['skin', s], ['topper', s], ['trail', s], ['bladeGlow', s], ['lanternGlow', s]);
+  const out = [];
+  const seen = new Set();
+  for (const [kind, id] of rules) {
+    if (!id) continue;
+    const key = kind + ':' + id;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const item = itemByRef(kind, id);
+    if (item) out.push({ kind, id, item });
+  }
+  return out;
+}
+
 export function galleryItems() {
   const items = [];
   for (const [kind, list] of Object.entries(CATALOG_BY_KIND)) {
@@ -478,20 +556,25 @@ export function duplicateFrost(rarity) {
   return Object.prototype.hasOwnProperty.call(table, rarity) ? table[rarity] : table.common;
 }
 
+// Effective drop odds: weights normalised across rarities that actually have
+// crate items (legendary/mythic weights never silently inflate epic).
+export function crateOdds() {
+  const total = RARITY_KEYS.reduce((sum, key) => sum + (CRATE_POOLS.has(key) ? RARITIES[key].weight : 0), 0);
+  const out = {};
+  for (const key of RARITY_KEYS) if (CRATE_POOLS.has(key) && total > 0) out[key] = RARITIES[key].weight / total;
+  return out;
+}
+
 export function rollCrate(rand = Math.random) {
-  let pick = rand() * 100;
-  let rarity = RARITY_KEYS[RARITY_KEYS.length - 1];
-  for (const key of RARITY_KEYS) {
+  const keys = RARITY_KEYS.filter((key) => CRATE_POOLS.has(key));
+  const total = keys.reduce((sum, key) => sum + RARITIES[key].weight, 0);
+  let pick = rand() * total;
+  let rarity = keys[keys.length - 1];
+  for (const key of keys) {
     pick -= RARITIES[key].weight;
     if (pick < 0) { rarity = key; break; }
   }
-  // Fall back to the nearest lower rarity that actually has crate drops.
-  let level = RARITY_KEYS.indexOf(rarity);
-  let pool = CRATE_POOLS.get(rarity);
-  while (!pool && level > 0) {
-    level -= 1;
-    pool = CRATE_POOLS.get(RARITY_KEYS[level]);
-  }
+  const pool = CRATE_POOLS.get(rarity) || CRATE_POOLS.get('common');
   const index = Math.min(pool.length - 1, Math.max(0, Math.floor(rand() * pool.length)));
   const entry = pool[index];
   return { kind: entry.kind, id: entry.id, rarity: entry.rarity };

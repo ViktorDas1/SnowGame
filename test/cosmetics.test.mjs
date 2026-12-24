@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Tests for the pure cosmetics catalog (js/cosmetics.js).
 // Run from the repo root: node --test "test/cosmetics.test.mjs"
 
@@ -20,7 +21,9 @@ import {
   itemByRef,
   duplicateFrost,
   rollCrate,
+  cosmeticRefCandidates,
 } from '../js/cosmetics.js';
+import { STORY_QUESTS, HIDDEN_QUESTS, SNOW_PASS } from '../js/quests.js';
 
 const RARITY_KEYS = Object.keys(RARITIES);
 const BASE_UNLOCKS = ['default', 'gallery', 'quest', 'pass', 'crate', 'hidden'];
@@ -55,11 +58,11 @@ test('rarity table matches spec', () => {
 });
 
 test('catalog counts', () => {
-  assert.equal(SHOVEL_SKINS.length, 24);
-  assert.equal(TRAILS.length, 5);
-  assert.equal(TOPPERS.length, 5);
-  assert.equal(BLADE_GLOWS.length, 5);
-  assert.equal(LANTERN_GLOWS.length, 5);
+  assert.equal(SHOVEL_SKINS.length, 26);
+  assert.equal(TRAILS.length, 13);
+  assert.equal(TOPPERS.length, 16);
+  assert.equal(BLADE_GLOWS.length, 8);
+  assert.equal(LANTERN_GLOWS.length, 6);
   assert.equal(NAME_COLORS.length, 6);
   assert.equal(EMOTES.length, 8);
   assert.ok(TITLES.length >= 14, `expected >= 14 titles, got ${TITLES.length}`);
@@ -129,9 +132,9 @@ test('every shovel skin has a complete, correctly typed palette', () => {
   }
 });
 
-test('new Québec skins are a gallery/non-gallery mix with 18 additions', () => {
+test('new Québec skins are a gallery/non-gallery mix with 20 additions', () => {
   const newSkins = SHOVEL_SKINS.slice(6);
-  assert.equal(newSkins.length, 18);
+  assert.equal(newSkins.length, 20);
   const gallery = newSkins.filter((s) => s.unlock === 'gallery');
   const other = newSkins.filter((s) => s.unlock !== 'gallery');
   assert.ok(gallery.length >= 10, `expected >= 10 buyable new skins, got ${gallery.length}`);
@@ -141,7 +144,7 @@ test('new Québec skins are a gallery/non-gallery mix with 18 additions', () => 
     assert.ok(Number.isInteger(skin.price) && skin.price >= 30 && skin.price <= 600, `${skin.id} price range`);
   }
   for (const id of ['fleur', 'maple', 'poutine', 'caribou', 'hockey', 'tuque', 'cabane', 'horse', 'bonhomme',
-    'nordique', 'boreal', 'aero', 'milice', 'orignal', 'harfang', 'cerf', 'tempete', 'lumiere']) {
+    'nordique', 'boreal', 'aero', 'milice', 'orignal', 'harfang', 'cerf', 'tempete', 'lumiere', 'carved_paddle', 'galvanized_legend']) {
     assert.ok(newSkins.some((s) => s.id === id), `missing themed skin ${id}`);
   }
 });
@@ -194,7 +197,7 @@ test('trails, toppers, glows and name colors carry their required fields', () =>
     assert.ok(TRAILS.some((t) => t.id === id && t.unlock === 'gallery'), `missing gallery trail ${id}`);
   }
   for (const entry of TOPPERS) {
-    assert.ok(entry.unlock === 'gallery' || entry.unlock === 'crate');
+    assert.ok(['gallery', 'crate', 'pass', 'hidden'].includes(entry.unlock), `${entry.id}: unlock ${entry.unlock}`);
     assert.notEqual(entry.id, 'none');
   }
 });
@@ -340,6 +343,20 @@ test('rollCrate is deterministic with a seeded PRNG and always returns a valid d
   }
 });
 
+test('crateOdds normalises only rarities that have crate drops', async () => {
+  const C = await import('../js/cosmetics.js');
+  const odds = C.crateOdds();
+  assert.deepEqual(Object.keys(odds).sort(), ['common', 'epic', 'rare']);
+  const sum = Object.values(odds).reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(sum - 1) < 1e-12);
+  assert.ok(odds.common > 0.6 && odds.rare > 0.25 && odds.epic > 0.09 && odds.epic < 0.12);
+  // 400 seeded drops land in the expected proportions (epic ~10%, not inflated)
+  let epic = 0;
+  const rand = (() => { let seed = 99; return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; })();
+  for (let i = 0; i < 2000; i++) if (C.rollCrate(rand).rarity === 'epic') epic++;
+  assert.ok(epic > 140 && epic < 280, `epic ${epic}`);
+});
+
 test('rollCrate falls back to a lower rarity when the rolled one has no crate drops', () => {
   // 0.9999 lands in the mythic slice; crate drops top out at epic.
   const top = rollCrate(() => 0.9999);
@@ -369,4 +386,42 @@ test('DEFAULT_LOADOUT shape', () => {
     title: null,
   });
   assert.ok(itemByRef('skin', DEFAULT_LOADOUT.skin));
+});
+
+test('every quest and Snow Pass cosmetic reward ref resolves to a real catalog item', () => {
+  const refs = [];
+  for (const q of STORY_QUESTS) if (q.rewards && q.rewards.cosmetic) refs.push(['story ' + q.id, q.rewards.cosmetic]);
+  for (const q of HIDDEN_QUESTS) if (q.rewards && q.rewards.cosmetic) refs.push(['hidden ' + q.id, q.rewards.cosmetic]);
+  for (const t of SNOW_PASS) if (t.reward && t.reward.kind === 'cosmetic') refs.push(['pass ' + t.tier, t.reward.id]);
+  const seen = new Map();
+  for (const [src, ref] of refs) {
+    const candidates = cosmeticRefCandidates(ref);
+    assert.ok(candidates.length >= 1, `${src}: cosmetic ref "${ref}" has no catalog entry`);
+    for (const c of candidates) {
+      assert.ok(['pass', 'hidden', 'quest'].includes(c.item.unlock), `${src}: ${c.kind}:${c.id} should be an unlockable reward, not ${c.item.unlock}`);
+    }
+    const target = candidates[0].kind + ':' + candidates[0].id;
+    if (seen.has(target)) {
+      // The same item may be offered twice (e.g. hidden quest + pass tier); otherwise refs must be distinct.
+      assert.equal(ref, seen.get(target), `${src}: ${ref} collides with ${seen.get(target)} on ${target}`);
+    } else {
+      seen.set(target, ref);
+    }
+  }
+  // The specific items players see named in the pass / hidden quests must exist.
+  for (const [ref, kind, id] of [
+    ['trail_northern_lights', 'trail', 'northern_lights'],
+    ['topper_ledger_book', 'topper', 'ledger_book'],
+    ['topper_bonhomme_sash', 'topper', 'bonhomme_sash'],
+    ['glow_copper', 'bladeGlow', 'copper'],
+    ['glow_lantern_red', 'lanternGlow', 'red'],
+    ['glow_aurora_edge', 'bladeGlow', 'aurora_edge'],
+    ['glow_frozen_heart', 'bladeGlow', 'frozen_heart'],
+    ['skin_carved_paddle', 'skin', 'carved_paddle'],
+    ['skin_galvanized_legend', 'skin', 'galvanized_legend'],
+  ]) {
+    const c = cosmeticRefCandidates(ref)[0];
+    assert.ok(c, `${ref} should resolve`);
+    assert.equal(c.kind + ':' + c.id, kind + ':' + id, `${ref} should resolve to ${kind}:${id}`);
+  }
 });

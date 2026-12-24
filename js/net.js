@@ -1,3 +1,4 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Transport layer for Snow Shovel. Online: WebSocket to the Cloudflare Worker
 // (/ws?room=CODE). Offline: the exact same Room engine running in the page.
 // Both paths feed the same JSON messages into onMessage.
@@ -6,17 +7,27 @@ import { Room } from './room.js';
 import { CONFIG } from './config.js';
 import { sanitizeRoom } from './rules.js';
 
-function resolveServerUrl() {
+function resolveServerUrl(loc = (typeof location !== 'undefined' ? location : null)) {
+  if (!loc) return '';
   let qs;
-  try { qs = new URLSearchParams(location.search); } catch (_) { qs = new URLSearchParams(''); }
+  try { qs = new URLSearchParams(loc.search || ''); } catch (_) { qs = new URLSearchParams(''); }
   if (qs.get('solo') === '1') return '';
-  const override = qs.get('server');
-  if (override) return override;
-  if (CONFIG.server) return CONFIG.server;
-  const host = location.hostname || '';
-  if (location.protocol === 'http:' || location.protocol === 'https:') {
-    if (host.endsWith('github.io') || host.endsWith('githubusercontent.com')) return '';
-    return (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
+  // Overrides must be real ws(s) URLs; an http(s) page URL would make the
+  // WebSocket constructor throw and burn reconnect attempts.
+  const override = qs.get('server') || CONFIG.server;
+  if (override) {
+    try {
+      const u = new URL(override, loc.href || undefined);
+      return (u.protocol === 'ws:' || u.protocol === 'wss:') ? u.toString() : '';
+    } catch (_) {
+      return '';
+    }
+  }
+  const host = loc.host || loc.hostname || '';
+  const hostname = String(loc.hostname || '').toLowerCase();
+  if (loc.protocol === 'http:' || loc.protocol === 'https:') {
+    if (hostname === 'github.io' || hostname.endsWith('.github.io') || hostname.endsWith('.githubusercontent.com')) return '';
+    return (loc.protocol === 'https:' ? 'wss://' : 'ws://') + host + '/ws';
   }
   return '';
 }
@@ -94,14 +105,12 @@ export class SnowNet {
     try {
       ws = new WebSocket(wsUrlWithRoom(this.serverUrl, this.code));
     } catch (e) {
-      this._setStatus('reconnecting', { error: String(e) });
-      this._scheduleReconnect();
+      this._setStatus('closed', { error: String(e) });
       return;
     }
     this.ws = ws;
     ws.onopen = () => {
       if (this.ws !== ws) return;
-      this.reconnectAttempts = 0;
       this._setStatus('online');
       const hello = { t: 'hello', name: this.name, color: this.color, skin: this.skin };
       if (this.look) hello.look = this.look;
@@ -113,7 +122,8 @@ export class SnowNet {
       let msg;
       try { msg = JSON.parse(ev.data); } catch (_) { return; }
       if (!msg || typeof msg !== 'object') return;
-      if (typeof msg.now === 'number') this.clockOffset = msg.now - Date.now();
+      if (typeof msg.now === 'number' && Number.isFinite(msg.now)) this.clockOffset = msg.now - Date.now();
+      if (msg.t === 'welcome') this.reconnectAttempts = 0;
       if (msg.t === 'pong') return;
       this.onMessage(msg);
     };

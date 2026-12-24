@@ -1,15 +1,17 @@
+// Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 // Snow Shovel shared room engine. Runs unchanged in Node 24, Cloudflare
 // Workers (Durable Object) and the browser (LocalTransport solo room).
-// Dependency-free: imports only pure helpers from ./rules.js.
+// Dependencies: only pure helpers from ./rules.js and ./tech.js.
 // Contract: docs/PROTOCOL.md
 
 import {
   WORLD_W, WORLD_H, DURATION_DEFAULT_SEC, PLAYER_COLORS,
   MAX_PLAYERS, STREAK_WINDOW_MS, CATCHUP_SHARE,
   clamp, clampDurationSec, phaseForElapsed, resultsSecondsFor, flagTarget, createSnowGrid, clearCapsule,
-  advanceSnow, resetSnow, flagUncovered, pickFlagSpot, median, findPoints,
+  advanceSnow, resetSnow, flagUncovered, pickFlagSpot, median, findPoints, findBudget,
   sanitizeName, sanitizeSkin, sanitizeRoom,
 } from './rules.js';
+import { EFF_MAX_LEVEL, TECH_BRANCHES, branchNodes } from './tech.js';
 
 const FLAG_RING = 1.35;       // capsule radius multiplier used by clearCapsule
 const FLAG_MARGIN = 70;       // extra reach for the flag-near-capsule precheck
@@ -21,6 +23,63 @@ const STROKE_KINDS = { dig: true, sweep: true, plow: true };
 const EMOTE_COOLDOWN_MS = 1000;
 const LOOK_KEYS = ['skin', 'trail', 'topper', 'bladeGlow', 'lanternGlow', 'nameColor', 'title'];
 const LOOK_VALUE_RE = /^[a-z0-9_]{1,24}$/;
+
+// ── Server-authoritative upgrade pricing ────────────────────────────────────
+// A legal build is a prefix of each tech branch (tier N requires tiers 1..N-1).
+// Enumerate every prefix combination once and build a table of the minimum
+// total ◆ cost that reaches at least (eff, shovel) levels. The room compares
+// the reported levels against the player's earned budget so a client cannot
+// mint upgrades without digging flags.
+function buildUpgradeCostTable() {
+  const branches = TECH_BRANCHES.map((b) => branchNodes(b.id));
+  let maxShovel = 0;
+  for (const nodes of branches) {
+    for (const node of nodes) maxShovel += Math.max(0, Math.trunc(node.effects.shovelLevel || 0));
+  }
+  let states = [{ eff: 0, shovel: 0, cost: 0 }];
+  for (const nodes of branches) {
+    const next = [];
+    for (const st of states) {
+      next.push(st); // buy zero tiers from this branch
+      let cost = 0, eff = 0, shovel = 0;
+      for (const node of nodes) {
+        cost += node.cost;
+        eff += Math.max(0, Math.trunc(node.effects.effLevel || 0));
+        shovel += Math.max(0, Math.trunc(node.effects.shovelLevel || 0));
+        next.push({
+          eff: Math.min(EFF_MAX_LEVEL, st.eff + eff),
+          shovel: Math.min(maxShovel, st.shovel + shovel),
+          cost: st.cost + cost,
+        });
+      }
+    }
+    states = next;
+  }
+  const table = Array.from({ length: EFF_MAX_LEVEL + 1 }, () => new Array(maxShovel + 1).fill(Infinity));
+  for (const st of states) {
+    if (st.cost < table[st.eff][st.shovel]) table[st.eff][st.shovel] = st.cost;
+  }
+  // Suffix minimum: table[e][s] = cheapest build reaching >= e eff and >= s shovel.
+  for (let e = EFF_MAX_LEVEL; e >= 0; e--) {
+    for (let s = maxShovel; s >= 0; s--) {
+      if (e < EFF_MAX_LEVEL && table[e + 1][s] < table[e][s]) table[e][s] = table[e + 1][s];
+      if (s < maxShovel && table[e][s + 1] < table[e][s]) table[e][s] = table[e][s + 1];
+    }
+  }
+  return { table, maxEff: EFF_MAX_LEVEL, maxShovel };
+}
+
+const UPGRADE_TABLE = buildUpgradeCostTable();
+
+/** Highest legal shovel level in the Standard tech tree (sum of shovelLevel). */
+export const SHOVEL_LEVEL_MAX = UPGRADE_TABLE.maxShovel;
+
+/** Minimum ◆ cost of any legal tech build reaching at least (eff, shovel). */
+export function minUpgradeCost(eff, shovel) {
+  const e = clamp(Math.trunc(fin(eff) ?? 0), 0, UPGRADE_TABLE.maxEff);
+  const s = clamp(Math.trunc(fin(shovel) ?? 0), 0, UPGRADE_TABLE.maxShovel);
+  return UPGRADE_TABLE.table[e][s];
+}
 
 function fin(v) {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
@@ -341,7 +400,7 @@ export class Room {
     for (const p of this.players.values()) {
       players.push({
         id: p.id, name: p.name, color: p.color, skin: p.skin, look: cloneLook(p.look), score: p.score,
-        eff: p.eff, shovel: p.shovel, streak: p.streak, lastFindAt: p.lastFindAt,
+        eff: p.eff, shovel: p.shovel, bank: p.bank, streak: p.streak, lastFindAt: p.lastFindAt,
         finds: p.finds, golden: p.golden, bestStreak: p.bestStreak, plowed: p.plowed,
         joins: p.joins, x: p.x, y: p.y, down: p.down, connected: !!p.connected,
       });
@@ -447,6 +506,7 @@ export class Room {
       score: 0,
       eff: 0,
       shovel: 0,
+      bank: 0,
       streak: 0,
       lastFindAt: 0,
       finds: 0,
@@ -631,6 +691,7 @@ export class Room {
       p.plowed = 0;
       p.eff = 0;
       p.shovel = 0;
+      p.bank = 0;
     }
     resetSnow(this.grid);
     this.flags = [];
@@ -691,8 +752,9 @@ export class Room {
     }
     if (majority !== null && majority !== this.durationSec) {
       this.durationSec = majority;
-      this._votes.clear();
       this._dirty();
+      // Keep the ballots so the room can see who voted for what; they clear
+      // when the host sets a length manually, a round starts, or the lobby resets.
     }
     this._broadcastRoom();
   }
@@ -741,6 +803,7 @@ export class Room {
       p.plowed = 0;
       p.eff = 0;
       p.shovel = 0;
+      p.bank = 0;
     }
     this._votes.clear();
     this._broadcastSession(now);
@@ -805,6 +868,7 @@ export class Room {
       trailing,
     });
     player.score += points;
+    player.bank = (Number(player.bank) || 0) + findBudget(points);
     player.streak = streak;
     player.lastFindAt = now;
     player.finds += 1;
@@ -855,7 +919,8 @@ export class Room {
 
   _handlePlow(player) {
     if (this.status !== 'running') return;
-    if (player.plowed < 1e9) player.plowed += 1;
+    if (player.plowed >= 1) return; // one plow run per round
+    player.plowed = 1;
     this._dirty();
   }
 
@@ -884,21 +949,23 @@ export class Room {
   }
 
   _handleUpgrade(player, msg) {
-    const eff = fin(msg.eff), shovel = fin(msg.shovel);
-    let changed = false;
-    if (eff !== null) { player.eff = clamp(Math.round(eff), 0, 10); changed = true; }
-    if (shovel !== null) { player.shovel = clamp(Math.round(shovel), 0, 50); changed = true; }
-    if (changed) this._dirty();
+    if (this.status !== 'running') return;
+    const rawEff = fin(msg.eff), rawShovel = fin(msg.shovel);
+    const eff = rawEff !== null ? clamp(Math.round(rawEff), 0, EFF_MAX_LEVEL) : player.eff;
+    const shovel = rawShovel !== null ? clamp(Math.round(rawShovel), 0, SHOVEL_LEVEL_MAX) : player.shovel;
+    if (eff === player.eff && shovel === player.shovel) return;
+    if (eff < player.eff || shovel < player.shovel) return; // no respec during a round
+    // Levels must be reachable by a legal tech build within the ◆ budget the
+    // server awarded this player for flag finds (never the client's claim).
+    if (minUpgradeCost(eff, shovel) > (Number(player.bank) || 0)) return;
+    player.eff = eff;
+    player.shovel = shovel;
+    this._dirty();
   }
 
-  _handleBonus(player, msg) {
-    const amt = fin(msg.amount);
-    if (amt === null) return;
-    const amount = clamp(Math.trunc(amt), 0, 500);
-    if (amount <= 0) return;
-    if (this.status !== 'running') return;
-    player.score += amount;
-    this._dirty();
+  _handleBonus() {
+    // Standard bonus points are server-awarded only (flag finds, catch-up grant).
+    // The legacy client `bonus` message is ignored so no score can be injected.
   }
 
   // ------------------------------------------------------------ restore
@@ -931,14 +998,15 @@ export class Room {
           skin: sanitizeSkin(raw.skin),
           look: sanitizeLook(raw.look),
           score: Math.max(0, Math.round(fin(raw.score) ?? 0)),
-          eff: intOr(raw.eff, 0, 0, 10),
-          shovel: intOr(raw.shovel, 0, 0, 50),
+          eff: intOr(raw.eff, 0, 0, EFF_MAX_LEVEL),
+          shovel: intOr(raw.shovel, 0, 0, SHOVEL_LEVEL_MAX),
+          bank: intOr(raw.bank, 0, 0, 1e12),
           streak: intOr(raw.streak, 0, 0, 1e6),
           lastFindAt: fin(raw.lastFindAt) ?? 0,
           finds: intOr(raw.finds, 0, 0, 1e9),
           golden: intOr(raw.golden, 0, 0, 1e9),
           bestStreak: intOr(raw.bestStreak, 0, 0, 1e9),
-          plowed: intOr(raw.plowed, 0, 0, 1e9),
+          plowed: intOr(raw.plowed, 0, 0, 1),
           joins: intOr(raw.joins, 1, 0, 1e6),
           x: clamp(fin(raw.x) ?? WORLD_W / 2, 0, WORLD_W),
           y: clamp(fin(raw.y) ?? WORLD_H / 2, 0, WORLD_H),

@@ -1,3 +1,4 @@
+# Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame)
 name = "snowgame"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
@@ -11,6 +12,14 @@ run_worker_first = false
 name = "ROOMS"
 class_name = "RoomDO"
 
+[[durable_objects.bindings]]
+name = "HUBS"
+class_name = "HubDO"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["RoomDO"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["HubDO"]
