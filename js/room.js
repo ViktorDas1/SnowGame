@@ -19,6 +19,13 @@ const CLOCK_EVERY_MS = 1000;
 const MOVES_EVERY_MS = 100;
 const MAX_DT = 0.5;
 
+// Anti-cheat limits for online rooms, with slack for lag.
+const TOP_SPEED = 560 * 1.5 * 1.25;
+const REACH = 300;
+const GADGET_COST = {
+  sweep: branchNodes('gadgets').slice(0, 1).reduce((a, n) => a + n.cost, 0),
+  plow: branchNodes('gadgets').slice(0, 4).reduce((a, n) => a + n.cost, 0),
+};
 const STROKE_KINDS = { dig: true, sweep: true, plow: true };
 const EMOTE_COOLDOWN_MS = 1000;
 const LOOK_KEYS = ['skin', 'trail', 'topper', 'bladeGlow', 'lanternGlow', 'nameColor', 'title'];
@@ -161,6 +168,7 @@ export class Room {
     const o = opts && typeof opts === 'object' ? opts : {};
     this._nowFn = typeof o.now === 'function' ? o.now : () => Date.now();
     this._randomFn = typeof o.random === 'function' ? o.random : Math.random;
+    this._guard = !!o.guard; // online rooms: check that digging is physically possible
     this._sendFn = typeof o.send === 'function' ? o.send : () => {};
     this._dirtyFn = typeof o.onDirty === 'function' ? o.onDirty : () => {};
     this._rand = () => this._random();
@@ -692,6 +700,7 @@ export class Room {
       p.eff = 0;
       p.shovel = 0;
       p.bank = 0;
+      p.moveAt = p.strokeAt = p.sweepAt = p.plowAt = 0;
     }
     resetSnow(this.grid);
     this.flags = [];
@@ -823,6 +832,7 @@ export class Room {
     const r = clamp(nr, 8, 180);
     const hold = clamp(nhold, 0, 60);
     const kind = typeof msg.kind === 'string' && STROKE_KINDS[msg.kind] ? msg.kind : 'dig';
+    if (this._guard && !this._possible(player, kind, x0, y0, x1, y1, r, now)) return;
 
     // Broadcast the sweep to everyone else first.
     this._broadcast({ t: 'stroke', from: player.id, x0, y0, x1, y1, r, hold, kind }, this._clientOf(player.id));
@@ -845,6 +855,17 @@ export class Room {
       scored = true;
     }
     if (scored) this._dirty();
+  }
+
+  // A stroke must start near where the server last saw the shovel, be no longer or
+  // wider than this player's gear allows, and use gadgets they could have paid for.
+  _possible(p, kind, x0, y0, x1, y1, r, now) {
+    const area = Math.pow(1.05, p.shovel || 0), dig = 52 * Math.sqrt(area) + 2, bank = Number(p.bank) || 0, len = Math.hypot(x1 - x0, y1 - y0);
+    const from = Math.hypot(x0 - p.x, y0 - p.y), dt = Math.min(1.5, Math.max(0, (now - (p.strokeAt || 0)) / 1000));
+    if (kind === 'plow') { if (bank < GADGET_COST.plow || !p.plowAt || now - p.plowAt > 26000 || from > 1500 || len > 420 || r > 80) return false; return true; }
+    if (kind === 'sweep') { if (bank < GADGET_COST.sweep || from > REACH || len > 40 || r > dig * Math.sqrt(3) * 1.25 + 4) return false; if (p.sweepAt && now - p.sweepAt < 10000) return false; p.sweepAt = now; return true; }
+    if (r > dig || from > REACH || len > TOP_SPEED * dt + 90) return false;
+    p.strokeAt = now; p.x = x1; p.y = y1; return true;
   }
 
   _clientOf(playerId) {
@@ -900,7 +921,13 @@ export class Room {
   }
 
   _handleMove(player, msg) {
-    const x = fin(msg.x), y = fin(msg.y);
+    let x = fin(msg.x), y = fin(msg.y);
+    if (this._guard && x !== null && y !== null) {
+      // the first report places the shovel; after that it can only travel, not teleport
+      const now = this._now(), dt = Math.min(3, Math.max(0, (now - (player.moveAt || 0)) / 1000)), d = Math.hypot(x - player.x, y - player.y), max = TOP_SPEED * dt + 60;
+      if (player.moveAt && d > max) { const k = max / d; x = player.x + (x - player.x) * k; y = player.y + (y - player.y) * k; }
+      player.moveAt = now;
+    }
     if (x !== null) player.x = clamp(x, 0, WORLD_W);
     if (y !== null) player.y = clamp(y, 0, WORLD_H);
     if (msg.down !== undefined) player.down = !!msg.down;
@@ -921,6 +948,7 @@ export class Room {
     if (this.status !== 'running') return;
     if (player.plowed >= 1) return; // one plow run per round
     player.plowed = 1;
+    player.plowAt = this._now();
     this._dirty();
   }
 

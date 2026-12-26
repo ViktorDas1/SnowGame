@@ -376,3 +376,18 @@ Public player record: `{ id, name, color, skin, look, x, y, mode, vehicle, down 
   SQLite-backed class (required for new Durable Object classes on the free plan).
 
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->
+
+## Dig checks (online rooms)
+
+`RoomDO` creates its `Room` with `guard: true`. The room then ignores input that the game itself could never send:
+
+- `move` cannot travel faster than the fastest legal speed plus lag slack; larger jumps are shortened.
+- A `dig` stroke must start within 300 px of the last known position, be no wider than the player's paid-for shovel, and be no longer than they could have walked.
+- `sweep` and `plow` strokes need enough earned budget to own that gadget; sweeps are at least 10 s apart, and plow strokes only count for 26 s after `plow`.
+
+Flag positions are still sent to every client, because the glow under the snow needs them. Solo rooms and tests run without the guard.
+
+## Account API
+
+See the header of `worker/src/packs.js`. Every change needs a same-origin `Origin` header and a session. `PUT /api/progress` carries the last `rev` the device saw; a stale one returns `409` with the stored save so the player can choose.
+

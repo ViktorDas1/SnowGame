@@ -114,7 +114,7 @@ const BRANCH_DEFS = [
         'Shovel Sweep',
         45,
         { sweepUnlock: true },
-        'Shovel sweep. Unlocks the sweep: clear a big circle around you. Du gros ménage, tabarnak.',
+        'Shovel sweep. Unlocks the sweep: clear a big circle around you. Du gros ménage, tabarnouche.',
       ],
       [
         'gadget_sweep_big',
@@ -135,7 +135,7 @@ const BRANCH_DEFS = [
         'Snow Plow',
         360,
         { plowUnlock: true },
-        'Snow plow. Unlocks the plow: 20 s of pushing snow aside. Le chasse-neige, câlisse que ça avance.',
+        'Snow plow. Unlocks the plow: 20 s of pushing snow aside. Le chasse-neige, mautadine que ça avance.',
       ],
       [
         'gadget_lantern',
@@ -185,7 +185,7 @@ const BRANCH_DEFS = [
         'Snowmobile',
         540,
         { speedBonus: 0.08 },
-        'Snowmobile. +8% movement speed, stacks (max +50%). Vite en tabarnak.',
+        'Snowmobile. +8% movement speed, stacks (max +50%). Vite en tabarnouche.',
       ],
     ],
   },

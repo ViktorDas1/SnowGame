@@ -299,6 +299,17 @@ async function logout(request, url, env) {
   return jsonResponse({ ok: true }, 200, { 'Set-Cookie': clearCookie, Vary: 'Cookie' });
 }
 
+/** The signed-in user behind a request, or null. */
+export async function getUser(request, env) {
+  const token = readCookie(request, SESSION_COOKIE);
+  if (!authConfigured(env) || !token) return null;
+  await ensureSchema(env.DB);
+  const row = await env.DB.prepare(
+    'SELECT u.id, u.email, u.email_verified FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = ? AND s.expires_at > ?'
+  ).bind(await sha256Hex(token), new Date().toISOString()).first();
+  return row ? { id: row.id, email: row.email || '', emailVerified: !!row.email_verified } : null;
+}
+
 async function me(request, url, env) {
   if (request.method !== 'GET') {
     return new Response('method not allowed', { status: 405, headers: { Allow: 'GET' } });

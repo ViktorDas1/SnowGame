@@ -8,6 +8,7 @@ import { Room } from '../../js/room.js';
 import { sanitizeRoom, MAX_PLAYERS } from '../../js/rules.js';
 import { HubCluster, HUB_ROOM_CAP, HUB_MAX_ROOMS, HUB_STALE_MS } from '../../js/hubnet.js';
 import { handleAuth } from './auth.js';
+import { handleApi } from './packs.js';
 
 const TICK_MS = 100;
 const PERSIST_EVERY_MS = 5000;
@@ -34,6 +35,10 @@ export default {
     // handleAuth returns null for every other path so normal play is untouched.
     const authResponse = await handleAuth(request, url, env);
     if (authResponse) return authResponse;
+
+    // Word-pack marketplace and cloud saves.
+    const apiResponse = await handleApi(request, url, env);
+    if (apiResponse) return apiResponse;
 
     if (url.pathname === '/ws') {
       const upgrade = (request.headers.get('Upgrade') || '').toLowerCase();
@@ -93,6 +98,7 @@ export class RoomDO {
     if (this.room) return this.room;
     const snapshot = this.loaded ? this.saved : null;
     const room = new Room({
+      guard: true,
       code: code || (snapshot && snapshot.code) || 'MAIN',
       snapshot,
       send: (cid, msg) => this._sendTo(cid, msg),
