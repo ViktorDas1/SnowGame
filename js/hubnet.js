@@ -265,7 +265,7 @@ export function resolveHubUrl(loc = (typeof location !== 'undefined' ? location 
   if (!loc) return '';
   let qs;
   try { qs = new URLSearchParams(loc.search || ''); } catch (_) { qs = new URLSearchParams(''); }
-  if (qs.get('solo') === '1') return '';
+  if (qs.get('solo') === '1' || globalThis.__snowOffline || globalThis.__snowAlone) return '';
   const override = qs.get('hubserver') || qs.get('server');
   if (override) {
     try {

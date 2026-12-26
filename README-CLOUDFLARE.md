@@ -165,3 +165,13 @@ hub at a deployed Worker if you want shared presence without moving the site.
 
 <!-- Snow Shovel — Done by CorbinPlayz (github.com/ViktorDas1/SnowGame) -->
 <!-- Snow Shovel — Done by ViktorDas1 (github.com/ViktorDas1/SnowGame) -->
+
+## Accounts, market and saves
+
+The same D1 database (`DB`) also holds the word-pack market and cloud saves. The tables (`packs`, `pack_adds`, `pack_reports`, `progress`) are created on the first request, so there is nothing to migrate.
+
+Optional: set `ADMIN_EMAILS` (comma-separated Google emails) to let those people delete any pack, or hide one with a single report:
+
+```
+npx wrangler secret put ADMIN_EMAILS
+```

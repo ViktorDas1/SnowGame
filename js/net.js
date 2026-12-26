@@ -11,7 +11,7 @@ function resolveServerUrl(loc = (typeof location !== 'undefined' ? location : nu
   if (!loc) return '';
   let qs;
   try { qs = new URLSearchParams(loc.search || ''); } catch (_) { qs = new URLSearchParams(''); }
-  if (qs.get('solo') === '1') return '';
+  if (qs.get('solo') === '1' || globalThis.__snowOffline || globalThis.__snowAlone) return '';
   // Overrides must be real ws(s) URLs; an http(s) page URL would make the
   // WebSocket constructor throw and burn reconnect attempts.
   const override = qs.get('server') || CONFIG.server;

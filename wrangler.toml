@@ -4,6 +4,13 @@ name = "snowgame"
 main = "worker/src/index.js"
 compatibility_date = "2026-11-01"
 
+# Server logs and traces in the Cloudflare dashboard
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+
 [assets]
 directory = "."
 binding = "ASSETS"
